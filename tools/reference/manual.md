@@ -47,6 +47,7 @@ An answer with `isError: true` is a refusal; its text says why.
 |---|---|
 | `The arguments do not read` | Fix the arguments to the schema. |
 | `The call names no room ...` | Pass `room`. |
+| `The record names no agent in BMO_TURN_AGENT, ...` | The call was made outside an agent's turn; the index cannot be read here. Answer without it and say so; do not retry. |
 | `The gate refused the call with 400 bad-request` | Use a `group` from the list, a non-empty `query`, `limit` 1 to 24. |
 | `The gate refused the call with 404 not-found` | The slug is not in that group; read the index again. |
 | `The gate refused the call with 502 upstream-failed` / `ERROR: ...` | The brain or gate cannot be reached; answer without it and say so. |
