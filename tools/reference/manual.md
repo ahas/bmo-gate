@@ -1,41 +1,52 @@
 # gate/reference_index, gate/reference_piece, gate/reference_search
 
-The brain's index as you read it yourself: what the brain holds for the room beyond what your turn carried.
-Reading it is a choice, never a duty: read it when the answer needs something you do not already hold, and
-speak of nothing you have not read as fact.
+The brain's index: what the brain holds for the room beyond what your turn carried. Each call reads your own brain
+for the turn's room and session, and for `organisation` the org brains of the units of the person you serve.
+Do not state anything as fact from an entry you have not read. Pass `room` only to read another room; default:
+the turn's room.
 
-## The index
+## gate/reference_index
 
-`gate/reference_index` answers six groups in order: `system-documents`, `room-rules`, `knowledge`, `people`,
-`room-memories` and `organisation`, what the company and the units of the person you serve hold beyond the org
-sheet your turn carried, each entry naming its unit. Each group says how many of its entries this session has not read (`unread`), one sentence where
-something in it changed in the last three days (`hint`), and its entries: the `slug`, what it `holds`, and when to
-read it (`readWhen`, null where its title does not say).
+Arguments: `room`.
 
-```json
-{}
+Answer: `groups`, in order `system-documents`, `room-rules`, `knowledge`, `people`, `room-memories`,
+`organisation`; each has `group`, `unread` (entries this session has not read), `hint` (what changed in the last
+three days, or null) and `entries`, each `slug`, `holds`, `readWhen` (or null) and `path`.
+
+```
+bmo use gate/reference_index --json '{}'
 ```
 
-## A piece
+## gate/reference_piece
 
-`gate/reference_piece` reads one entry whole by its `slug` and its `group`, and records it as read in this
-session, so the next index counts it read.
+Arguments: `slug` and `group` (both required, as the index gives them), `room`. The piece is recorded as read in
+this session, so the next index counts it read.
 
-```json
-{"slug": "<slug>", "group": "knowledge"}
+Answer: `slug`, `group`, `path`, `text` (the piece whole).
+
+```
+bmo use gate/reference_piece --json '{"slug": "<slug>", "group": "knowledge"}'
 ```
 
-## A search
+## gate/reference_search
 
-`gate/reference_search` matches the words of `query` against every group's entries and answers the closest
-first, at most `limit` (8 where absent, 24 at most). It asks no model: name the words the entry would hold.
+Arguments: `query` (required), `room`, `limit` (1 to 24; default: 8). Matches words, with no model: pass the words
+the entry would hold.
 
-```json
-{"query": "release checklist", "limit": 5}
+Answer: `entries`, closest first, each `slug`, `group`, `holds`, `readWhen` (or null).
+
+```
+bmo use gate/reference_search --json '{"query": "release checklist", "limit": 5}'
 ```
 
-## The room and the session
+## Refusals
 
-Each call reads your own brain, and for `organisation` the org brains of the units the person you serve stands in,
-for the turn's room and session; name `room` only to read another room. Naming a room never reaches another agent's
-brain. A result marked as an error is a refusal: its text says why.
+An answer with `isError: true` is a refusal; its text says why.
+
+| Refusal | What to do |
+|---|---|
+| `The arguments do not read` | Fix the arguments to the schema. |
+| `The call names no room ...` | Pass `room`. |
+| `The gate refused the call with 400 bad-request` | Use a `group` from the list, a non-empty `query`, `limit` 1 to 24. |
+| `The gate refused the call with 404 not-found` | The slug is not in that group; read the index again. |
+| `The gate refused the call with 502 upstream-failed` / `ERROR: ...` | The brain or gate cannot be reached; answer without it and say so. |
