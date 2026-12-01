@@ -5,6 +5,12 @@ unit, the unit command it carries, and what it owns. A unit reaches the gate onl
 reaches another unit only by the calls below. A route or a call that is not in `docs/api.md` or here is not
 part of the boundary.
 
+The gate answers its address and, beside its port, the machine's Unix socket (`bmo-app-transport`, whose
+document is the base's `docs/transport.md`), which is the road a caller within the machine takes; a caller
+on another machine finds no socket beside the address and is answered on the address itself. Routes, tokens,
+answers and refusals are the same on either road, and where the machine leaves the gate no socket folder to
+enter, the address is all it answers.
+
 The gate is the gate stage of a turn. The receiver builds a turn's envelope; the gate hands the turn what
 attaches with no pick and serves the brain's index the agent reads the rest through; the agency carries the
 turn; the brain serves the rows. Beside a turn the gate translates for the units that ask, and it records every
@@ -69,6 +75,11 @@ gone; no call carries a timeout, and a refused connection ends the call where it
 saying which unit did not answer, but for a translation run, which is asked again until the agency answers
 (「The translation line」). The two event streams the gate holds open, the receiver's and the agency's,
 are opened again after they drop.
+
+Each call takes the road the base's transport gives it (`docs/transport.md` of bmo-app-sdk): the unit's socket
+where one answers beside the port of its configured address on this machine, the address itself everywhere
+else, the unit on another machine included. The request carries the same URL, method, headers and body down
+either road, so the unit called is told nothing of the road it came by.
 
 ### bmo-brain
 

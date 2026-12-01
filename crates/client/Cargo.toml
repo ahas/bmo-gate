@@ -8,6 +8,7 @@ publish = false
 
 [dependencies]
 futures-util.workspace = true
+bmo-app-transport.workspace = true
 gate-codes.workspace = true
 reqwest.workspace = true
 schemars.workspace = true

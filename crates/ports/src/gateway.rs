@@ -50,8 +50,13 @@ pub struct HttpGateway {
 
 impl HttpGateway {
   pub fn new(peer: Peer, key_file: PathBuf) -> Self {
+    // The gateway answers on this machine; its socket beside its port carries the calls where one
+    // stands, the address everywhere else.
+    let client = bmo_app_transport::apply(Client::builder(), peer.address())
+      .build()
+      .expect("a client with no TLS always builds");
     Self {
-      client: Client::new(),
+      client,
       peer,
       key_file,
     }

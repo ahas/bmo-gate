@@ -8,6 +8,7 @@ publish = false
 
 [dependencies]
 bmo-gate-client.workspace = true
+bmo-app-transport = { workspace = true, features = ["serve"] }
 axum.workspace = true
 futures-util.workspace = true
 gate-codes.workspace = true

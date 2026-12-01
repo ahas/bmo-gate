@@ -55,7 +55,10 @@ pub async fn translate(path: &Path, args: TranslateArgs) -> Answered {
     .map_err(|why| Fault::failed(format!("the service's token: {why}")))?
     .ok_or_else(|| Fault::failed(format!("{} holds no token", settings.token_file)))?;
   let url = format!("{}/translations", settings.address.trim_end_matches('/'));
-  let answer = reqwest::Client::new()
+  // The road is the base's: the gate's socket beside its port where one answers here.
+  let answer = bmo_app_transport::apply(reqwest::Client::builder(), &url)
+    .build()
+    .expect("a client with no TLS always builds")
     .post(&url)
     .bearer_auth(token)
     .json(&Ask {

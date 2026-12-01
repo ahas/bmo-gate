@@ -34,6 +34,11 @@ impl Peer {
 
     Ok(Self { base, token })
   }
+
+  /// The peer's base address as text, for what fixes the road under the calls.
+  pub(crate) fn address(&self) -> &str {
+    self.base.as_str()
+  }
 }
 
 /// Why a call came to no answer of its shape. A refusal the unit answered is one of these too, with its
@@ -158,11 +163,12 @@ pub struct Caller {
 
 impl Caller {
   pub fn new(unit: &'static str, peer: Peer) -> Self {
-    Self {
-      client: Client::new(),
-      peer,
-      unit,
-    }
+    // The road is the base's: the unit's socket where one answers beside the port of its address on
+    // this machine, the address itself everywhere else. The URL the calls carry does not change.
+    let client = bmo_app_transport::apply(Client::builder(), peer.base.as_str())
+      .build()
+      .expect("a client with no TLS always builds");
+    Self { client, peer, unit }
   }
 
   /// The address of a path of the unit's, built from its segments, each encoded as a segment.

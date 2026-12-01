@@ -17,7 +17,8 @@ These rules hold every change to this repository.
   `docs/boundary-api.md` states. Nothing here imports another unit's code or reads its files, its paths or its
   database.
 - **Dependencies:** crates and packages from their registries, pinned in their manifests, and of other
-  repositories only the base libraries `bmo-chat`, `bmo-chat-client` and `bmo-ui`. The repository test
+  repositories only the base libraries `bmo-app-transport`, `bmo-chat`, `bmo-chat-client` and `bmo-ui`.
+  Another unit is reached over HTTP on the road the transport gives it. The repository test
   in `tests/` holds this for Cargo, Bun and Python manifests alike.
 - **No agent is known by name.** The code handles a registered agent by its id; its name, label and persona come
   from the registration.

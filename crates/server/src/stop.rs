@@ -75,8 +75,10 @@ pub async fn drain(
   deadline: Duration,
 ) -> std::io::Result<()> {
   let asked = stop.clone();
-  let serving = axum::serve(listener, router)
+  // Both roads answer this router: the address bound, and the machine's socket beside its port.
+  let serving = bmo_app_transport::serving(listener, router)
     .with_graceful_shutdown(async move { asked.stopped().await })
+    .with_stop_grace(deadline)
     .into_future();
   let cut = async {
     stop.stopped().await;

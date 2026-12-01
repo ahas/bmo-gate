@@ -12,6 +12,8 @@ license = "MIT"
 
 [workspace.dependencies]
 async-trait = "0.1.92"
+# The road between units of one machine: the socket beside a port.
+bmo-app-transport = { path = "../../base/app-sdk/crates/transport" }
 bmo-gate-client = { path = "crates/client" }
 # The stand-in units the ports' tests answer from.
 axum = { version = "0.8.9", features = ["macros", "multipart", "ws"] }
@@ -87,6 +89,8 @@ path = "src/bin/bmo-gate.rs"
 
 [dev-dependencies]
 axum.workspace = true
+# The road between units of one machine, driven by the road tests.
+bmo-app-transport.workspace = true
 bmo-gate-client.workspace = true
 # The unit command's words, as the tests hand them to it.
 clap.workspace = true

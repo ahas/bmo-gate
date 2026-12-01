@@ -69,7 +69,9 @@ impl GateClient {
       let path = format!("{}/", base.path());
       base.set_path(&path);
     }
-    let http = reqwest::Client::builder()
+    // The road is the base's: the gate's socket where one answers beside the port of its address on
+    // this machine, the address itself everywhere else.
+    let http = bmo_app_transport::apply(reqwest::Client::builder(), base.as_str())
       .build()
       .map_err(|error| ClientFailure::Unreachable(error.to_string()))?;
 
