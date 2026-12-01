@@ -23,7 +23,7 @@ export type NodeConnection = (
 /** The node unit's own command, as the settings' `node_command` names it, asked for one node's connection
  * (the node unit's docs/nodes.md, 「Registering and changing a node」). */
 export function nodeListCommand(name: string, command: readonly string[] = settingWords("node_command")): string[] {
-  return [...command, "node", "--target", name];
+  return [...command, "node", "target", name];
 }
 
 function wordAt(value: Record<string, unknown>, key: string): string | null {

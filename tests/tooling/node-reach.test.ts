@@ -9,7 +9,7 @@ const HOME_PC = { kind: "ssh", host: "203.0.113.82", port: 22, user: "owner", ke
 describe("a node's connection, read from the node unit's node list", () => {
   test("is asked of the node unit's command the settings name", () => {
     expect(nodeListCommand("office-pc", ["bmo-node", "--config", "/env/node.toml"]))
-      .toEqual(["bmo-node", "--config", "/env/node.toml", "node", "--target", "office-pc"]);
+      .toEqual(["bmo-node", "--config", "/env/node.toml", "node", "target", "office-pc"]);
   });
 
   test("an ssh node and a console node are read as they are listed", () => {

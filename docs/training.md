@@ -13,7 +13,7 @@ the operations machine. What it does now is place a GGUF model on a node, fillin
 - **`data_root`** is the runtime data root everything here reads and writes under. `BMO_DATA_DIR` names it ahead
   of the file, as the unit sets it; with neither, a command that needs it stops and says so.
 - **`node_command`** is the node unit's command as a list of words, its configuration flag among them, which
-  `node --target <node>` is put after to read one node's connection (the node unit's `docs/nodes.md`,
+  `node target <node>` is put after to read one node's connection (the node unit's `docs/nodes.md`,
   「Registering and changing a node」).
 - **`node_console`** is the program a console node is driven through, run by bun: `exec -a <agent> <command>`
   runs a command, `upload <local> <remote> -a <agent>` carries a file to the node and `download <remote> <local>

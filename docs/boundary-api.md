@@ -240,7 +240,7 @@ is refused or broken. The key is read from its file for each request.
 ### bmo-node
 
 The GGUF engine's installer reaches a node by its registered name through the node unit's command, as the
-tooling's settings name it (`docs/training.md`, 「The tooling and its settings」): `node --target <node>` prints the
+tooling's settings name it (`docs/training.md`, 「The tooling and its settings」): `node target <node>` prints the
 node's connection as JSON (the node unit's `docs/nodes.md`, 「Registering and changing a node」), its connection
 type with an ssh node's address, port, account, key path and shell, or a hub node's agent, hub and token file, and
 its role. No credential is in it. A hub node is then driven through the node console the settings name, an ssh
