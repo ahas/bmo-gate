@@ -127,7 +127,7 @@ It answers `entries`, each `path`, `text` and `source` (`document`, `person`, `r
 
 | Route | Request | Answer |
 |---|---|---|
-| `POST /translations` | `language`, `originals` | `readings`, each `text` and `whole` |
+| `POST /translations` | `language`, `originals`, `note?` | `readings`, each `text` and `whole` |
 | `GET /translations/kept` | `language`, `digests` (a comma-separated list) | a page of `digest` and `text` |
 | `PUT /translations/kept` | `language`, `original`, `text` | 200, the translation kept |
 
@@ -152,6 +152,12 @@ It answers `entries`, each `path`, `text` and `source` (`document`, `person`, `r
   standing beside the rest as it did, and is kept; a part the translator could not render stays in its
   original, the reading is not `whole`, and nothing is kept for it. The answer is the whole call's, given once
   every original is read.
+- **A part stands in another language than the worker's** where it is Korean by the policy's weighing of Hangul
+  against Latin letters, or where it is written in the scripts the policy names for any other language, so a text a
+  model is handed through the worker's language reaches it in English whatever script it was asked in.
+- **A note** is the caller's word on how its originals are read, such as names to keep as written. It goes to the
+  translator with every part of the call and is never translated itself. A reading asked under a note is never
+  read back from the kept translations and never kept, since what one note asks is no reading for another.
 - **One call carries at most 16 originals;** more is 400 `too-many-originals`, and a caller with more asks again
   for the rest.
 - **The translator's work is queued, not refused.** The parts in another language of every call standing go to

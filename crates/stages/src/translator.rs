@@ -5,7 +5,8 @@
 //! the rest as it did in the original, and the reading kept under the digest of the original exactly as written, so
 //! the same original is never translated twice into one language. A text the translator could not render whole has
 //! every part that came back read and the rest in its original, and nothing is kept for it, so the next reading asks
-//! again.
+//! again. A reading asked under the caller's note goes to the translator with it every time, and is neither read
+//! back from the kept readings nor kept, since what the note asks may differ from one call to the next.
 //!
 //! Three readers stand: into the language a worker reads, the line's `worker` purpose; into the owner's language,
 //! its `record` purpose, with the checks a record is held to (`crate::records`); and into any other language the
@@ -293,6 +294,28 @@ pub async fn keep(
   keep_under(stages, &shelf(language), language, original, text).await
 }
 
+// The letters of every language the policy names the scripts of, which a worker does not read either.
+fn other_scripts(policy: &Translation) -> Vec<Scripts> {
+  policy
+    .language_scripts
+    .keys()
+    .filter_map(|language| policy.language_scripts(language).and_then(Scripts::of))
+    .collect()
+}
+
+/// Which of a text's parts a worker does not read as they stand: a Korean part, and a part written in the scripts
+/// of any other language the policy names, each as `korean_parts` and `Scripts::written_parts` read them.
+pub fn worker_foreign_parts(text: &str, parts: &[String], others: &[Scripts]) -> Vec<bool> {
+  let korean = korean_parts(text, parts);
+  let held: Vec<Vec<bool>> = others.iter().map(|scripts| scripts.written_parts(text, parts)).collect();
+
+  korean
+    .into_iter()
+    .enumerate()
+    .map(|(at, korean)| korean || held.iter().any(|one| one[at]))
+    .collect()
+}
+
 // A slot every original holds by the end; one that somehow holds none reads as empty and not whole.
 fn unread() -> Read {
   Read {
@@ -313,6 +336,7 @@ async fn part_into(
   reader: Reader,
   part: &str,
   language: &str,
+  note: Option<&str>,
   record: &mut Record<'_>,
   ask: &Ask,
 ) -> Option<String> {
@@ -325,7 +349,7 @@ async fn part_into(
       }
     },
     Reader::Worker | Reader::Viewer => {
-      match translate_part(part, language, reader.purpose(), Kept::Whole, None, ask).await {
+      match translate_part(part, language, reader.purpose(), Kept::Whole, note, ask).await {
         Outcome::Translated(text) => Some(text),
         Outcome::Mismatch(lost) => {
           eprintln!("{STAGE}: a part stays in its original: {lost}");
@@ -339,21 +363,24 @@ async fn part_into(
 
 /// Every original read in `language`, in the order given: one with no part in another language as it stands, one
 /// with a reading kept as that, and every other its parts in another language put into it now, each waiting for a
-/// place among the intake's lanes, and kept where every part came back. None where the language is none a reader
+/// place among the intake's lanes, and kept where every part came back. Under the caller's `note`, every part in
+/// another language is asked with it and nothing is read back or kept. None where the language is none a reader
 /// takes.
 pub async fn readings(
   stages: &Stages,
   intake: &Intake,
   language: &str,
   originals: &[String],
+  note: Option<&str>,
   ask: &Ask,
 ) -> Option<Vec<Read>> {
   let reader = Reader::of(language)?;
   let english = stages.reading.english();
   let scripts = TRANSLATION.language_scripts(language).and_then(Scripts::of);
+  let others = other_scripts(&TRANSLATION);
   let foreign = |text: &str, parts: &[String]| -> Vec<bool> {
     match (reader, &scripts) {
-      (Reader::Worker, _) => korean_parts(text, parts),
+      (Reader::Worker, _) => worker_foreign_parts(text, parts, &others),
       (Reader::Record, _) => parts.iter().map(|part| english.written(part)).collect(),
       (Reader::Viewer, Some(scripts)) => scripts.foreign_parts(text, parts),
       (Reader::Viewer, None) => vec![false; parts.len()],
@@ -372,7 +399,10 @@ pub async fn readings(
 
   for (text, (_, foreign)) in originals.iter().zip(&cuts) {
     read.push(if foreign.contains(&true) {
-      recalled(stages, language, text).await.map(|text| Read { text, whole: true })
+      match note {
+        Some(_) => None,
+        None => recalled(stages, language, text).await.map(|text| Read { text, whole: true }),
+      }
     } else {
       Some(Read {
         text: text.clone(),
@@ -405,7 +435,7 @@ pub async fn readings(
       asking.push(async move {
         let _lane = lanes.acquire().await.ok();
         let mut record = Record::new(stages, glossary.clone(), english, Arc::clone(ask));
-        let answer = part_into(reader, part, language, &mut record, ask).await;
+        let answer = part_into(reader, part, language, note, &mut record, ask).await;
 
         for line in &record.log {
           eprintln!("{STAGE}: {line}");
@@ -443,7 +473,10 @@ pub async fn readings(
       .collect();
     let whole = mine.iter().all(Option::is_some);
 
-    if whole && let Err(why) = keep(stages, language, &originals[at], &joined).await {
+    if whole
+      && note.is_none()
+      && let Err(why) = keep(stages, language, &originals[at], &joined).await
+    {
       eprintln!("{STAGE}: a reading could not be kept: {why}");
     }
 

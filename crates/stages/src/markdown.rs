@@ -343,6 +343,30 @@ impl Scripts {
     own * 4 >= latin + other * 4
   }
 
+  /// Whether a text is written in these scripts: it holds some of their letters outside code, and they weigh as
+  /// `hold` weighs them.
+  pub fn written(&self, text: &str) -> bool {
+    let (own, latin, other) = self.letters(text);
+
+    own > 0 && own * 4 >= latin + other * 4
+  }
+
+  /// Which of a text's parts, as `translation_parts` cut it, are written in these scripts: each by its own letters
+  /// outside code, and one with none there to count by the whole text's, as `korean_parts` reads them. A blank part
+  /// is none.
+  pub fn written_parts(&self, text: &str, parts: &[String]) -> Vec<bool> {
+    let whole = self.written(text);
+
+    parts
+      .iter()
+      .map(|part| match self.letters(part) {
+        _ if part.trim().is_empty() => false,
+        (0, 0, 0) => whole,
+        _ => self.written(part),
+      })
+      .collect()
+  }
+
   /// Which of a text's parts, as `translation_parts` cut it, stand in another language than these scripts write:
   /// each by its own letters outside code, and one with none there to count by the whole text's, as
   /// `korean_parts` reads them. A blank part is none.

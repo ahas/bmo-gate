@@ -439,6 +439,11 @@ pub struct ReferenceSearch {
 pub struct TranslationAsk {
   pub language: String,
   pub originals: Vec<String>,
+  /// The caller's word on how its originals are read, such as names to keep as written, handed to the translator
+  /// with every part and never translated; a reading asked under one is neither read back from the kept readings
+  /// nor kept.
+  #[serde(default, skip_serializing_if = "Option::is_none")]
+  pub note: Option<String>,
 }
 
 /// One original's reading.

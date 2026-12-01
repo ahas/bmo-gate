@@ -108,6 +108,7 @@ pub async fn answer(asked: &str, environment: impl Fn(&str) -> Option<String>) -
   let asked = TranslationAsk {
     language: arguments.language,
     originals: arguments.texts,
+    note: None,
   };
   let translated = match GateClient::new(&address, token) {
     Ok(client) => client.translate(&asked).await,

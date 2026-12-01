@@ -1260,6 +1260,13 @@
           "language": {
             "type": "string"
           },
+          "note": {
+            "description": "The caller's word on how its originals are read, such as names to keep as written, handed to the translator\nwith every part and never translated; a reading asked under one is neither read back from the kept readings\nnor kept.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "originals": {
             "items": {
               "type": "string"

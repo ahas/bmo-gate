@@ -34,9 +34,16 @@ pub async fn translate(
     ),
   })?;
   let ask = translator::by_agency(app.stages.clone());
-  let read = translator::readings(&app.stages, &app.translations, &asked.language, &asked.originals, &ask)
-    .await
-    .ok_or_else(|| Refused::new(Code::LanguageUnknown, format!("no reader takes {}", asked.language)))?;
+  let read = translator::readings(
+    &app.stages,
+    &app.translations,
+    &asked.language,
+    &asked.originals,
+    asked.note.as_deref().map(str::trim).filter(|note| !note.is_empty()),
+    &ask,
+  )
+  .await
+  .ok_or_else(|| Refused::new(Code::LanguageUnknown, format!("no reader takes {}", asked.language)))?;
 
   Ok(Json(Readings {
     readings: read

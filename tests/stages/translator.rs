@@ -56,7 +56,7 @@ async fn a_korean_text_is_read_into_english_kept_and_read_back() {
   let originals = vec!["Already English.".to_owned(), korean.clone()];
   let (ask, asked) = gate(|_| Some("In English.".to_owned()));
 
-  let read = readings(stages, &Intake::of_policy(), "en", &originals, &ask).await.unwrap();
+  let read = readings(stages, &Intake::of_policy(), "en", &originals, None, &ask).await.unwrap();
 
   assert_eq!(
     read,
@@ -83,10 +83,45 @@ async fn a_korean_text_is_read_into_english_kept_and_read_back() {
   );
   assert_eq!(recalled(stages, "en", &korean).await.as_deref(), Some("In English."));
 
-  let again = readings(stages, &Intake::of_policy(), "en", &originals, &ask).await.unwrap();
+  let again = readings(stages, &Intake::of_policy(), "en", &originals, None, &ask).await.unwrap();
 
   assert_eq!(again, read);
   assert_eq!(asked.lock().unwrap().len(), 1);
+}
+
+#[tokio::test]
+async fn a_text_in_another_script_is_read_into_english_as_well() {
+  let ground = ground("other-script", Default::default()).await;
+  let japanese = format!("{}{}.", kana(6), han(2));
+  let (ask, asked) = gate(|_| Some("In English.".to_owned()));
+  let read =
+    readings(&ground.stages, &Intake::of_policy(), "en", std::slice::from_ref(&japanese), None, &ask)
+      .await
+      .unwrap();
+
+  assert_eq!(read[0].text, "In English.");
+  assert_eq!(asked.lock().unwrap()[0].text, japanese);
+}
+
+#[tokio::test]
+async fn a_reading_under_a_note_carries_it_and_is_never_kept() {
+  let ground = ground("noted", Default::default()).await;
+  let korean = format!("{} {}.", hangul(4), hangul(2));
+  let (ask, asked) = gate(|_| Some("In English.".to_owned()));
+  let note = Some("Keep the name Mira as written.");
+
+  readings(&ground.stages, &Intake::of_policy(), "en", std::slice::from_ref(&korean), note, &ask)
+    .await
+    .unwrap();
+  readings(&ground.stages, &Intake::of_policy(), "en", std::slice::from_ref(&korean), note, &ask)
+    .await
+    .unwrap();
+
+  let notes: Vec<Option<String>> = asked.lock().unwrap().iter().map(|one| one.note.clone()).collect();
+
+  assert_eq!(notes.len(), 2, "a noted reading is asked every time");
+  assert!(notes.iter().all(|one| one.as_deref() == note));
+  assert_eq!(recalled(&ground.stages, "en", &korean).await, None);
 }
 
 #[tokio::test]
@@ -94,9 +129,10 @@ async fn a_part_that_did_not_come_back_leaves_the_reading_unwhole_and_unkept() {
   let ground = ground("unwhole", Default::default()).await;
   let korean = format!("{} {}.", hangul(5), hangul(2));
   let (ask, _) = gate(|_| None);
-  let read = readings(&ground.stages, &Intake::of_policy(), "en", std::slice::from_ref(&korean), &ask)
-    .await
-    .unwrap();
+  let read =
+    readings(&ground.stages, &Intake::of_policy(), "en", std::slice::from_ref(&korean), None, &ask)
+      .await
+      .unwrap();
 
   assert_eq!(
     read,
@@ -128,7 +164,7 @@ async fn a_language_no_reader_takes_is_none() {
   assert_eq!(Reader::of(&TRANSLATION.worker_language), Some(Reader::Worker));
   assert_eq!(Reader::of(&TRANSLATION.owner_language), Some(Reader::Record));
   assert!(
-    readings(&ground.stages, &Intake::of_policy(), "fr", &["x".to_owned()], &ask)
+    readings(&ground.stages, &Intake::of_policy(), "fr", &["x".to_owned()], None, &ask)
       .await
       .is_none()
   );
@@ -145,6 +181,7 @@ async fn an_english_text_is_read_into_the_owners_language_by_the_record_reader()
     &Intake::of_policy(),
     "ko",
     &["The close ran every test.".to_owned(), hangul(5)],
+    None,
     &ask,
   )
   .await
@@ -219,7 +256,7 @@ async fn a_text_in_another_language_is_read_into_a_language_a_person_reads_the_c
   let korean = format!("{} {}.", hangul(4), hangul(3));
   let originals = vec![english.clone(), korean.clone(), japanese.clone()];
 
-  let read = readings(stages, &Intake::of_policy(), "ja", &originals, &ask).await.unwrap();
+  let read = readings(stages, &Intake::of_policy(), "ja", &originals, None, &ask).await.unwrap();
 
   assert!(read.iter().all(|one| one.whole && one.text == japanese), "{read:?}");
   assert_eq!(
@@ -251,6 +288,7 @@ async fn a_japanese_text_is_read_into_chinese_and_a_chinese_one_stands() {
     &Intake::of_policy(),
     "zh-CN",
     &[japanese.clone(), chinese.clone()],
+    None,
     &ask,
   )
   .await
@@ -310,8 +348,8 @@ async fn readings_standing_together_hold_no_more_parts_out_than_the_intakes_lane
   let second: Vec<String> = (0..3).map(|at| format!("{} {at}!", hangul(6 + at))).collect();
 
   let (one, other) = tokio::join!(
-    readings(&ground.stages, &intake, "en", &first, &ask),
-    readings(&ground.stages, &intake, "en", &second, &ask)
+    readings(&ground.stages, &intake, "en", &first, None, &ask),
+    readings(&ground.stages, &intake, "en", &second, None, &ask)
   );
 
   assert!(one.unwrap().iter().chain(other.unwrap().iter()).all(|read| read.whole));
