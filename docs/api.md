@@ -152,9 +152,17 @@ It answers `entries`, each `path`, `text` and `source` (`document`, `person`, `r
   standing beside the rest as it did, and is kept; a part the translator could not render stays in its
   original, the reading is not `whole`, and nothing is kept for it. The answer is the whole call's, given once
   every original is read.
-- **A part stands in another language than the worker's** where it is Korean by the policy's weighing of Hangul
-  against Latin letters, or where it is written in the scripts the policy names for any other language, so a text a
-  model is handed through the worker's language reaches it in English whatever script it was asked in.
+- **A part stands in another language than the worker's** where it is Korean, which it is where it holds some
+  Hangul syllable outside code and its Latin letters do not outnumber those fourfold, or where it is written in the
+  scripts the policy names for any language other than the one asked. So a text in Korean, Japanese or Chinese that
+  a model is handed through the worker's language reaches it in English.
+- **A part stands in another language than the owner's** where it is English, by the policy's weighing of its Latin
+  letters against its Hangul syllables, or where it is written in the scripts the policy names for any language
+  other than the one asked. So a text in Japanese or Chinese reaches the owner in the owner's language as one in
+  English does.
+- **A part written in a script the policy names no language of** stands as it is into the worker's language and the
+  owner's, and is put into a language the policy names the scripts of, where a part stands as it is only where those
+  scripts write it.
 - **A note** is the caller's word on how its originals are read, such as names to keep as written. It goes to the
   translator with every part of the call and is never translated itself. A reading asked under a note is never
   read back from the kept translations and never kept, since what one note asks is no reading for another.

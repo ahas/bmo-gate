@@ -16,6 +16,7 @@
 use std::sync::Arc;
 
 use futures_util::future::BoxFuture;
+use gate_markup::english::EnglishTest;
 use gate_policy::translation::{TRANSLATION, Translation};
 use gate_ports::PortError;
 use gate_ports::agency::TranslationAsk;
@@ -294,25 +295,46 @@ pub async fn keep(
   keep_under(stages, &shelf(language), language, original, text).await
 }
 
-// The letters of every language the policy names the scripts of, which a worker does not read either.
-fn other_scripts(policy: &Translation) -> Vec<Scripts> {
+// The letters of every language other than `language` that the policy names the scripts of, which a reader of
+// `language` does not read either.
+fn other_scripts(policy: &Translation, language: &str) -> Vec<Scripts> {
   policy
     .language_scripts
     .keys()
-    .filter_map(|language| policy.language_scripts(language).and_then(Scripts::of))
+    .filter(|name| name.as_str() != language)
+    .filter_map(|name| policy.language_scripts(name).and_then(Scripts::of))
     .collect()
 }
 
-/// Which of a text's parts a worker does not read as they stand: a Korean part, and a part written in the scripts
+/// Which of a text's parts a worker does not read as they stand: the Korean ones, and those written in the scripts
 /// of any other language the policy names, each as `korean_parts` and `Scripts::written_parts` read them.
 pub fn worker_foreign_parts(text: &str, parts: &[String], others: &[Scripts]) -> Vec<bool> {
-  let korean = korean_parts(text, parts);
+  written_in_any(text, parts, korean_parts(text, parts), others)
+}
+
+/// Which of a text's parts the owner's reader does not read as they stand: the English ones, and those written in
+/// the scripts of any other language the policy names, so a text in neither the owner's language nor English is put
+/// into the owner's as one in English is.
+pub fn record_foreign_parts(
+  text: &str,
+  parts: &[String],
+  english: &EnglishTest,
+  others: &[Scripts],
+) -> Vec<bool> {
+  let english: Vec<bool> = parts.iter().map(|part| english.written(part)).collect();
+
+  written_in_any(text, parts, english, others)
+}
+
+// Which of a text's parts stand in a language the gate tells apart: `told` is one language's flags as its own test
+// reads the parts, and `others` every language told by the scripts the policy names for it.
+fn written_in_any(text: &str, parts: &[String], told: Vec<bool>, others: &[Scripts]) -> Vec<bool> {
   let held: Vec<Vec<bool>> = others.iter().map(|scripts| scripts.written_parts(text, parts)).collect();
 
-  korean
+  told
     .into_iter()
     .enumerate()
-    .map(|(at, korean)| korean || held.iter().any(|one| one[at]))
+    .map(|(at, told)| told || held.iter().any(|one| one[at]))
     .collect()
 }
 
@@ -377,11 +399,11 @@ pub async fn readings(
   let reader = Reader::of(language)?;
   let english = stages.reading.english();
   let scripts = TRANSLATION.language_scripts(language).and_then(Scripts::of);
-  let others = other_scripts(&TRANSLATION);
+  let others = other_scripts(&TRANSLATION, language);
   let foreign = |text: &str, parts: &[String]| -> Vec<bool> {
     match (reader, &scripts) {
       (Reader::Worker, _) => worker_foreign_parts(text, parts, &others),
-      (Reader::Record, _) => parts.iter().map(|part| english.written(part)).collect(),
+      (Reader::Record, _) => record_foreign_parts(text, parts, &english, &others),
       (Reader::Viewer, Some(scripts)) => scripts.foreign_parts(text, parts),
       (Reader::Viewer, None) => vec![false; parts.len()],
     }

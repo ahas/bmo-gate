@@ -279,12 +279,18 @@ fn letters(text: &str) -> (usize, usize) {
   (HANGUL.find_iter(&prose).count(), LATIN.find_iter(&prose).count())
 }
 
-/// Whether a text is written in Korean, by its letters outside code: few Hangul syllables against its Latin
-/// letters make it English.
+// Whether so many Hangul syllables against so many Latin letters make a text Korean: it takes some Hangul, and
+// Latin letters that do not outnumber it fourfold.
+fn korean_by_letters(hangul: usize, latin: usize) -> bool {
+  hangul > 0 && hangul * 4 >= latin
+}
+
+/// Whether a text is written in Korean, by its letters outside code: it holds some Hangul syllable, and its Latin
+/// letters do not outnumber its syllables fourfold.
 pub fn is_korean(text: &str) -> bool {
   let (hangul, latin) = letters(text);
 
-  hangul * 4 >= latin
+  korean_by_letters(hangul, latin)
 }
 
 /// Which of a text's parts, as `translation_parts` cut it, are Korean: each by its own letters outside code, and
@@ -298,7 +304,7 @@ pub fn korean_parts(text: &str, parts: &[String]) -> Vec<bool> {
     .map(|part| match letters(part) {
       _ if part.trim().is_empty() => false,
       (0, 0) => whole,
-      (hangul, latin) => hangul * 4 >= latin,
+      (hangul, latin) => korean_by_letters(hangul, latin),
     })
     .collect()
 }

@@ -71,12 +71,25 @@ fn a_text_halves_at_the_paragraph_nearest_its_middle() {
 }
 
 #[test]
-fn a_text_is_korean_unless_its_latin_letters_outnumber_its_syllables_fourfold() {
+fn a_text_is_korean_only_where_it_holds_hangul_weighed_against_its_latin_letters() {
   assert!(is_korean("\u{C791}\u{C5C5}\u{C744} \u{B05D}\u{B0C8}\u{C5B4}\u{C694}"));
   assert!(!is_korean("check the log and the docs"));
+  assert!(!is_korean(&counted(0x3042, 8)), "kana writes no Korean");
+  assert!(!is_korean(&counted(0x4e00, 8)), "Han characters write no Korean");
+  assert!(!is_korean("`let x = 1;` 42"), "a text with no letters outside code is no Korean");
   assert!(!is_korean(
     "check the log\n```\n\u{D55C}\u{AE00}\u{D55C}\u{AE00}\u{D55C}\u{AE00}\u{D55C}\u{AE00}\n```"
   ));
+}
+
+#[test]
+fn a_text_written_in_japanese_or_chinese_holds_no_korean_part() {
+  let japanese = format!("{} {}.", counted(0x3042, 6), counted(0x30a2, 4));
+  let text = format!("{japanese}\n\n{}\n", counted(0x4e00, 90));
+  let parts = translation_parts(&text, 40);
+
+  assert!(parts.len() > 1, "the two paragraphs cut apart: {parts:?}");
+  assert_eq!(korean_parts(&text, &parts), vec![false; parts.len()]);
 }
 
 // A text holding a long fenced quote, cut so the quote stands as a part of its own.
@@ -97,7 +110,10 @@ fn a_fenced_quote_cut_alone_in_an_english_text_is_english() {
   let (text, parts, alone) = quoting("Read the quote below and do what it asks.", "Then report back.");
 
   assert_eq!(korean_parts(&text, &parts), vec![false; parts.len()]);
-  assert!(is_korean(&parts[alone]));
+  assert!(
+    !is_korean(&parts[alone]),
+    "the quote cut alone holds no letters of its own outside code"
+  );
 }
 
 #[test]
@@ -107,6 +123,10 @@ fn a_fenced_quote_cut_alone_in_a_korean_text_is_korean() {
 
   assert_eq!(korean_parts(&text, &parts), vec![true; parts.len()]);
   assert!(korean_parts(&text, &parts)[alone]);
+  assert!(
+    !is_korean(&parts[alone]),
+    "the quote is Korean as the text it stands in, not on its own"
+  );
 }
 
 #[test]

@@ -1,8 +1,10 @@
 //! The translator's readings: a text with no part in another language stands as it is, a Korean one is read into
 //! English part by part and kept, read back rather than asked again, and left unwhole and unkept where a part did
 //! not come back; a reading kept by hand reads back in its language alone; a language no reader takes is none, and
-//! which language each reader takes is the policy's. A text in neither the worker's nor the owner's language is read
-//! into another language a person reads the console in, with a document's purpose. The intake takes no more originals in one reading than one
+//! which language each reader takes is the policy's. A text written in neither the worker's language nor the
+//! owner's is put into the owner's as an English one is, with the record's purpose, and into a language a person
+//! reads the console in, with a document's purpose. A text with no letters outside code is written in no language
+//! the gate tells apart and stands. The intake takes no more originals in one reading than one
 //! carries, none past the bound of those standing, and holds the parts out at once across readings to its lanes.
 //! Hangul, kana and Han characters are counted out, never written into the test.
 
@@ -101,6 +103,65 @@ async fn a_text_in_another_script_is_read_into_english_as_well() {
 
   assert_eq!(read[0].text, "In English.");
   assert_eq!(asked.lock().unwrap()[0].text, japanese);
+}
+
+#[tokio::test]
+async fn a_kana_only_or_han_only_text_is_read_into_english_though_it_holds_no_korean() {
+  let ground = ground("scripts-english", Default::default()).await;
+  let (ask, asked) = gate(|_| Some("In English.".to_owned()));
+  let japanese = format!("{}.", kana(9));
+  let chinese = format!("{}.", han(7));
+
+  let read = readings(
+    &ground.stages,
+    &Intake::of_policy(),
+    "en",
+    &[japanese.clone(), chinese.clone()],
+    None,
+    &ask,
+  )
+  .await
+  .unwrap();
+
+  assert_eq!(
+    read.iter().map(|one| one.text.as_str()).collect::<Vec<_>>(),
+    ["In English.", "In English."],
+    "the scripts the policy names for Japanese and for Chinese tell both from the worker's language"
+  );
+  assert_eq!(
+    asked
+      .lock()
+      .unwrap()
+      .iter()
+      .map(|one| (one.purpose, one.target.clone(), one.text.clone()))
+      .collect::<Vec<_>>(),
+    [
+      (Purpose::Worker, "en".to_owned(), japanese),
+      (Purpose::Worker, "en".to_owned(), chinese)
+    ]
+  );
+}
+
+#[tokio::test]
+async fn a_text_with_no_letters_outside_code_stands_and_is_asked_of_no_line() {
+  let ground = ground("no-letters", Default::default()).await;
+  let (ask, asked) = gate(|_| Some("In English.".to_owned()));
+  let original = "```\nlet x = 1;\n```\n\n42\n".to_owned();
+
+  let read =
+    readings(&ground.stages, &Intake::of_policy(), "en", std::slice::from_ref(&original), None, &ask)
+      .await
+      .unwrap();
+
+  assert_eq!(
+    read,
+    [Read {
+      text: original.clone(),
+      whole: true
+    }]
+  );
+  assert!(asked.lock().unwrap().is_empty(), "a text holding no letters goes to no line");
+  assert_eq!(recalled(&ground.stages, "en", &original).await, None);
 }
 
 #[tokio::test]
@@ -209,6 +270,59 @@ async fn an_english_text_is_read_into_the_owners_language_by_the_record_reader()
     },
     (Purpose::Record, "ko".to_owned()),
     "a part read into the owner's language is the line's record purpose"
+  );
+}
+
+#[tokio::test]
+async fn a_kana_only_or_han_only_text_is_read_into_the_owners_language() {
+  let ground = ground("scripts-korean", Default::default()).await;
+  let korean = format!("{} {}.", hangul(4), hangul(3));
+  let answer = korean.clone();
+  let (ask, asked) = gate(move |_| Some(answer.clone()));
+  let japanese = format!("{}.", kana(9));
+  let chinese = format!("{}.", han(7));
+  let standing = hangul(5);
+
+  let read = readings(
+    &ground.stages,
+    &Intake::of_policy(),
+    "ko",
+    &[japanese.clone(), chinese.clone(), standing.clone()],
+    None,
+    &ask,
+  )
+  .await
+  .unwrap();
+
+  assert!(read.iter().all(|one| one.whole), "{read:?}");
+  assert_eq!(read[0].text, korean, "a text of kana alone is no Korean the owner reads past");
+  assert_eq!(read[1].text, korean, "a text of Han characters alone is none either");
+  assert_eq!(
+    read[2],
+    Read {
+      text: standing.clone(),
+      whole: true
+    },
+    "a Korean original stands as it is"
+  );
+  assert_eq!(
+    asked
+      .lock()
+      .unwrap()
+      .iter()
+      .map(|one| (one.purpose, one.target.clone(), one.text.clone()))
+      .collect::<Vec<_>>(),
+    [
+      (Purpose::Record, "ko".to_owned(), japanese.clone()),
+      (Purpose::Record, "ko".to_owned(), chinese.clone())
+    ],
+    "the scripts the policy names for Japanese and for Chinese put both into the owner's language"
+  );
+  assert_eq!(recalled(&ground.stages, "ko", &japanese).await.as_deref(), Some(korean.as_str()));
+  assert_eq!(
+    recalled(&ground.stages, "ko", &standing).await,
+    None,
+    "a standing part is kept in no language"
   );
 }
 
