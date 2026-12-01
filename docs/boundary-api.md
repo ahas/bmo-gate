@@ -88,7 +88,7 @@ no room at all.
 
 | Call | Route | Body or query | Answer |
 |---|---|---|---|
-| the agent's brain | `GET /brains` | `kind=agent`, `agentKey`, `accountKey` where the agent's supervisor has an account (the owning user's id), `limit=2` | `items`: the brain of that account and agent key, whose id every call below stands under; with no account asked, the one brain of that agent key, and none where the key stands in two accounts or more; where none is answered, every read below answers nothing |
+| the agent's brain | `GET /brains` | `kind=agent`, `agentKey`, `accountKey` where the agent's supervisor is filed under an account (the owning user's id), `limit=2` | `items`: the brain of that account and agent key, whose id every call below stands under; with no account asked, the one brain of that agent key, and none where the key stands in two accounts or more; where none is answered, every read below answers nothing |
 | standing rows | `GET /brains/{brainId}/memories` | `type` (each of `promise`, `check`, `followup`, `situation`, `state`), `status=active`, `limit` at the route's ceiling, `after` for each page after the first | `items`: the rows that wait on nothing, by their old `conditions` label or, for a `situation` the agent wrote, its own text, and the errands whose event has come, by their `event_met_at` label; a row's words are its old condition's action, else its text |
 | conditional rows | the standing rows | | their old `conditions` label, or a `situation`'s text as its condition |
 | rows the events wake | the standing rows | | the gate filters them by the events their `event` or `conditions` labels name |
@@ -124,17 +124,20 @@ id. The brain picks nothing, and the gate writes nothing back to it.
 ### The account service
 
 bmo-web's server (its `docs/boundary.md`, 「Organisation units」), in its wire conventions: camelCase, its server's
-token, a user named by the digits of their id.
+token, a user named by the digits of their id and an organisation unit by the digits of its number. The subject of a
+call is the person whose account a supervisor is filed under, or the unit it is filed under
+(`docs/reference-selection.md`, 「What an organisation hands its members」).
 
 | Call | Route | Body or query | Answer |
 |---|---|---|---|
 | a person's unit | `GET /users/{user}/unit` | | `company` and `path`, the unit references from the company down to the person's home unit, each `id` and `name`; 404 is a person the service places in no unit, who reads no org brain |
 | a person's posts | `GET /users/{user}/posts` | `Owner-Key`, the person's own id | `posts`, each `unit` and its `path` from the company down to it |
-| whether a layer is read | `GET /chain/kinds/{key}/resolve` | `person`, the owner's id; `key`, `brain.organisation` or `brain.global` (the brain's `docs/design.md`, 「The layers a reading takes」) | `value`, false where the layer is not read; 404, the kind undeclared or the person not held, reads the layer, as the kinds' default does |
+| a unit's standing | `GET /units/{unit}` | | `id`, `name`, `company` and `path`, the unit references from the company down to that unit, the same shape as a person's; 404 is a unit the service does not hold, which reads no org brain. Of its answer the gate reads `company` and `path` alone |
+| whether a layer is read | `GET /chain/kinds/{key}/resolve` | `person` or `unit`, the subject's id, never both and never neither; `key`, `brain.organisation` or `brain.global` (the brain's `docs/design.md`, 「The layers a reading takes」) | `value`, false where the layer is not read; 404, the kind undeclared or the subject not held, reads the layer, as the kinds' default does |
 
-The gate asks these for the owner of the supervisor whose reference it reads, on every turn and every read of the
-index, and keeps no answer, so a person moved between units, or a layer turned off above them, reads as it stands
-at once.
+The gate asks these for the subject of the supervisor whose reference it reads, on every turn and every read of the
+index, and keeps no answer, so a person moved between units, a unit moved under another, or a layer turned off above
+them, reads as it stands at once.
 
 ### bmo-receiver
 
@@ -157,7 +160,7 @@ has written already is not written twice, and a row that left the ring while the
 at all.
 
 The gate asks a room's audience on a read of the index, a piece or a search that names none, where the
-`organisation` group is read and the supervisor's owner stands in a unit keeping an org brain, once a call; it
+`organisation` group is read and the supervisor's subject stands in a unit keeping an org brain, once a call; it
 keeps no answer. Where the call fails, refused, unanswered or answered with an audience other than the two, the
 read is `external` and the gate logs why (`docs/reference-selection.md`, 「What an organisation hands its members」).
 
@@ -171,7 +174,7 @@ In the agency's conventions (its `docs/api.md`): camelCase, the agency's control
 | a gate's role | `GET /roles/{roleName}` | the role a gate's profile names (`docs/gates.md`, 「Where a gate's runs go out」): `provider`, its active provider or null, and `order`, each entry's `provider`, `model`, `effort`, `thinking` and `answerTokens`, which a gate run goes out on; 404 `not-found` is a role the agency does not hold |
 | a session | `POST /sessions` | `agentName`, `scope` `conversation`, `options` `{provider, model, cwd}`: one thrown-away conversation for one gate run on a provider's program |
 | a turn | `POST /sessions/{sessionId}/turns` | `prompt`, and the `gate` part: `system`, the gate's whole system prompt; `thinking`, whether the run thinks; and `model`, `effort` and `answerTokens`, what its role's order names on the run's provider |
-| a supervisor's owner | `GET /supervisors/{supervisorName}` | `ownerAccount`, the id of the user whose account owns the supervisor, null for the deployment's own; a name the agency holds no supervisor of (404 `not-found`) is read as no account. The account decides whose brain a reference is read from (`docs/reference-selection.md`, 「Whose reference it is」) |
+| a supervisor's filing | `GET /supervisors/{supervisorName}` | `ownerAccount`, the id of the user whose account the supervisor is filed under, and `ownerUnit`, the organisation unit it stands under, one of the two for every row the agency holds; a name the agency holds no supervisor of is 404 `not-found`. The filing decides whose brain a reference is read from and whose organisation is read beside it (`docs/reference-selection.md`, 「Whose reference it is」); a row naming neither is nobody's, and the gate reads no brain for it |
 | a session's loads | `GET /session-loads/{sessionId}` | `documents`, each `path` and `version`: what the session was handed in full, which the index counts read |
 | a session's loads kept | `PUT /session-loads/{sessionId}` | `documents`, every load the session now holds, the piece just read added at its version |
 | a translation | `POST /translation-runs` | `purpose` (`document`, `worker` or `record`), `language` (the target's name as the policy names it), `text`, one part, and `note` where the gate has a word on that part: answered with `text`, the part translated whole, and the `provider` and `model` it went out on; 413 `too-large` for a part past the model's window (「The translation line」) |

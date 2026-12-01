@@ -1,5 +1,5 @@
 //! The brain's index as an agent reads it itself (`docs/reference-selection.md`, 「The index an agent reads」):
-//! six groups of entries from the agent's own brain and its owner's org brains (「Whose reference it is」), each
+//! six groups of entries from the agent's own brain and its subject's org brains (「Whose reference it is」), each
 //! entry what it holds and when it is read, the session's loads counted out of the unread, a piece read whole by its
 //! slug and recorded among the session's loads, and a search over every entry's words. An agent keeping no brain has
 //! no index. No model is asked.
@@ -10,13 +10,13 @@ use std::sync::LazyLock;
 use gate_markup::js::bun_hash;
 use gate_ports::PortError;
 use gate_ports::audience::Audience;
-use gate_ports::brain::{BrainKey, Condition, Load, MemoryRow, Reply};
+use gate_ports::brain::{Condition, Load, MemoryRow, Reply};
 use regex::Regex;
 
 use crate::fragments::{self, Fragment};
 use crate::organisation::{self, UnitMemory};
 use crate::road::{KNOWLEDGE, LORE, PERSON_BOOK, SYSTEM_DOCUMENT, held_sheet};
-use crate::{Reference, memories};
+use crate::{Reading, Reference, memories};
 
 /// The groups, in the order an index stands them in.
 pub const GROUPS: [&str; 6] =
@@ -160,16 +160,17 @@ fn org_entry(row: &UnitMemory) -> IndexEntry {
   }
 }
 
-/// One group's entries in the room from the agent's own brain, `key`, and for `organisation` from its owner's org
-/// brains, in the order the brain gives them. `audience` is whom the org brains are read for, none to read the
-/// room's.
+/// One group's entries in the room for the supervisor `reading` names: its own brain's rows, and for `organisation`
+/// those of its subject's org brains, in the order the brain gives them. `audience` is whom the org brains are read
+/// for, none to read the room's.
 pub async fn entries(
   reference: &Reference,
-  key: &BrainKey,
+  reading: &Reading,
   chat_id: i64,
   group: &str,
   audience: Option<Audience>,
 ) -> Result<Vec<IndexEntry>, Unanswered> {
+  let key = &reading.key;
   let rows = |kind: &'static str| async move {
     fragments::rows(reference, key, chat_id, kind).await.map_err(Unanswered::Unit)
   };
@@ -199,7 +200,7 @@ pub async fn entries(
       .iter()
       .map(|row| memory_entry(chat_id, row))
       .collect(),
-    "organisation" => organisation::rest(reference, key, chat_id, audience)
+    "organisation" => organisation::rest(reference, reading, chat_id, audience)
       .await
       .map_err(Unanswered::Unit)?
       .iter()
@@ -219,17 +220,19 @@ async fn held(reference: &Reference, session: Option<&str>) -> Result<HashSet<St
   Ok(loads.into_iter().map(|load| load.path).collect())
 }
 
-/// The index in the room from the agent's own brain, `key`: every group in order, each with its unread count against
-/// the session's loads and its hint, the org brains read for `audience`, none to read the room's; no group at all
-/// where the agent keeps no brain.
+/// The index in the room for the supervisor `reading` names: every group in order, each with its unread count
+/// against the session's loads and its hint, the org brains read for `audience`, none to read the room's; no group
+/// at all where the agent keeps no brain.
 pub async fn index(
   reference: &Reference,
-  key: &BrainKey,
+  reading: &Reading,
   chat_id: i64,
   session: Option<&str>,
   audience: Option<Audience>,
   now: i64,
 ) -> Result<Vec<Group>, Unanswered> {
+  let key = &reading.key;
+
   if !reference.brain.kept(key).await.map_err(Unanswered::Unit)? {
     return Ok(vec![]);
   }
@@ -238,7 +241,7 @@ pub async fn index(
   let mut groups = vec![];
 
   for group in GROUPS {
-    let entries = entries(reference, key, chat_id, group, audience).await?;
+    let entries = entries(reference, reading, chat_id, group, audience).await?;
     let unread = entries.iter().filter(|entry| !held.contains(&entry.path)).count();
     let changed = entries
       .iter()
@@ -265,14 +268,15 @@ pub async fn index(
 /// org memory `audience` may not read, none to read the room's, is no piece.
 pub async fn piece(
   reference: &Reference,
-  key: &BrainKey,
+  reading: &Reading,
   chat_id: i64,
   group: &str,
   slug: &str,
   session: Option<&str>,
   audience: Option<Audience>,
 ) -> Result<Piece, Unanswered> {
-  let entry = entries(reference, key, chat_id, group, audience)
+  let key = &reading.key;
+  let entry = entries(reference, reading, chat_id, group, audience)
     .await?
     .into_iter()
     .find(|entry| entry.slug == slug)
@@ -354,7 +358,7 @@ fn words_of(text: &str) -> Vec<String> {
 /// `limit`, the org brains read for `audience`, none to read the room's.
 pub async fn search(
   reference: &Reference,
-  key: &BrainKey,
+  reading: &Reading,
   chat_id: i64,
   query: &str,
   limit: usize,
@@ -365,7 +369,7 @@ pub async fn search(
   let mut order = 0;
 
   for group in GROUPS {
-    for entry in entries(reference, key, chat_id, group, audience).await? {
+    for entry in entries(reference, reading, chat_id, group, audience).await? {
       let said: HashSet<String> = words_of(&format!(
         "{} {} {}",
         entry.slug,

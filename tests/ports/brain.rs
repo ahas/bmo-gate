@@ -10,9 +10,9 @@ use serde_json::{Value, json};
 use super::peer;
 use crate::support::stub::Stub;
 
-// The brain the reads are of: the chat agent's, of no account.
+// The brain the reads are of: the chat agent's, named by its agent key alone.
 fn chat_agent() -> BrainKey {
-  BrainKey::unowned("chat-agent")
+  BrainKey::by_agent("chat-agent")
 }
 
 fn brains() -> Value {
@@ -501,8 +501,8 @@ async fn each_supervisor_is_read_from_its_own_accounts_brain_and_a_name_on_two_a
 
   for (key, why) in [
     (BrainKey::owned("u7", 8), "a supervisor's name under another account"),
-    (BrainKey::unowned("helper"), "a name of no account on two accounts' brains"),
-    (BrainKey::unowned("nobody"), "a name the brain keeps no brain of"),
+    (BrainKey::by_agent("helper"), "a key naming no account on two accounts' brains"),
+    (BrainKey::by_agent("nobody"), "a name the brain keeps no brain of"),
   ] {
     let before = stub.seen().len();
 

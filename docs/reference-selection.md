@@ -10,11 +10,11 @@ pieces themselves live in the brain, and the system documents among them are the
 
 ## Whose reference it is
 
-Every account has supervisors of its own, each with a brain of its own, and a supervisor's reference never shows
-another supervisor's memories, rooms or people, of its own account or another.
+Every supervisor is filed under an account or under an organisation unit, each with a brain of its own, and a
+supervisor's reference never shows another supervisor's memories, rooms or people, of its own account or another.
 
-- **A reference is one supervisor's, read from its own brain** and, beside it, from the org brains of the units the
-  person it serves belongs to and from the platform's base (「What an organisation hands its members」); no other
+- **A reference is one supervisor's, read from its own brain** and, beside it, from the org brains of the units it
+  stands under and from the platform's base (「What an organisation hands its members」); no other
   brain is read. The supervisor is
   the agent the caller
   names: the situation's agent on a chat turn, the envelope's `agent` on a turn with no situation, and `agent` on
@@ -24,19 +24,25 @@ another supervisor's memories, rooms or people, of its own account or another.
 - **Nothing is read for an agent nobody names.** A turn whose envelope names no agent, by its situation or its
   `agent`, and an index, a piece or a search asked with no `agent` are refused, and never answered from the chat
   agent's brain.
-- **The supervisor's account decides the brain.** The gate asks the agency who owns the supervisor (its
-  `ownerAccount`, `docs/boundary-api.md`, 「bmo-agency」), and reads the one brain filed under that account and the
-  supervisor's name (the brain's `docs/design.md`, 「Whose a brain is」): the account's key is the owning user's id.
-- **A supervisor of no account,** the deployment's own, and an agent the agency holds no supervisor of, are read
-  from the one brain filed under their name in any account. A name that stands on brains of more than one
-  account reads none of them: the gate never picks one.
+- **The supervisor's filing decides the brain.** The gate asks the agency whom the supervisor is filed under, its
+  `ownerAccount` or its `ownerUnit` (`docs/boundary-api.md`, 「bmo-agency」), and reads one brain by the answer.
+  A supervisor filed under an account reads the one brain filed under that account and its name (the brain's
+  `docs/design.md`, 「Whose a brain is」): the account's key is the owning user's id. A supervisor filed under a
+  unit is named to the brain by its own key alone, since the agency files a unit's supervisor's brain under an
+  account it tells no one else: the one brain of that key answers, and a name standing on the brains of more than
+  one account reads none of them, because the gate never picks one.
+- **Nothing is read for a supervisor nobody stands under.** A supervisor the agency files under neither an account
+  nor a unit, and a name the agency holds no supervisor of, are read from no brain: no brain is asked, no base and
+  no org brain is read, a turn is handed nothing, and an index, a piece and a search naming one are refused
+  404 `not-found`. Nothing stands in their place: not another account's brain of the same name, not the platform's
+  base, not the chat agent's.
 - **No brain, no memory index.** An agent the brain keeps no brain for is handed nothing from a brain on a turn,
   org brains among them, and its index answers no group at all; a piece of it is not found and a search finds
   nothing.
 - **The room narrows, never widens.** A room picks among the supervisor's own rows, those about that room or about
   no room, and the people its own brain knows facts of; no room named brings in a row of another agent's brain. So a
-  supervisor reads its own rooms' memories and people alone. The org brains are read by the person the supervisor
-  serves, never by the room, and hold no memory about a person.
+  supervisor reads its own rooms' memories and people alone. The org brains are read by the supervisor's subject
+  (「What an organisation hands its members」), never by the room, and hold no memory about a person.
 - **The system documents meant for every supervisor** are the shipped reference documents `docs/reference-index.md`
   lists, and no other. A note about the deployment's machines, its credentials or the owner's own work is never one
   of them: it is a memory of the owner's brain, and reaches the owner's supervisor alone. The `system-documents`
@@ -46,56 +52,63 @@ another supervisor's memories, rooms or people, of its own account or another.
 
 An org brain holds what holds for everyone in one unit of an organisation, a company or a unit under it (the brain's
 `docs/design.md`, 「Org brains」), and the base holds what holds for any agent anywhere (its 「The base」). A
-supervisor's reference reads the base and the org brains of the units the person it serves stands in, so what the
-platform, a company, a division or a team says reaches every member's agent.
+supervisor's reference reads the base and the org brains of the units its subject stands in, so what the platform, a
+company, a division or a team says reaches every member's agent and every unit's. A reading's **subject** is the
+person of the account a supervisor is filed under, or the unit it is filed under.
 
 ```mermaid
 flowchart TD
-  S["the supervisor"] --> O["its owner account"]
-  O --> P["the person's units: posts, then the company down to the home unit"]
+  S["the supervisor"] --> F["its filing"]
+  F -->|"an account"| O["the person it serves"]
+  F -->|"a unit"| U["the unit it stands under"]
+  O --> P["that person's units: posts, then the company down to the home unit"]
+  U --> Q["that unit: the company down to it"]
   P --> B["each unit's org brain"]
-  B --> T["what stands for the person, by topic"]
+  Q --> B
+  B --> T["what stands for the subject, by topic"]
   T --> H["the org sheet on a turn"]
   B --> I["the organisation group of the index"]
 ```
 
-- **Whose organisation it is.** The person is the supervisor's owner, its `ownerAccount` (「Whose reference it
-  is」). A supervisor of no account, an owner the account service places in no unit, and a deployment whose
-  settings name no account service read no org brain.
-- **Which layers the person reads is the delegation chain's** (the brain's `docs/design.md`, 「The layers a reading
-  takes」): the gate resolves `brain.organisation` and `brain.global` for the owner on the account service as it
+- **Whose organisation it is.** The subject is what the supervisor is filed under (「Whose reference it is」): the
+  person of its `ownerAccount`, or the unit of its `ownerUnit`. Where the account service holds no such subject, or
+  places the person in no unit, no org brain is read, and a deployment whose settings name no account service reads
+  none.
+- **Which layers the subject reads is the delegation chain's** (the brain's `docs/design.md`, 「The layers a reading
+  takes」): the gate resolves `brain.organisation` and `brain.global` for the subject on the account service as it
   reads (`docs/boundary-api.md`, 「The account service」), and reads the org brains only where the first holds and
-  the base only where the second does. A kind the service does not hold, or a person it does not, holds, as its
-  default does. A supervisor of no account reads the base, as the platform's own, and no org brain.
+  the base only where the second does. A kind the service does not hold, or a subject it does not, holds, as its
+  default does.
 - **The base is the farthest unit.** It is the brain's org brain keyed `platform` and `platform`, read where the
-  brain keeps one, named first, ahead of every unit of the person's, so a unit's word on a topic stands in place of
+  brain keeps one, named first, ahead of every unit of the subject's, so a unit's word on a topic stands in place of
   the base's and a topic the base locks stands over every unit's. Its name in a line and an entry is the policy's
   name for it. A memory of the base raised from the supervisor's own brain, its `sourceBrainId` label naming that
   brain, is left out wherever the base is read: the supervisor holds its source.
 - **No layer, no organisation.** Where neither the base nor an org brain is read, the turn carries no org sheet and
   the `organisation` group stands empty.
-- **The person's units, the farthest first.** The account service answers the person's home unit with the path
-  from the company down to it, and the posts they hold in other units of the company, each with its own path
-  (`docs/boundary-api.md`, 「The account service」). The units are named in the order the brain reads them by: first
+- **The subject's units, the farthest first.** For a person the account service answers their home unit with the
+  path from the company down to it, and the posts they hold in other units of the company, each with its own path
+  (`docs/boundary-api.md`, 「The account service」); for a unit it answers the unit with the path from its company
+  down to it, and a unit holds no posts. The units are named in the order the brain reads them by: first
   the units of the posts' paths that stand on no other path named, the posts in the order answered and each path
-  from the top down, then the company and each unit under it down to the home unit. So the home path wins a topic
-  over a post, and a nearer unit over a farther one.
+  from the top down, then the company and each unit under it down to the subject's own unit. So the home path wins a
+  topic over a post, and a nearer unit over a farther one.
 - **A unit's org brain** is the brain of the kind `org` filed under the company's number as its account and the
   unit's number as its agent, each written as its digits. A unit the brain keeps no org brain for is passed over.
-- **What stands for the person** is the brain's answer for those org brains in that order (the brain's
+- **What stands for the subject** is the brain's answer for those org brains in that order (the brain's
   `GET /org-topics`): for each topic, the memories of the one unit whose word on it holds, the farthest holding a
   locked one, else the nearest holding one. A proposal and an episode never stand, and an org memory with no topic
   stands for nobody: it is read through the index alone.
 - **Read for the room's audience.** An org memory may be internal-only, kept from a room where someone outside the
   company sits (the brain's `docs/design.md`, 「Org brains」), so every org brain is read for one of two audiences:
-  `external` where someone outside the company of the supervisor's owner sits in the room, `internal` where everyone
+  `external` where someone outside the company of the supervisor's subject sits in the room, `internal` where everyone
   there is of it. The caller names it, the receiver on a turn's envelope (`docs/api.md`, 「Reference」). An envelope
   naming none is read `external` where it carries a situation, a room's chat turn, and `internal` where it carries
   none, a turn read in no room. An index, a piece or a search naming none reads the room's audience as the receiver
   answers it for the supervisor, asked only where an org brain is read, and `external` where the receiver cannot say
   (`docs/boundary-api.md`, 「bmo-receiver」).
 - **What `external` leaves out:** every org memory marked internal-only, and every one the brain does not mark
-  either way. What stands for the person is asked of the brain for that audience, which leaves them out once each
+  either way. What stands for the subject is asked of the brain for that audience, which leaves them out once each
   topic's unit is decided, and the gate leaves out any it still answers; the `organisation` group, its pieces and a
   search over it leave them out too, so a piece of one is not found. `internal` leaves nothing out.
 - **The org sheet** is one entry, under the path `organisation/sheet.md`, of the source `memory`: a head line saying
@@ -106,7 +119,7 @@ flowchart TD
   are kept one at a time while they fit, a locked one first, then the nearer unit's, then the more important, the
   brain's order breaking a tie; the lines kept stand in the brain's order. Nothing standing, or no line fitting,
   carries no org sheet. Like a person's sheet it is held to its own ceiling and is not counted in the turn's total.
-- **The `organisation` group** of the index is every other live org memory of the person's units: the brain's
+- **The `organisation` group** of the index is every other live org memory of the subject's units: the brain's
   active rows of their org brains that are neither a proposal nor an episode, the unit's order and then the brain's,
   less those the org sheet carried and those of a topic another unit's word holds. An entry's slug is `org-<memory
   id>`, what it holds the unit's name and the first line of its words, when to read it the memory's recall
@@ -123,7 +136,7 @@ flowchart TD
   entry under `memories/<room>`; a turn on which nothing is due carries no memories entry.
 - **The rows the turn's events wake,** by the event alone (the brain's `docs/memories.md`, 「A row with an
   event」).
-- **The org sheet,** what the organisation of the person the supervisor serves holds for them on every topic, read
+- **The org sheet,** what the organisation of the supervisor's subject holds for it on every topic, read
   for the room's audience (「What an organisation hands its members」); a supervisor of no organisation has none.
 - **What the services of the deployment left,** every row a holder left standing in the turn's agent's own brain
   (the brain's `docs/design.md`, 「What a holder leaves」), as one sheet under `holders/sheet.md`: a head line
@@ -138,7 +151,7 @@ flowchart TD
   to a turn: each stands in the index, for the agent to read where the turn needs it. The owner's room rules are
   the room block's, which the receiver composes, and neither a turn's reference nor the index carries them.
 - **Every turn is one designated agent's,** the agent its situation names, else its `agent`, and everything is
-  read from that agent's own brain and the org brains of the person it serves (「Whose reference it is」). An agent
+  read from that agent's own brain and the org brains of the subject it stands under (「Whose reference it is」). An agent
   keeping no brain is given no sheet and no memory, never the chat agent's.
 - **The sheet's head is every name line first, then the eight most important fact lines,** the policy's count,
   as the brain renders the person's subject with the room's subject as its room (the brain's `docs/design.md`,
@@ -173,7 +186,7 @@ flowchart TD
   brain holds no row of a shipped reference document, so no index lists one), `room-rules` (the room's situation
   rules; the owner's room rules, the brain's `rule` memories about the room, are no entry of it, since the room's
   block carries them whole, the receiver's `docs/unified-bmo.md`, 「Delegations」), `knowledge`, `people` (everyone
-  the brain knows facts of in the room), `room-memories` (the room's standing memories) and `organisation` (the org memories of the person the agent serves beyond its org
+  the brain knows facts of in the room), `room-memories` (the room's standing memories) and `organisation` (the org memories of the agent's subject beyond its org
   sheet, read for the room's audience, 「What an organisation hands its members」). Every other group is the named
   agent's own brain's (「Whose reference it is」), and the audience changes nothing of it; an agent keeping no brain is
   answered no group at all.

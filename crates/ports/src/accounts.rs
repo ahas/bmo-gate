@@ -1,6 +1,7 @@
-//! The account service port (`docs/boundary-api.md`, 「The account service」): where a person stands in their
-//! organisation, and whether the delegation chain lets them read a shared layer of brains, read from bmo-web's
-//! server in its conventions — camelCase bodies, its server's token, a user named by the digits of their id.
+//! The account service port (`docs/boundary-api.md`, 「The account service」): where a person or an organisation
+//! unit stands in its organisation, and whether the delegation chain lets that subject read a shared layer of
+//! brains, read from bmo-web's server in its conventions: camelCase bodies, its server's token, a user named by the
+//! digits of their id and a unit by the digits of its number.
 
 use futures_util::future::BoxFuture;
 use serde::Deserialize;
@@ -14,8 +15,27 @@ pub struct OrgUnit {
   pub name: String,
 }
 
-/// Where a person stands: their company, the units from it down to their home unit, and the path of each unit they
-/// hold a post in, from the company down to it, in the order the service answers them.
+/// Whose organisation a reading takes: the person a supervisor is filed under as an account, or the unit it is
+/// filed under (`docs/reference-selection.md`, 「What an organisation hands its members」).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Subject {
+  Person(i64),
+  Unit(i64),
+}
+
+impl Subject {
+  /// The pair the service's routes name this subject by: the query key of its kind, and its number.
+  fn asked(&self) -> (&'static str, String) {
+    match self {
+      Self::Person(user) => ("person", user.to_string()),
+      Self::Unit(unit) => ("unit", unit.to_string()),
+    }
+  }
+}
+
+/// Where a subject stands: its company, the units from it down to the subject's own unit, and the path of each unit
+/// a person holds a post in, from the company down to it, in the order the service answers them. A unit holds no
+/// posts, so its own standing names none.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Placement {
   pub company: OrgUnit,
@@ -24,9 +44,9 @@ pub struct Placement {
 }
 
 impl Placement {
-  /// The person's units in the order an org brain read names them, the farthest first
+  /// The subject's units in the order an org brain read names them, the farthest first
   /// (`docs/reference-selection.md`, 「What an organisation hands its members」): the units of the posts' paths
-  /// standing on no other path named, then the company down to the home unit; each unit once.
+  /// standing on no other path named, then the company down to the subject's own unit; each unit once.
   pub fn farthest_first(&self) -> Vec<OrgUnit> {
     let on_home = |unit: &OrgUnit| self.path.iter().any(|home| home.id == unit.id);
     let mut units: Vec<OrgUnit> = Vec::new();
@@ -42,33 +62,33 @@ impl Placement {
   }
 }
 
-/// The chain's kind saying whether the org brains are read for a person (the brain's `docs/design.md`, 「The layers
-/// a reading takes」).
+/// The chain's kind saying whether the org brains are read for a subject (the brain's `docs/design.md`, 「The
+/// layers a reading takes」).
 pub const ORGANISATION_LAYER: &str = "brain.organisation";
 
-/// The chain's kind saying whether the platform's base is read for a person.
+/// The chain's kind saying whether the platform's base is read for a subject.
 pub const BASE_LAYER: &str = "brain.global";
 
 /// Every call the gate makes on the account service.
 pub trait Accounts: Send + Sync {
-  /// Where the person stands, or none where the service places them in no unit.
-  fn placement(&self, user: i64) -> BoxFuture<'_, Answer<Option<Placement>>>;
+  /// Where the subject stands, or none where the service holds no such subject or places the person in no unit.
+  fn placement<'a>(&'a self, subject: &'a Subject) -> BoxFuture<'a, Answer<Option<Placement>>>;
 
-  /// Whether the layer the chain's kind names is read for the person: what the kind resolves to, and read where
-  /// the service holds no such kind or no such person, as the kind's default is.
-  fn reads<'a>(&'a self, user: i64, layer: &'a str) -> BoxFuture<'a, Answer<bool>>;
+  /// Whether the layer the chain's kind names is read for the subject: what the kind resolves to, and read where
+  /// the service holds no such kind or no such subject, as the kind's default is.
+  fn reads<'a>(&'a self, subject: &'a Subject, layer: &'a str) -> BoxFuture<'a, Answer<bool>>;
 }
 
-/// No account service: every person stands in no unit, so no org brain is read, and every layer reads as its
+/// No account service: every subject stands in no unit, so no org brain is read, and every layer reads as its
 /// default does.
 pub struct NoAccounts;
 
 impl Accounts for NoAccounts {
-  fn placement(&self, _user: i64) -> BoxFuture<'_, Answer<Option<Placement>>> {
+  fn placement<'a>(&'a self, _subject: &'a Subject) -> BoxFuture<'a, Answer<Option<Placement>>> {
     Box::pin(async { Ok(None) })
   }
 
-  fn reads<'a>(&'a self, _user: i64, _layer: &'a str) -> BoxFuture<'a, Answer<bool>> {
+  fn reads<'a>(&'a self, _subject: &'a Subject, _layer: &'a str) -> BoxFuture<'a, Answer<bool>> {
     Box::pin(async { Ok(true) })
   }
 }
@@ -79,8 +99,9 @@ struct Resolved {
   value: Option<serde_json::Value>,
 }
 
+/// The company and the path down to the subject, as both the person's and the unit's route answer them.
 #[derive(Deserialize)]
-struct UserUnit {
+struct Standing {
   company: OrgUnit,
   path: Vec<OrgUnit>,
 }
@@ -110,38 +131,55 @@ impl HttpAccounts {
 }
 
 impl Accounts for HttpAccounts {
-  fn placement(&self, user: i64) -> BoxFuture<'_, Answer<Option<Placement>>> {
+  fn placement<'a>(&'a self, subject: &'a Subject) -> BoxFuture<'a, Answer<Option<Placement>>> {
     Box::pin(async move {
-      let user = user.to_string();
-      let Some(home) = self
-        .caller
-        .get_or_nothing::<UserUnit>("a person's unit", &["users", &user, "unit"], &[])
-        .await?
-      else {
-        return Ok(None);
-      };
-      let posts: Posts = self
-        .caller
-        .get_with("a person's posts", &["users", &user, "posts"], &[], &[("Owner-Key", &user)])
-        .await?;
+      Ok(match subject {
+        Subject::Person(user) => {
+          let user = user.to_string();
+          let Some(standing) = self
+            .caller
+            .get_or_nothing::<Standing>("a person's unit", &["users", &user, "unit"], &[])
+            .await?
+          else {
+            return Ok(None);
+          };
+          let posts: Posts = self
+            .caller
+            .get_with("a person's posts", &["users", &user, "posts"], &[], &[("Owner-Key", &user)])
+            .await?;
 
-      Ok(Some(Placement {
-        company: home.company,
-        path: home.path,
-        posts: posts.posts.into_iter().map(|post| post.path).collect(),
-      }))
+          Some(Placement {
+            company: standing.company,
+            path: standing.path,
+            posts: posts.posts.into_iter().map(|post| post.path).collect(),
+          })
+        }
+        // A unit holds no posts: its own standing is the path from its company down to it.
+        Subject::Unit(unit) => {
+          let unit = unit.to_string();
+          self
+            .caller
+            .get_or_nothing::<Standing>("a unit's standing", &["units", &unit], &[])
+            .await?
+            .map(|standing| Placement {
+              company: standing.company,
+              path: standing.path,
+              posts: vec![],
+            })
+        }
+      })
     })
   }
 
-  fn reads<'a>(&'a self, user: i64, layer: &'a str) -> BoxFuture<'a, Answer<bool>> {
+  fn reads<'a>(&'a self, subject: &'a Subject, layer: &'a str) -> BoxFuture<'a, Answer<bool>> {
     Box::pin(async move {
-      let person = user.to_string();
+      let (key, number) = subject.asked();
       let resolved = self
         .caller
         .get_or_nothing::<Resolved>(
           "whether a layer is read",
           &["chain", "kinds", layer, "resolve"],
-          &[("person", &person)],
+          &[(key, &number)],
         )
         .await?;
 

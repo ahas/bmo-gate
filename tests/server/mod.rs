@@ -26,7 +26,7 @@ use reqwest::{Method, StatusCode};
 use serde_json::Value;
 
 use crate::reference::fakes::{AnsweringGateway, FakeBrain, FakeReceiver, fragment};
-use crate::runs::fakes::{FakeAgency, provider};
+use crate::runs::fakes::{CHAT_AGENT_OWNER, FakeAgency, filed_under_account, provider};
 use crate::support::scratch::Scratch;
 
 /// The token every caller presents.
@@ -63,6 +63,11 @@ pub async fn ground(test: &str, answer: impl Fn(&Ask) -> Option<String> + Send +
   );
 
   agency.providers.lock().unwrap().push(provider("registry", true));
+  agency
+    .supervisors
+    .lock()
+    .unwrap()
+    .insert("the-chat-agent".to_owned(), filed_under_account(CHAT_AGENT_OWNER));
 
   let data_root = std::env::temp_dir().join(format!("gate-server-{}-{test}", std::process::id()));
 

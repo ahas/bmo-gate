@@ -17,7 +17,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use gate_ports::PortError;
-use gate_ports::accounts::Accounts;
+use gate_ports::accounts::{Accounts, Subject};
 use gate_ports::brain::{Brain, BrainKey, Event};
 use gate_ports::receiver::Receiver;
 use gate_stages::Stages;
@@ -93,21 +93,52 @@ pub struct Reference {
   pub shipped: Option<PathBuf>,
 }
 
+/// Whose one read is: the brain the supervisor's own rows come from, and the subject whose organisation is read
+/// beside it (`docs/reference-selection.md`, 「Whose reference it is」).
+#[derive(Debug)]
+pub struct Reading {
+  pub key: BrainKey,
+  pub subject: Subject,
+}
+
+/// Why a read has no subject: the agency could not be asked, or it files the supervisor under nobody.
+#[derive(Debug)]
+pub enum Untold {
+  Upstream(PortError),
+  /// The agency holds no supervisor of the name, or holds one filed under neither an account nor a unit. Nothing is
+  /// read in its place.
+  Nobody,
+}
+
+impl std::fmt::Display for Untold {
+  fn fmt(&self, out: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+    match self {
+      Self::Upstream(why) => write!(out, "{why}"),
+      Self::Nobody => write!(out, "the agency files it under neither an account nor a unit"),
+    }
+  }
+}
+
 impl Reference {
-  /// Whose brain the agent's reference is read from (`docs/reference-selection.md`, 「Whose reference it is」): the
-  /// brain the account owning it files it under, else, for an agent no account owns, the one brain of its name.
-  pub async fn brain_key(&self, agent: &str) -> Result<BrainKey, PortError> {
-    let owner = self
+  /// Whose reference a read for the named agent is (`docs/reference-selection.md`, 「Whose reference it is」): the
+  /// brain its filing points to, and the subject of the same filing. A supervisor filed under a unit is named to
+  /// the brain by its key alone, since the agency files its brain under an account the gate is never told.
+  pub async fn reading(&self, agent: &str) -> Result<Reading, Untold> {
+    let supervisor = self
       .stages
       .runs
       .agency
       .supervisor(agent)
-      .await?
-      .and_then(|supervisor| supervisor.owner_account);
+      .await
+      .map_err(Untold::Upstream)?
+      .ok_or(Untold::Nobody)?;
 
-    Ok(match owner {
-      Some(user) => BrainKey::owned(agent, user),
-      None => BrainKey::unowned(agent),
-    })
+    let (key, subject) = match (supervisor.owner_account, supervisor.owner_unit) {
+      (Some(user), _) => (BrainKey::owned(agent, user), Subject::Person(user)),
+      (None, Some(unit)) => (BrainKey::by_agent(agent), Subject::Unit(unit)),
+      (None, None) => return Err(Untold::Nobody),
+    };
+
+    Ok(Reading { key, subject })
   }
 }

@@ -11,10 +11,11 @@ use bmo_gate_client::{
 };
 use gate_codes::Code;
 use gate_ports::audience::Audience;
-use gate_ports::brain::{BrainKey, Event};
+use gate_ports::brain::Event;
 use gate_reference::SituationTurn;
 use gate_reference::index::{self as gate_index, IndexEntry, Unanswered};
 use gate_reference::road::{Turn, handed};
+use gate_reference::{Reading, Untold};
 
 use crate::App;
 use crate::answer::{Answered, Body, Query, Refused};
@@ -124,8 +125,9 @@ fn entry_of(entry: IndexEntry) -> bmo_gate_client::IndexEntry {
 }
 
 // Whose brain an index, a piece or a search is read from: the named agent's own, never the chat agent's in its
-// place (`docs/reference-selection.md`, 「Whose reference it is」).
-async fn brain_key(app: &App, agent: &str) -> Result<BrainKey, Refused> {
+// place, and none at all where the agency files that supervisor under nobody
+// (`docs/reference-selection.md`, 「Whose reference it is」).
+async fn reading(app: &App, agent: &str) -> Result<Reading, Refused> {
   if agent.trim().is_empty() {
     return Err(Refused::new(
       Code::BadRequest,
@@ -133,7 +135,13 @@ async fn brain_key(app: &App, agent: &str) -> Result<BrainKey, Refused> {
     ));
   }
 
-  app.reference.brain_key(agent).await.map_err(|why| unanswered(Unanswered::Unit(why)))
+  app.reference.reading(agent).await.map_err(|why| match why {
+    Untold::Nobody => Refused::new(
+      Code::NotFound,
+      "no supervisor of that name stands under an account or an organisation unit",
+    ),
+    Untold::Upstream(why) => Refused::new(Code::UpstreamFailed, why.to_string()),
+  })
 }
 
 /// `GET /reference/index`: the brain's index for an agent in a room.
@@ -141,11 +149,11 @@ pub async fn index(
   State(app): State<Arc<App>>,
   Query(asked): Query<ReferenceIndexQuery>,
 ) -> Answered<Json<ReferenceIndex>> {
-  let key = brain_key(&app, &asked.agent).await?;
+  let reading = reading(&app, &asked.agent).await?;
   let session = asked.session.as_deref().filter(|session| !session.trim().is_empty());
   let audience = asked.audience.map(audience_of);
   let groups =
-    gate_index::index(&app.reference, &key, asked.room, session, audience, gate_runs::records::now())
+    gate_index::index(&app.reference, &reading, asked.room, session, audience, gate_runs::records::now())
       .await
       .map_err(unanswered)?;
 
@@ -168,12 +176,13 @@ pub async fn piece(
   Path(slug): Path<String>,
   Query(asked): Query<ReferencePieceQuery>,
 ) -> Answered<Json<ReferencePiece>> {
-  let key = brain_key(&app, &asked.agent).await?;
+  let reading = reading(&app, &asked.agent).await?;
   let session = asked.session.as_deref().filter(|session| !session.trim().is_empty());
   let audience = asked.audience.map(audience_of);
-  let piece = gate_index::piece(&app.reference, &key, asked.room, &asked.group, &slug, session, audience)
-    .await
-    .map_err(unanswered)?;
+  let piece =
+    gate_index::piece(&app.reference, &reading, asked.room, &asked.group, &slug, session, audience)
+      .await
+      .map_err(unanswered)?;
 
   Ok(Json(ReferencePiece {
     slug: piece.slug,
@@ -202,9 +211,9 @@ pub async fn search(
       ));
     }
   };
-  let key = brain_key(&app, &asked.agent).await?;
+  let reading = reading(&app, &asked.agent).await?;
   let audience = asked.audience.map(audience_of);
-  let found = gate_index::search(&app.reference, &key, asked.room, &asked.q, limit, audience)
+  let found = gate_index::search(&app.reference, &reading, asked.room, &asked.q, limit, audience)
     .await
     .map_err(unanswered)?;
 

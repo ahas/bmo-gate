@@ -31,6 +31,18 @@ pub fn provider(name: &str, registered: bool) -> Provider {
   }
 }
 
+/// The account the grounds file the deployment's own supervisor under.
+pub const CHAT_AGENT_OWNER: i64 = 1;
+
+/// A supervisor the stand-in agency files under the account named, every supervisor it holds standing under an
+/// account or a unit.
+pub fn filed_under_account(account: i64) -> Supervisor {
+  Supervisor {
+    owner_account: Some(account),
+    owner_unit: None,
+  }
+}
+
 /// An entry of a role's provider order: the provider and the model, effort, thinking and answer ceiling there.
 pub fn entry(provider: &str, model: &str, thinking: Option<&str>, answer_tokens: Option<i64>) -> Entry {
   Entry {

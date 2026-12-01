@@ -220,13 +220,16 @@ pub struct TranslationRun {
   pub model: String,
 }
 
-/// A supervisor as the gate reads it: the account that owns it, by the owning user's id, none for the deployment's
-/// own (the agency's `docs/api.md`, 「supervisors」).
+/// A supervisor as the gate reads it: whom the agency files it under, the account of the user that owns it, by
+/// their id, or the organisation unit it stands under (the agency's `docs/api.md`, 「supervisors」). A row holds one
+/// of the two; a row holding neither is nobody's, and the gate reads no brain for it.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Supervisor {
   #[serde(default)]
   pub owner_account: Option<i64>,
+  #[serde(default)]
+  pub owner_unit: Option<i64>,
 }
 
 /// Every call the gate makes on the agency.

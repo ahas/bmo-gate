@@ -1,8 +1,8 @@
 //! What an organisation hands its members (`docs/reference-selection.md`, 「What an organisation hands its
-//! members」): the platform's base and the units the person a supervisor serves stands in, the farthest first, each
-//! read where the delegation chain lets the person read that layer, what stands for the person by topic as the org
-//! sheet a turn carries, and every other live org memory as the index's `organisation` group, each read for the
-//! room's audience, less what the base raised from the supervisor's own brain. No model is asked.
+//! members」): the platform's base and the units the supervisor's subject stands in, the farthest first, each read
+//! where the delegation chain lets that subject read the layer, what stands for it by topic as the org sheet a turn
+//! carries, and every other live org memory as the index's `organisation` group, each read for the room's audience,
+//! less what the base raised from the supervisor's own brain. No model is asked.
 
 use std::collections::HashSet;
 
@@ -13,9 +13,9 @@ use gate_policy::reference::REFERENCE;
 use gate_ports::PortError;
 use gate_ports::accounts::{BASE_LAYER, ORGANISATION_LAYER, OrgUnit};
 use gate_ports::audience::Audience;
-use gate_ports::brain::{BrainKey, OrgMemory, OrgTopic};
+use gate_ports::brain::{OrgMemory, OrgTopic};
 
-use crate::{Entry, Reference, Source, memories};
+use crate::{Entry, Reading, Reference, Source, memories};
 
 /// The path the org sheet is handed under.
 pub const SHEET_PATH: &str = "organisation/sheet.md";
@@ -100,34 +100,28 @@ struct SheetLine {
   text: String,
 }
 
-/// The base and the person's units that keep an org brain, the farthest first, each where the delegation chain lets
-/// the person read its layer: none for an agent the brain keeps no brain for; the base alone for a supervisor of no
-/// account; and no unit for a person the account service places in none.
-pub async fn units(reference: &Reference, key: &BrainKey) -> Result<Vec<HeldUnit>, PortError> {
-  if !reference.brain.kept(key).await? {
+/// The base and the subject's units that keep an org brain, the farthest first, each where the delegation chain
+/// lets the subject read its layer: none for an agent the brain keeps no brain for, and no unit for a subject the
+/// account service holds in no unit.
+pub async fn units(reference: &Reference, reading: &Reading) -> Result<Vec<HeldUnit>, PortError> {
+  if !reference.brain.kept(&reading.key).await? {
     return Ok(vec![]);
   }
 
-  let owner = key.owner();
-  let reads_base = match owner {
-    Some(owner) => reference.accounts.reads(owner, BASE_LAYER).await?,
-    None => true,
-  };
+  let subject = &reading.subject;
   let mut held = vec![];
 
-  if reads_base && let Some(base) = reference.brain.base().await? {
+  if reference.accounts.reads(subject, BASE_LAYER).await?
+    && let Some(base) = reference.brain.base().await?
+  {
     held.push(HeldUnit::base(base));
   }
 
-  let Some(owner) = owner else {
-    return Ok(held);
-  };
-
-  if !reference.accounts.reads(owner, ORGANISATION_LAYER).await? {
+  if !reference.accounts.reads(subject, ORGANISATION_LAYER).await? {
     return Ok(held);
   }
 
-  let Some(placement) = reference.accounts.placement(owner).await? else {
+  let Some(placement) = reference.accounts.placement(subject).await? else {
     return Ok(held);
   };
 
@@ -150,16 +144,16 @@ fn handed(memory: &OrgMemory, own: Option<i64>) -> bool {
   own.is_none() || memory.source_brain != own
 }
 
-/// What stands for the person in their units, by topic, as the brain answers it for the audience: less any memory
+/// What stands for the subject in its units, by topic, as the brain answers it for the audience: less any memory
 /// the audience may not read, and a topic left with none.
 pub async fn standing(
   reference: &Reference,
-  key: &BrainKey,
+  reading: &Reading,
   units: &[HeldUnit],
   audience: Audience,
 ) -> Result<Vec<OrgTopic>, PortError> {
   let brains: Vec<i64> = units.iter().map(|held| held.brain).collect();
-  let own = reference.brain.own(key).await?;
+  let own = reference.brain.own(&reading.key).await?;
   let mut standing = reference.brain.org_topics(&brains, audience).await?;
 
   for topic in &mut standing {
@@ -280,22 +274,22 @@ pub fn sheet(units: &[HeldUnit], standing: &[OrgTopic]) -> Option<(String, HashS
   Some((text, carried))
 }
 
-/// The org sheet a turn carries for the person the agent serves, read for the audience; none where they stand in no
-/// organisation, nothing stands for them, or it cannot be read.
+/// The org sheet a turn carries for the subject the agent stands under, read for the audience; none where it stands
+/// in no organisation, nothing stands for it, or it cannot be read.
 pub async fn sheet_entry(
   reference: &Reference,
   chat_id: i64,
-  key: &BrainKey,
+  reading: &Reading,
   audience: Audience,
 ) -> Option<Entry> {
   let read = async {
-    let units = units(reference, key).await?;
+    let units = units(reference, reading).await?;
 
     if units.is_empty() {
       return Ok(None);
     }
 
-    let standing = standing(reference, key, &units, audience).await?;
+    let standing = standing(reference, reading, &units, audience).await?;
 
     Ok::<_, PortError>(sheet(&units, &standing))
   };
@@ -314,25 +308,25 @@ pub async fn sheet_entry(
   }
 }
 
-/// Every other live org memory of the person's units the audience may read, the unit's order and then the brain's:
+/// Every other live org memory of the subject's units the audience may read, the unit's order and then the brain's:
 /// less those the org sheet carries and those of a topic another unit's word holds. The audience is the one named,
-/// else the room's, asked of the receiver only where the person stands in a unit keeping an org brain.
+/// else the room's, asked of the receiver only where the subject stands in a unit keeping an org brain.
 pub async fn rest(
   reference: &Reference,
-  key: &BrainKey,
+  reading: &Reading,
   chat_id: i64,
   named: Option<Audience>,
 ) -> Result<Vec<UnitMemory>, PortError> {
-  let units = units(reference, key).await?;
+  let units = units(reference, reading).await?;
 
   if units.is_empty() {
     return Ok(vec![]);
   }
 
-  let audience = audience(reference, chat_id, &key.agent, named).await;
-  let standing = standing(reference, key, &units, audience).await?;
+  let audience = audience(reference, chat_id, &reading.key.agent, named).await;
+  let standing = standing(reference, reading, &units, audience).await?;
   let carried = sheet(&units, &standing).map(|(_, carried)| carried).unwrap_or_default();
-  let own = reference.brain.own(key).await?;
+  let own = reference.brain.own(&reading.key).await?;
   let mut rest = vec![];
 
   for held in &units {

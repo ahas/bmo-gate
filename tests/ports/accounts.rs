@@ -1,8 +1,9 @@
 //! The account service port: a person's home path and the paths of their posts read with the service's token and
-//! the person as the login, a person placed in no unit read as none, and the units named the farthest first.
+//! the person as the login, a unit's own standing read from its route, a subject the service holds none of read as
+//! none, the chain asked of the subject by the kind it is, and the units named the farthest first.
 
 use axum::http::Method;
-use gate_ports::accounts::{Accounts, HttpAccounts, OrgUnit, Placement};
+use gate_ports::accounts::{Accounts, HttpAccounts, OrgUnit, Placement, Subject};
 use serde_json::json;
 
 use super::peer;
@@ -39,7 +40,7 @@ async fn a_persons_placement_is_their_home_path_and_their_posts_paths() {
     }] }),
   );
 
-  let placement = accounts.placement(31).await.unwrap().expect("a placement");
+  let placement = accounts.placement(&Subject::Person(31)).await.unwrap().expect("a placement");
 
   assert_eq!(placement.company, unit(1, "Company"));
   assert_eq!(placement.path, [unit(1, "Company"), unit(3, "Team")]);
@@ -63,8 +64,84 @@ async fn a_person_placed_in_no_unit_has_no_placement() {
     json!({ "code": "not-found", "error": "no user 32" }),
   );
 
-  assert_eq!(accounts.placement(32).await.unwrap(), None);
+  assert_eq!(accounts.placement(&Subject::Person(32)).await.unwrap(), None);
   assert!(stub.seen().iter().all(|seen| seen.path != "/users/32/posts"));
+}
+
+#[tokio::test]
+async fn a_units_standing_is_the_path_from_its_company_and_holds_no_posts() {
+  let stub = Stub::start().await;
+  let accounts = HttpAccounts::new(peer(&stub, "accounts-token"));
+
+  stub.answer(
+    Method::GET,
+    "/units/3",
+    200,
+    json!({
+      "id": "3", "name": "Team", "company": { "id": 1, "name": "Company" },
+      "path": [{ "id": 1, "name": "Company" }, { "id": 3, "name": "Team" }],
+      "children": [], "heads": [], "members": [], "left": []
+    }),
+  );
+
+  let placement = accounts.placement(&Subject::Unit(3)).await.unwrap().expect("a standing");
+
+  assert_eq!(placement.company, unit(1, "Company"));
+  assert_eq!(placement.path, [unit(1, "Company"), unit(3, "Team")]);
+  assert!(placement.posts.is_empty(), "a unit holds no posts");
+  assert_eq!(placement.farthest_first(), [unit(1, "Company"), unit(3, "Team")]);
+
+  let asked = stub.one("/units/3");
+
+  assert_eq!(asked.bearer().as_deref(), Some("accounts-token"));
+  assert!(stub.seen().iter().all(|seen| !seen.path.starts_with("/users/")), "a unit is no person");
+}
+
+#[tokio::test]
+async fn a_unit_the_service_holds_none_of_has_no_standing() {
+  let stub = Stub::start().await;
+  let accounts = HttpAccounts::new(peer(&stub, "t"));
+
+  stub.answer(Method::GET, "/units/9", 404, json!({ "code": "not-found", "error": "no unit 9" }));
+
+  assert_eq!(accounts.placement(&Subject::Unit(9)).await.unwrap(), None);
+}
+
+#[tokio::test]
+async fn the_chain_is_asked_of_the_subject_by_the_kind_it_is() {
+  let stub = Stub::start().await;
+  let accounts = HttpAccounts::new(peer(&stub, "t"));
+
+  stub.answer(
+    Method::GET,
+    "/chain/kinds/brain.organisation/resolve",
+    200,
+    json!({ "kind": "brain.organisation", "subject": "person:31", "value": true, "layers": [] }),
+  );
+  stub.answer(
+    Method::GET,
+    "/chain/kinds/brain.global/resolve",
+    200,
+    json!({ "kind": "brain.global", "subject": "unit:3", "value": false, "layers": [] }),
+  );
+
+  assert!(accounts.reads(&Subject::Person(31), "brain.organisation").await.unwrap());
+  assert!(!accounts.reads(&Subject::Unit(3), "brain.global").await.unwrap());
+  // A kind the service declares none of stands unanswered, and the layer reads as its default: read.
+  assert!(accounts.reads(&Subject::Unit(4), "brain.undeclared").await.unwrap());
+
+  let seen = stub.seen();
+  let asked: Vec<(&str, Option<&str>)> =
+    seen.iter().map(|one| (one.path.as_str(), one.query.as_deref())).collect();
+
+  assert_eq!(
+    asked,
+    [
+      ("/chain/kinds/brain.organisation/resolve", Some("person=31")),
+      ("/chain/kinds/brain.global/resolve", Some("unit=3")),
+      ("/chain/kinds/brain.undeclared/resolve", Some("unit=4")),
+    ]
+  );
 }
 
 #[test]

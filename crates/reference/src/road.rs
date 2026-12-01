@@ -133,14 +133,14 @@ fn within_turn_budget(chat_id: i64, taken: Vec<Entry>) -> Vec<Entry> {
     .collect()
 }
 
-/// What a turn is handed (`docs/api.md`, 「Reference」): the head of each speaker's sheet, the org sheet of the person
-/// the agent serves, the holders' sheet of what a holder left in the agent's brain, the room's due memories and the
-/// rows the turn's events wake, the memories and the woken rows held to the turn's total and the three sheets each
-/// to a ceiling of its own, all from the turn's agent's own brain and its owner's org brains; nothing where whose
-/// brain it is cannot be told.
+/// What a turn is handed (`docs/api.md`, 「Reference」): the head of each speaker's sheet, the org sheet of the
+/// subject the agent stands under, the holders' sheet of what a holder left in the agent's brain, the room's due
+/// memories and the rows the turn's events wake, the memories and the woken rows held to the turn's total and the
+/// three sheets each to a ceiling of its own, all from the turn's agent's own brain and its subject's org brains.
+/// Nothing is handed where whose brain it is cannot be told, or where the agency files the supervisor under nobody.
 pub async fn handed(reference: &Reference, turn: &Turn) -> Vec<Entry> {
-  let key = match reference.brain_key(&turn.agent).await {
-    Ok(key) => key,
+  let reading = match reference.reading(&turn.agent).await {
+    Ok(reading) => reading,
     Err(why) => {
       eprintln!(
         "reference: chat {} hands nothing, whose brain it is could not be told: {why}",
@@ -149,18 +149,19 @@ pub async fn handed(reference: &Reference, turn: &Turn) -> Vec<Entry> {
       return vec![];
     }
   };
+  let key = &reading.key;
   let woken = async {
     match &turn.situation {
-      Some(situation) => situation::event_entries(reference, situation, &key).await,
+      Some(situation) => situation::event_entries(reference, situation, key).await,
       None => vec![],
     }
   };
   let (woken, standing, sheets, org_sheet, holders_sheet) = tokio::join!(
     woken,
-    memories::standing(reference, turn.chat_id, &key),
-    standing_entries(reference, turn.chat_id, &turn.speaker_ids, &key),
-    organisation::sheet_entry(reference, turn.chat_id, &key, turn.audience),
-    holders::sheet_entry(reference, turn.chat_id, &key)
+    memories::standing(reference, turn.chat_id, key),
+    standing_entries(reference, turn.chat_id, &turn.speaker_ids, key),
+    organisation::sheet_entry(reference, turn.chat_id, &reading, turn.audience),
+    holders::sheet_entry(reference, turn.chat_id, key)
   );
   let (due, _) = memories::due_first(&standing);
   let carried: Vec<&MemoryRow> = due.iter().collect();

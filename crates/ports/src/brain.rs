@@ -193,8 +193,9 @@ pub struct OrgTopic {
   pub memories: Vec<OrgMemory>,
 }
 
-/// Whose brain a read is of: the agent's key and the key of the account its brain is filed under, none for an agent
-/// of no account (the brain's `docs/design.md`, 「Whose a brain is」; `docs/reference-selection.md`, 「Whose reference
+/// Whose brain a read is of: the agent's key and the key of the account its brain is filed under, none where the
+/// gate has no account to name and the agent's key alone stands for the brain (the brain's `docs/design.md`,
+/// 「Whose a brain is」; `docs/reference-selection.md`, 「Whose reference
 /// it is」).
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct BrainKey {
@@ -203,8 +204,9 @@ pub struct BrainKey {
 }
 
 impl BrainKey {
-  /// The brain of an agent no account owns: the one brain filed under its key in any account.
-  pub fn unowned(agent: impl Into<String>) -> Self {
+  /// The brain of an agent whose account the gate does not name, a supervisor filed under an organisation unit:
+  /// the one brain of its key, whichever account files it, and none where the key stands under two or more.
+  pub fn by_agent(agent: impl Into<String>) -> Self {
     Self {
       account: None,
       agent: agent.into(),
@@ -218,18 +220,13 @@ impl BrainKey {
       agent: agent.into(),
     }
   }
-
-  /// The user whose account the brain is filed under, none for an agent of no account.
-  pub fn owner(&self) -> Option<i64> {
-    self.account.as_deref().and_then(|account| account.parse().ok())
-  }
 }
 
 /// Every call the gate makes on the brain, each of one agent's brain alone; an agent keeping no brain is answered
 /// nothing.
 pub trait Brain: Send + Sync {
-  /// Whether the agent keeps a brain: none where the brain lists no brain of the key, and none where an agent of no
-  /// account has its key on brains of more than one account.
+  /// Whether the agent keeps a brain: none where the brain lists no brain of the key, and none where a key naming no
+  /// account stands on brains of more than one account.
   fn kept<'a>(&'a self, key: &'a BrainKey) -> BoxFuture<'a, Answer<bool>>;
 
   /// The agent's own brain, none where it keeps none.
@@ -358,8 +355,8 @@ impl HttpBrain {
     self.caller.get(call, &segments, query).await
   }
 
-  // The agent's brain, remembered once found: the brain of its account and its key, or, for an agent of no
-  // account, the one brain of its key; none where the brain lists none, or more than one for an agent of no
+  // The agent's brain, remembered once found: the brain of its account and its key, or, where the key names no
+  // account, the one brain of its key; none where the brain lists none, or more than one for a key naming no
   // account.
   async fn brain(&self, key: &BrainKey) -> Answer<Option<i64>> {
     if let Some(id) = self.brains.lock().ok().and_then(|held| held.get(key).copied()) {

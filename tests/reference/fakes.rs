@@ -8,7 +8,7 @@ use futures_util::StreamExt;
 use futures_util::future::BoxFuture;
 use futures_util::stream::BoxStream;
 use gate_ports::PortError;
-use gate_ports::accounts::{Accounts, Placement};
+use gate_ports::accounts::{Accounts, Placement, Subject};
 use gate_ports::audience::Audience;
 use gate_ports::brain::{
   Brain, BrainKey, Condition, Document, Event, Fragment, HeldRow, MemoryRow, OrgMemory, OrgTopic, Reply,
@@ -330,22 +330,22 @@ impl FakeBrain {
   }
 }
 
-/// The stand-in account service: where each person stands, every person it holds none of standing in no unit, and
-/// the layers each person's chain turns off, every other layer read.
+/// The stand-in account service: where each subject stands, every subject it holds none of standing in no unit,
+/// and the layers each subject's chain turns off, every other layer read.
 #[derive(Default)]
 pub struct FakeAccounts {
-  pub placements: Mutex<HashMap<i64, Placement>>,
-  pub layers_off: Mutex<Vec<(i64, String)>>,
+  pub placements: Mutex<HashMap<Subject, Placement>>,
+  pub layers_off: Mutex<Vec<(Subject, String)>>,
 }
 
 impl Accounts for FakeAccounts {
-  fn placement(&self, user: i64) -> BoxFuture<'_, Answer<Option<Placement>>> {
-    Box::pin(async move { Ok(self.placements.lock().unwrap().get(&user).cloned()) })
+  fn placement<'a>(&'a self, subject: &'a Subject) -> BoxFuture<'a, Answer<Option<Placement>>> {
+    Box::pin(async move { Ok(self.placements.lock().unwrap().get(subject).cloned()) })
   }
 
-  fn reads<'a>(&'a self, user: i64, layer: &'a str) -> BoxFuture<'a, Answer<bool>> {
+  fn reads<'a>(&'a self, subject: &'a Subject, layer: &'a str) -> BoxFuture<'a, Answer<bool>> {
     Box::pin(async move {
-      Ok(!self.layers_off.lock().unwrap().iter().any(|(who, off)| *who == user && off == layer))
+      Ok(!self.layers_off.lock().unwrap().iter().any(|(who, off)| who == subject && off == layer))
     })
   }
 }

@@ -19,7 +19,7 @@ use gate_runs::Runs;
 use gate_stages::{Reading, Stages};
 
 use crate::reference::fakes::{AnsweringGateway, FakeAccounts, FakeBrain, FakeReceiver, PausingGateway};
-use crate::runs::fakes::{FakeAgency, provider};
+use crate::runs::fakes::{CHAT_AGENT_OWNER, FakeAgency, filed_under_account, provider};
 use crate::support::scratch::Scratch;
 
 /// A migrated store, the stand-ins, a folder of the test's own for the shipped pieces, and the reference road over
@@ -62,6 +62,11 @@ pub async fn paused_ground(
   );
 
   agency.providers.lock().unwrap().push(provider("registry", true));
+  agency
+    .supervisors
+    .lock()
+    .unwrap()
+    .insert("the-chat-agent".to_owned(), filed_under_account(CHAT_AGENT_OWNER));
 
   let shipped = std::env::temp_dir().join(format!("gate-reference-{}-{test}", std::process::id()));
 

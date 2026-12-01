@@ -1,7 +1,7 @@
-//! Whose reference it is (`docs/reference-selection.md`, 「Whose reference it is」): each supervisor of an account
-//! reads its own brain alone, on a chat turn, on a turn with no room and on its index, the deployment's own supervisor
-//! reads as it does with no account, an agent keeping no brain has none, and a turn or an index asked for nobody is
-//! refused.
+//! Whose reference it is (`docs/reference-selection.md`, 「Whose reference it is」): each supervisor reads its own
+//! brain alone, on a chat turn, on a turn with no room and on its index, a supervisor filed under an organisation
+//! unit is named to the brain by its own key, an agent keeping no brain has none, one filed under nobody is refused
+//! and read from no brain, and a turn or an index asked for nobody is refused.
 
 use gate_ports::agency::Supervisor;
 use gate_ports::brain::BrainKey;
@@ -11,13 +11,21 @@ use serde_json::{Value, json};
 use super::{Ground, ROOM, ground};
 use crate::reference::fakes::{fragment, memory};
 
-// Two supervisors of two accounts and the deployment's own, each brain holding one note of its own.
+// Two supervisors of two accounts, one filed under a unit and no account, one filed under neither, and one of an
+// account the brain keeps no brain of; each brain the service holds keeps a note of its own.
 fn furnished(ground: &Ground) {
-  for (name, account) in [("u7", Some(7)), ("u8", Some(8)), ("the-chat-agent", None)] {
+  for (name, account, unit) in [
+    ("u7", Some(7), None),
+    ("u8", Some(8), None),
+    ("the-chat-agent", None, Some(3)),
+    ("nobody", None, None),
+    ("u9", Some(9), None),
+  ] {
     ground.agency.supervisors.lock().unwrap().insert(
       name.to_owned(),
       Supervisor {
         owner_account: account,
+        owner_unit: unit,
       },
     );
   }
@@ -32,8 +40,8 @@ fn furnished(ground: &Ground) {
       vec![fragment("library-knowledge", "u8-notes", "the second account's notes", None, None)],
     ),
     (
-      BrainKey::unowned("the-chat-agent"),
-      vec![fragment("library-knowledge", "deploy-notes", "the deployment's notes", None, None)],
+      BrainKey::by_agent("the-chat-agent"),
+      vec![fragment("library-knowledge", "unit-notes", "the unit's notes", None, None)],
     ),
   ]);
 }
@@ -46,7 +54,7 @@ fn promised(ground: &Ground) {
 
       due.event_met_at = Some(100);
       (
-        account.map_or_else(|| BrainKey::unowned(name), |account| BrainKey::owned(name, account)),
+        account.map_or_else(|| BrainKey::by_agent(name), |account| BrainKey::owned(name, account)),
         vec![due],
       )
     }),
@@ -77,12 +85,12 @@ fn slugs(index: &Value) -> Vec<String> {
 }
 
 #[tokio::test]
-async fn each_supervisor_reads_its_own_accounts_brain_alone() {
+async fn each_supervisor_reads_only_the_brain_its_filing_points_to() {
   let ground = ground("whose-own", |_| None).await;
 
   furnished(&ground);
 
-  for (agent, own) in [("u7", "u7-notes"), ("u8", "u8-notes"), ("the-chat-agent", "deploy-notes")] {
+  for (agent, own) in [("u7", "u7-notes"), ("u8", "u8-notes"), ("the-chat-agent", "unit-notes")] {
     let (status, index) = ground.get(&format!("/reference/index?room={ROOM}&agent={agent}")).await;
 
     assert_eq!(status, StatusCode::OK, "{index}");
@@ -112,7 +120,7 @@ async fn each_supervisor_reads_its_own_accounts_brain_alone() {
     read.iter().all(|key| [
       BrainKey::owned("u7", 7),
       BrainKey::owned("u8", 8),
-      BrainKey::unowned("the-chat-agent")
+      BrainKey::by_agent("the-chat-agent")
     ]
     .contains(key)),
     "{read:?}"
@@ -125,12 +133,13 @@ async fn an_agent_keeping_no_brain_has_no_index_and_nobody_named_is_refused() {
 
   furnished(&ground);
 
-  let (status, index) = ground.get(&format!("/reference/index?room={ROOM}&agent=a-stranger")).await;
+  // Filed under an account the brain keeps no brain of: read, and answered nothing.
+  let (status, index) = ground.get(&format!("/reference/index?room={ROOM}&agent=u9")).await;
 
   assert_eq!(status, StatusCode::OK, "{index}");
   assert_eq!(index["groups"], json!([]), "no memory index at all");
 
-  let (_, found) = ground.get(&format!("/reference/search?q=notes&room={ROOM}&agent=a-stranger")).await;
+  let (_, found) = ground.get(&format!("/reference/search?q=notes&room={ROOM}&agent=u9")).await;
 
   assert_eq!(found["entries"], json!([]));
 
@@ -138,13 +147,41 @@ async fn an_agent_keeping_no_brain_has_no_index_and_nobody_named_is_refused() {
     format!("/reference/index?room={ROOM}"),
     format!("/reference/index?room={ROOM}&agent=%20"),
     format!("/reference/search?q=notes&room={ROOM}"),
-    format!("/reference/pieces/deploy-notes?room={ROOM}&group=knowledge"),
+    format!("/reference/pieces/unit-notes?room={ROOM}&group=knowledge"),
   ] {
     assert_eq!(ground.get(&asked).await.0, StatusCode::BAD_REQUEST, "{asked}");
   }
   assert!(
-    !ground.brain.read.lock().unwrap().contains(&BrainKey::unowned("the-chat-agent")),
+    !ground.brain.read.lock().unwrap().contains(&BrainKey::by_agent("the-chat-agent")),
     "nothing is read from the chat agent's brain in its place"
+  );
+}
+
+#[tokio::test]
+async fn a_supervisor_filed_under_nobody_is_refused_and_read_from_no_brain() {
+  let ground = ground("whose-nobody", |_| None).await;
+
+  furnished(&ground);
+
+  // The agency's own row names neither an account nor a unit, and a-stranger is no supervisor at all.
+  for agent in ["nobody", "a-stranger"] {
+    for asked in [
+      format!("/reference/index?room={ROOM}&agent={agent}"),
+      format!("/reference/search?q=notes&room={ROOM}&agent={agent}"),
+      format!("/reference/pieces/unit-notes?room={ROOM}&group=knowledge&agent={agent}"),
+    ] {
+      assert_eq!(ground.get(&asked).await.0, StatusCode::NOT_FOUND, "{asked}");
+    }
+
+    let (status, body) = ground.post("/reference/selected", roomless(json!(agent))).await;
+
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(body["entries"], json!([]), "{agent}: nothing is handed in place of a reading");
+  }
+
+  assert!(
+    ground.brain.read.lock().unwrap().is_empty(),
+    "no brain is asked for a supervisor nobody stands under"
   );
 }
 
@@ -185,7 +222,7 @@ async fn a_turn_with_no_room_is_read_from_the_named_supervisors_own_brain_alone(
   for (agent, key) in [
     ("u7", BrainKey::owned("u7", 7)),
     ("u8", BrainKey::owned("u8", 8)),
-    ("the-chat-agent", BrainKey::unowned("the-chat-agent")),
+    ("the-chat-agent", BrainKey::by_agent("the-chat-agent")),
   ] {
     ground.brain.read.lock().unwrap().clear();
 
@@ -208,7 +245,7 @@ async fn a_turn_with_no_room_is_read_from_the_named_supervisors_own_brain_alone(
     assert!(!read.is_empty() && read.iter().all(|read| *read == key), "{agent}: {read:?}");
   }
 
-  let (status, body) = ground.post("/reference/selected", roomless(json!("a-stranger"))).await;
+  let (status, body) = ground.post("/reference/selected", roomless(json!("u9"))).await;
 
   assert_eq!(status, StatusCode::OK, "{body}");
   assert_eq!(body["entries"], json!([]), "an agent keeping no brain is handed nothing");
@@ -216,7 +253,7 @@ async fn a_turn_with_no_room_is_read_from_the_named_supervisors_own_brain_alone(
 
 #[tokio::test]
 async fn a_turn_naming_nobody_or_two_agents_is_refused_and_never_read_for_the_chat_agent() {
-  let ground = ground("whose-nobody", |_| None).await;
+  let ground = ground("whose-naming", |_| None).await;
 
   furnished(&ground);
 
