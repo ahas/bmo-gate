@@ -140,7 +140,7 @@ pub async fn standing(reference: &Reference, chat_id: i64, key: &BrainKey) -> Ve
   }
 }
 
-/// A room's standing rules: its own rows and the global ones that reach it, each carrying a condition.
+/// The rules a room's turns are read under: its own rows and the global ones that reach it, each carrying a condition.
 pub async fn candidates(
   reference: &Reference,
   chat_id: i64,

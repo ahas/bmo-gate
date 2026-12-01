@@ -67,7 +67,14 @@ async fn the_index_counts_what_the_session_read_a_piece_records_its_read_and_a_s
 
   assert_eq!(
     groups,
-    ["system-documents", "room-rules", "knowledge", "people", "room-memories", "organisation"]
+    [
+      "system-documents",
+      "situation-rules",
+      "knowledge",
+      "people",
+      "room-memories",
+      "organisation"
+    ]
   );
 
   let knowledge = &index["groups"][2];
@@ -119,16 +126,9 @@ async fn the_index_counts_what_the_session_read_a_piece_records_its_read_and_a_s
 }
 
 #[tokio::test]
-async fn the_room_rules_group_is_the_rooms_situation_rules_and_each_reads_as_a_piece() {
-  let ground = ground("room-rules", |_| None).await;
+async fn the_situation_rules_group_is_the_rooms_condition_rows_and_each_reads_as_a_piece() {
+  let ground = ground("situation-rules", |_| None).await;
 
-  ground.brain.fragments.lock().unwrap().push(crate::reference::fakes::fragment(
-    "room-rule",
-    "quiet-hours",
-    "Quiet hours",
-    Some(ROOM),
-    None,
-  ));
   ground.brain.conditions.lock().unwrap().push(Condition {
     slug: "late-question".to_owned(),
     condition: "someone asks after midnight".to_owned(),
@@ -147,11 +147,15 @@ async fn the_room_rules_group_is_the_rooms_situation_rules_and_each_reads_as_a_p
     .map(|entry| entry["slug"].as_str().unwrap())
     .collect();
 
-  assert_eq!((rules["group"].as_str(), slugs), (Some("room-rules"), vec!["late-question"]), "{index}");
+  assert_eq!(
+    (rules["group"].as_str(), slugs),
+    (Some("situation-rules"), vec!["late-question"]),
+    "{index}"
+  );
 
   let (status, piece) = ground
     .get(&format!(
-      "/reference/pieces/late-question?room={ROOM}&agent=the-chat-agent&group=room-rules"
+      "/reference/pieces/late-question?room={ROOM}&agent=the-chat-agent&group=situation-rules"
     ))
     .await;
 

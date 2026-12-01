@@ -148,8 +148,8 @@ flowchart TD
   of these rows: the line carried into the turn says when to reach for the whole of it, and the whole stands in
   the same brain under the same key, which the agent reads with its own memory tools.
 - **Nothing else.** No situation rule, no knowledge, no lore, no other person's sheet and no undue memory attaches
-  to a turn: each stands in the index, for the agent to read where the turn needs it. The owner's room rules are
-  the room block's, which the receiver composes, and neither a turn's reference nor the index carries them.
+  to a turn: each stands in the index, for the agent to read where the turn needs it. What a room holds for its
+  turns is the brain's, kept as the room's own rows and reached through that index.
 - **Every turn is one designated agent's,** the agent its situation names, else its `agent`, and everything is
   read from that agent's own brain and the org brains of the subject it stands under (「Whose reference it is」). An agent
   keeping no brain is given no sheet and no memory, never the chat agent's.
@@ -183,9 +183,9 @@ flowchart TD
 | `GET /reference/search` | `q`, `room`, `limit?`, `agent`, `audience?` | `entries`, each `slug`, `group`, `holds`, `readWhen` |
 
 - **Six groups, in this order:** `system-documents` (the lore of the agent's brain, in a room that reads it; the
-  brain holds no row of a shipped reference document, so no index lists one), `room-rules` (the room's situation
-  rules; the owner's room rules, the brain's `rule` memories about the room, are no entry of it, since the room's
-  block carries them whole, the receiver's `docs/unified-bmo.md`, 「Delegations」), `knowledge`, `people` (everyone
+  brain holds no row of a shipped reference document, so no index lists one), `situation-rules` (every rule the
+  room's turns are read under that waits on a condition: the room's own rows and the global ones that reach it,
+  each standing for its condition and what to do when it holds), `knowledge`, `people` (everyone
   the brain knows facts of in the room), `room-memories` (the room's standing memories) and `organisation` (the org memories of the agent's subject beyond its org
   sheet, read for the room's audience, 「What an organisation hands its members」). Every other group is the named
   agent's own brain's (「Whose reference it is」), and the audience changes nothing of it; an agent keeping no brain is
@@ -287,7 +287,7 @@ flowchart TD
   remembers of it is stale, and the current version comes in full with the next turn that attaches it. So
   the new version is neither loaded twice, by the notice and by the reference, nor missed.
 - **Which documents those are**, read off the path:
-  - in the brain: a knowledge chunk and the knowledge index, and everything under a room's `rules/` and
+  - in the brain: a knowledge chunk and the knowledge index, and everything under a room's `situations/` and
     `people/`, a person's sheet in the room among them. A lore piece is the brain's too,
     under its memory's path, and a changed piece is a new memory under a path of its own;
   - shipped: the system reference index. A system document itself is announced to no session at all, so it

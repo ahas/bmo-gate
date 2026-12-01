@@ -400,7 +400,7 @@ export interface components {
         /** @description One piece a turn is handed. */
         Entry: {
             path: string;
-            /** @description `document`, `person`, `rule`, `situation`, `knowledge`, `memory`, `room` or `archive`. */
+            /** @description `document`, `person`, `situation`, `knowledge`, `memory`, `room` or `archive`. */
             source: string;
             text: string;
         };
@@ -474,7 +474,7 @@ export interface components {
             slug: string;
         };
         /**
-         * @description One group of the index: `system-documents`, `room-rules`, `knowledge`, `people`, `room-memories` or
+         * @description One group of the index: `system-documents`, `situation-rules`, `knowledge`, `people`, `room-memories` or
          *     `organisation`, how many of its entries the session has not read, one sentence of what changed in the last three days or null, and its
          *     entries.
          */
@@ -725,6 +725,12 @@ export interface components {
         /** @description Originals to translate into one language. */
         TranslationAsk: {
             language: string;
+            /**
+             * @description The caller's word on how its originals are read, such as names to keep as written, handed to the translator
+             *     with every part and never translated; a reading asked under one is neither read back from the kept readings
+             *     nor kept.
+             */
+            note?: string | null;
             originals: string[];
         };
         /** @description Why a document's translation last stopped short. */

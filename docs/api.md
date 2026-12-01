@@ -89,7 +89,7 @@ written for one caller.
 | `answered?` | the answer already sent, where one was |
 | `records` | whether the turn's offers and verdicts are written |
 
-It answers `entries`, each `path`, `text` and `source` (`document`, `person`, `rule`, `situation`,
+It answers `entries`, each `path`, `text` and `source` (`document`, `person`, `situation`,
 `knowledge`, `memory`, `room` or `archive`).
 
 - **A turn's reference** is what attaches with no pick (`docs/reference-selection.md`, 「What a turn is
@@ -114,7 +114,7 @@ It answers `entries`, each `path`, `text` and `source` (`document`, `person`, `r
 | `GET /reference/search` | `q`, `room`, `limit?` (8 where absent, at most 24), `agent`, `audience?` | `entries`, each `slug`, `group`, `holds`, `readWhen` (or null) |
 
 - **The index, a piece and a search** are the brain's reference as the agent reads it itself, with no model
-  (`docs/reference-selection.md`, 「The index an agent reads」). `group` is `system-documents`, `room-rules`,
+  (`docs/reference-selection.md`, 「The index an agent reads」). `group` is `system-documents`, `situation-rules`,
   `knowledge`, `people`, `room-memories` or `organisation`; any other is 400 `bad-request`, as is a `limit` outside
   1 to 24, an empty `q`, a blank `agent` or an `audience` other than `internal` or `external`. Each is read from the
   named agent's own brain, found by the account it is filed under or, for a supervisor filed under an organisation

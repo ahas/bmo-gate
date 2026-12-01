@@ -31,7 +31,6 @@ pub use road::{Turn, handed};
 pub enum Source {
   Document,
   Person,
-  Rule,
   Situation,
   Knowledge,
   Memory,
@@ -45,7 +44,6 @@ impl Source {
     match self {
       Self::Document => "document",
       Self::Person => "person",
-      Self::Rule => "rule",
       Self::Situation => "situation",
       Self::Knowledge => "knowledge",
       Self::Memory => "memory",

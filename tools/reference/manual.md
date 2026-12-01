@@ -9,7 +9,7 @@ the turn's room.
 
 Arguments: `room`.
 
-Answer: `groups`, in order `system-documents`, `room-rules`, `knowledge`, `people`, `room-memories`,
+Answer: `groups`, in order `system-documents`, `situation-rules`, `knowledge`, `people`, `room-memories`,
 `organisation`; each has `group`, `unread` (entries this session has not read), `hint` (what changed in the last
 three days, or null) and `entries`, each `slug`, `holds`, `readWhen` (or null) and `path`.
 

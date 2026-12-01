@@ -19,8 +19,14 @@ use crate::road::{KNOWLEDGE, LORE, PERSON_BOOK, SYSTEM_DOCUMENT, held_sheet};
 use crate::{Reading, Reference, memories};
 
 /// The groups, in the order an index stands them in.
-pub const GROUPS: [&str; 6] =
-  ["system-documents", "room-rules", "knowledge", "people", "room-memories", "organisation"];
+pub const GROUPS: [&str; 6] = [
+  "system-documents",
+  "situation-rules",
+  "knowledge",
+  "people",
+  "room-memories",
+  "organisation",
+];
 
 /// How long ago a change still makes a group's hint, in milliseconds: three days.
 const FRESH_MS: i64 = 3 * 24 * 60 * 60 * 1000;
@@ -186,8 +192,8 @@ pub async fn entries(
         .chain(lore.iter().map(|row| fragment_entry(row, Body::Lore)))
         .collect()
     }
-    // The owner's room rules are the room block's, which the receiver composes, and no entry here.
-    "room-rules" => memories::candidates(reference, chat_id, key)
+    // Every rule a turn is read under that waits on a condition, the brain's own rows for the room.
+    "situation-rules" => memories::candidates(reference, chat_id, key)
       .await
       .map_err(Unanswered::Unit)?
       .iter()
