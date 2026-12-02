@@ -70,6 +70,27 @@ written for one caller.
   written at or after `since` and standing under no message yet is put under `messageId`. A caller asks it
   once the answer is sent, `since` being the moment the round began.
 
+## Rooms
+
+| Route | Request | Answer |
+|---|---|---|
+| `POST /room-moves` | `fromRoomId`, `toRoomId`, `messages` (each `from` and `to`) | 200, `{"moved": {"judgements", "gateRoads", "referenceOffers", "referenceVerdicts"}}`, how many rows of each changed |
+
+- **A room whose number changed is moved whole:** every judgement, road record, offers record and verdict of
+  `fromRoomId` becomes `toRoomId`'s. `messages` is how the room's message numbers changed: a row under a message it
+  lists is put under that message's new number, a number it does not list keeps its value, and a row under no
+  message stays under none.
+- **It is one transaction,** and called again it changes nothing and answers zeros. Where `toRoomId` had no rows of
+  its own, the call with the rooms changed about and each pair of `messages` turned round puts everything back.
+- **One verdict stands** for a gate, a message and a candidate: a verdict of `fromRoomId` that would stand beside an
+  equal one goes, counted among the rows changed. The one in `toRoomId` stays, and of two of `fromRoomId` the older.
+- **Only the room's number and its messages' numbers change.** A round's and a run's name, a candidate's slug and the
+  words of a judgement stay as written, whatever numbers stand in them, and so does a person's number.
+- `fromRoomId` and `toRoomId` being one room, or `messages` giving one `from` twice, is 400 `bad-request`. The body
+  is at most 16 MiB.
+- **The subjects the gate remembers of the brain** for either room are forgotten, so it finds the room anew. A caller
+  moving a room in the brain as well moves it there first.
+
 ## Reference
 
 `POST /reference/selected` takes a turn's envelope:

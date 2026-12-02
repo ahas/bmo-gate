@@ -261,6 +261,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/room-moves": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Move every row of a room whose number changed, and its messages' numbers with it; zeros where none stands. */
+        post: operations["room_move"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/stages/{gateName}/runs": {
         parameters: {
             query?: never;
@@ -561,6 +578,13 @@ export interface components {
             original: string;
             text: string;
         };
+        /** @description One message's number before a room's move and after it. */
+        MessageMove: {
+            /** Format: int64 */
+            from: number;
+            /** Format: int64 */
+            to: number;
+        };
         /** @description A judgement to write into a room's log. */
         NewJudgement: {
             detail?: string | null;
@@ -660,6 +684,30 @@ export interface components {
             outcome: string;
             provider: string;
             tokens: components["schemas"]["Tokens"] | null;
+        };
+        /** @description A room whose number changed, and how its messages' numbers changed with it. */
+        RoomMove: {
+            /** Format: int64 */
+            fromRoomId: number;
+            /** @description One entry for each number that changed, no `from` twice; a number not listed keeps its value. */
+            messages: components["schemas"]["MessageMove"][];
+            /** Format: int64 */
+            toRoomId: number;
+        };
+        /** @description What a room's move changed. */
+        RoomMoved: {
+            moved: components["schemas"]["RoomRows"];
+        };
+        /** @description The rows a room's move changed, by kind. */
+        RoomRows: {
+            /** Format: uint64 */
+            gateRoads: number;
+            /** Format: uint64 */
+            judgements: number;
+            /** Format: uint64 */
+            referenceOffers: number;
+            /** Format: uint64 */
+            referenceVerdicts: number;
         };
         /** @description One entry a search found, with its group. */
         SearchEntry: {
@@ -1205,6 +1253,31 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReferenceAnswer"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    room_move: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoomMove"];
+            };
+        };
+        responses: {
+            /** @description the rows changed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoomMoved"];
                 };
             };
             default: components["responses"]["Error"];

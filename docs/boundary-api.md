@@ -109,7 +109,7 @@ no room at all.
 | lore sections | `GET /brains/{brainId}/layers` | `limit` at the route's ceiling, `after` the largest id read for each page after the first | `items`: the brain's layers, each `id`, `name` and `position`; a lore row's section is its layer |
 | knowledge read | `GET /brains/{brainId}/memories` | `type=knowledge`, `status=active`, paged | `items`, filtered by the slug asked |
 | lore read | `GET /brains/{brainId}/memories` | `type=lore`, `status=active`, paged | `items`, filtered by the slug asked; a piece's body is the row's text |
-| a subject found | `GET /brains/{brainId}/subjects` | `type` (`person` or `room`), `key` (the user's or the room's id), `limit=1` | `items`: the subject, or none where the brain holds none |
+| a subject found | `GET /brains/{brainId}/subjects` | `type` (`person` or `room`), `key` (the user's or the room's id), `limit=1` | `items`: the subject, or none where the brain holds none; one found is remembered, a room's until the room is moved (`docs/api.md`, 「Rooms」) |
 | the base | `GET /brains` | `kind=org`, `accountKey=platform`, `agentKey=platform`, `limit=1` | `items`: the base (the brain's `docs/design.md`, 「The base」), remembered once found, or none, where no base is read; remembered as an org brain is and let go the same way; a memory of it whose `sourceBrainId` label names the agent's brain is left out |
 | a unit's org brain | `GET /brains` | `kind=org`, `accountKey` the company's number, `agentKey` the unit's, `limit=1` | `items`: the unit's org brain, remembered once found, or none, where the unit is passed over; every org brain remembered is let go where the brain answers 404 to a read of org brains below, so one removed and made again is found afresh |
 | what stands for a person | `GET /org-topics` | `brainIds`, the org brains of the person's units, the farthest first; `audience`, `internal` or `external`, always named, the room's audience (`docs/reference-selection.md`, 「What an organisation hands its members」) | one item a topic: `topic`, `brainId`, the brain whose word on it holds, `locked`, and its `memories`, each `id`, `text`, `importance`, `locked`, `internalOnly` and `labels`; for `external`, a memory whose `internalOnly` is true or absent is left out |
@@ -296,7 +296,7 @@ and nothing behind it (`docs/gates.md`, 「Where a gate's runs go out」):
 `gate_options`, `gate_roads`, `judgements`, `reference_offers`, `reference_verdicts`,
 `document_translations` and `web_gate_chats`, in its own database and its own migrations. Every row of
 `gate_options` names its agent. `reference_offers` and `reference_verdicts` hold records the history reads
-(`docs/api.md`, 「Judgements」) and nothing writes.
+(`docs/api.md`, 「Judgements」) and nothing writes but a room's move (`docs/api.md`, 「Rooms」).
 
 - **The schema starts at the 1.0.0 baseline,** one migration that makes every table and index; every later
   change to the schema is a migration after it, run by the service as it starts, and its record of what ran

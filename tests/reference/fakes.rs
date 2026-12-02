@@ -116,6 +116,8 @@ pub struct FakeBrain {
   pub org_topics_asked: Mutex<Vec<(Vec<i64>, Audience)>>,
   /// Each org brain's live memories.
   pub org_memories: Mutex<HashMap<i64, Vec<OrgMemory>>>,
+  /// The rooms it was told to forget.
+  pub forgotten_rooms: Mutex<Vec<i64>>,
   /// The base, where it keeps one.
   pub base: Mutex<Option<i64>>,
   /// The id of each agent's own brain, where a test names one.
@@ -312,6 +314,10 @@ impl Brain for FakeBrain {
 
   fn org_memories(&self, brain: i64) -> BoxFuture<'_, Answer<Vec<OrgMemory>>> {
     Box::pin(async move { Ok(self.org_memories.lock().unwrap().get(&brain).cloned().unwrap_or_default()) })
+  }
+
+  fn forget_rooms(&self, rooms: &[i64]) {
+    self.forgotten_rooms.lock().unwrap().extend(rooms);
   }
 }
 

@@ -362,6 +362,43 @@ async fn the_lore_stands_in_its_layers_order_and_a_piece_is_read_by_its_slug() {
 }
 
 #[tokio::test]
+async fn a_room_forgotten_is_found_anew_and_a_person_of_its_number_stays_remembered() {
+  let stub = Stub::start().await;
+  let brain = HttpBrain::new(peer(&stub, "t"));
+  let held = |room: i64| page(vec![subject(room, "room", "7", None), subject(4, "person", "7", None)]);
+
+  stub.answer(Method::GET, "/brains", 200, brains());
+  stub.canned(
+    Method::GET,
+    "/brains/9/subjects/4/sheet",
+    200,
+    "text/plain",
+    "- [#21 name] Robin".into(),
+  );
+  stub.answer(Method::GET, "/brains/9/subjects", 200, held(3));
+  brain.sheets(&chat_agent(), 7, &[7], None).await.unwrap();
+  stub.answer(Method::GET, "/brains/9/subjects", 200, held(5));
+  brain.sheets(&chat_agent(), 7, &[7], None).await.unwrap();
+  brain.forget_rooms(&[7, 8]);
+  brain.sheets(&chat_agent(), 7, &[7], None).await.unwrap();
+
+  let seen = stub.seen();
+  let asked = |path: &str| -> Vec<String> {
+    seen
+      .iter()
+      .filter(|seen| seen.path == path)
+      .filter_map(|seen| seen.query.clone())
+      .collect()
+  };
+
+  assert_eq!(asked("/brains/9/subjects/4/sheet"), ["roomId=3", "roomId=3", "roomId=5"]);
+  assert_eq!(
+    asked("/brains/9/subjects"),
+    ["type=room&key=7&limit=1", "type=person&key=7&limit=1", "type=room&key=7&limit=1"]
+  );
+}
+
+#[tokio::test]
 async fn a_persons_sheet_is_the_brains_rendering_of_their_facts_in_the_room() {
   let stub = Stub::start().await;
   let brain = HttpBrain::new(peer(&stub, "t"));

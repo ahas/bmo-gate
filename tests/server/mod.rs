@@ -5,6 +5,7 @@
 mod receiver;
 mod restart;
 mod road;
+mod rooms;
 mod stop;
 mod watches;
 mod whose;

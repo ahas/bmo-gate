@@ -689,6 +689,25 @@
         ],
         "type": "object"
       },
+      "MessageMove": {
+        "additionalProperties": false,
+        "description": "One message's number before a room's move and after it.",
+        "properties": {
+          "from": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "to": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "from",
+          "to"
+        ],
+        "type": "object"
+      },
       "NewJudgement": {
         "additionalProperties": false,
         "description": "A judgement to write into a room's log.",
@@ -1045,6 +1064,77 @@
           "outcome",
           "ms",
           "tokens"
+        ],
+        "type": "object"
+      },
+      "RoomMove": {
+        "additionalProperties": false,
+        "description": "A room whose number changed, and how its messages' numbers changed with it.",
+        "properties": {
+          "fromRoomId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "messages": {
+            "description": "One entry for each number that changed, no `from` twice; a number not listed keeps its value.",
+            "items": {
+              "$ref": "#/components/schemas/MessageMove"
+            },
+            "type": "array"
+          },
+          "toRoomId": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "fromRoomId",
+          "toRoomId",
+          "messages"
+        ],
+        "type": "object"
+      },
+      "RoomMoved": {
+        "description": "What a room's move changed.",
+        "properties": {
+          "moved": {
+            "$ref": "#/components/schemas/RoomRows"
+          }
+        },
+        "required": [
+          "moved"
+        ],
+        "type": "object"
+      },
+      "RoomRows": {
+        "description": "The rows a room's move changed, by kind.",
+        "properties": {
+          "gateRoads": {
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "judgements": {
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "referenceOffers": {
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "referenceVerdicts": {
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "judgements",
+          "gateRoads",
+          "referenceOffers",
+          "referenceVerdicts"
         ],
         "type": "object"
       },
@@ -2235,6 +2325,45 @@
         ]
       }
     },
+    "/room-moves": {
+      "post": {
+        "operationId": "room_move",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoomMove"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoomMoved"
+                }
+              }
+            },
+            "description": "the rows changed"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Move every row of a room whose number changed, and its messages' numbers with it; zeros where none stands.",
+        "tags": [
+          "Rooms"
+        ],
+        "x-codes": [
+          "unauthorized",
+          "bad-request",
+          "failed"
+        ]
+      }
+    },
     "/stages/{gateName}/runs": {
       "post": {
         "operationId": "stage_run",
@@ -2542,6 +2671,7 @@
     "Health",
     "Gates",
     "Judgements",
+    "Rooms",
     "Reference",
     "Translations",
     "Runs",

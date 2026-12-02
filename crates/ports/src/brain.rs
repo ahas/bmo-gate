@@ -297,10 +297,16 @@ pub trait Brain: Send + Sync {
 
   /// Every live memory of an org brain that is neither a proposal nor an episode, in the brain's order.
   fn org_memories(&self, brain: i64) -> BoxFuture<'_, Answer<Vec<OrgMemory>>>;
+
+  /// What is remembered of these rooms let go, so each is found anew.
+  fn forget_rooms(&self, rooms: &[i64]);
 }
 
 // A subject as a brain finds it: the brain, the subject's type and its key.
 type SubjectKey = (i64, String, String);
+
+// The type of the subject a room is.
+const ROOM_TYPE: &str = "room";
 
 /// The brain over HTTP: the agent's brain found by its account and its key and remembered once found, its
 /// memories read by type and mapped to the reference road's rows (the brain's `docs/boundary-api.md`, 「Brains」).
@@ -759,7 +765,7 @@ impl Brain for HttpBrain {
       let Some(brain) = self.brain(key).await? else {
         return Ok(Vec::new());
       };
-      let room = self.subject(brain, "room", &chat.to_string()).await?.map(|room| room.to_string());
+      let room = self.subject(brain, ROOM_TYPE, &chat.to_string()).await?.map(|room| room.to_string());
       let limit = lines.map(|lines| lines.to_string());
       let query: Vec<(&str, &str)> = [("roomId", room.as_deref()), ("limit", limit.as_deref())]
         .into_iter()
@@ -862,5 +868,13 @@ impl Brain for HttpBrain {
 
       Ok(rows.iter().map(org_memory).collect())
     })
+  }
+
+  fn forget_rooms(&self, rooms: &[i64]) {
+    if let Ok(mut subjects) = self.subjects.lock() {
+      subjects.retain(|(_, kind, key), _| {
+        kind != ROOM_TYPE || !rooms.iter().any(|room| room.to_string() == *key)
+      });
+    }
   }
 }

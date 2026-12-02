@@ -165,6 +165,11 @@ impl GateClient {
     empty(self.post(&["judgements", "attached"]).json(attach)).await
   }
 
+  /// Move a room whose number changed.
+  pub async fn move_room(&self, moving: &RoomMove) -> Result<RoomMoved, ClientFailure> {
+    answer(self.post(&["room-moves"]).json(moving)).await
+  }
+
   /// The pieces a turn is handed.
   pub async fn reference(&self, ask: &ReferenceAsk) -> Result<ReferenceAnswer, ClientFailure> {
     answer(self.post(&["reference", "selected"]).json(ask)).await

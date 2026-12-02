@@ -237,6 +237,41 @@ pub struct JudgementQuery {
   pub limit: Option<i64>,
 }
 
+/// A room whose number changed, and how its messages' numbers changed with it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct RoomMove {
+  pub from_room_id: i64,
+  pub to_room_id: i64,
+  /// One entry for each number that changed, no `from` twice; a number not listed keeps its value.
+  pub messages: Vec<MessageMove>,
+}
+
+/// One message's number before a room's move and after it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct MessageMove {
+  pub from: i64,
+  pub to: i64,
+}
+
+/// What a room's move changed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct RoomMoved {
+  pub moved: RoomRows,
+}
+
+/// The rows a room's move changed, by kind.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct RoomRows {
+  pub judgements: u64,
+  pub gate_roads: u64,
+  pub reference_offers: u64,
+  pub reference_verdicts: u64,
+}
+
 /// A round's judgements put under the message that answered it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
