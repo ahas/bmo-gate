@@ -294,13 +294,14 @@ pub struct SituationEvent {
   pub item_id: Option<i64>,
 }
 
-/// A turn's situation: the agent, the kind of room, the events and the moment.
+/// A turn's situation: the agent, whom the room is private to, the events and the moment.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct Situation {
   pub agent_name: String,
-  /// `owner` or `group`.
-  pub room_kind: String,
+  /// The sender number of the one person a one-to-one room is with; null for a room of several.
+  #[serde(default)]
+  pub private_to: Option<i64>,
   pub events: Vec<SituationEvent>,
   /// Epoch milliseconds.
   pub now_at: i64,

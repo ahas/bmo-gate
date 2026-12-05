@@ -21,7 +21,7 @@ use gate_ports::accounts::{Accounts, Subject};
 use gate_ports::brain::{Brain, BrainKey, Event};
 use gate_ports::receiver::Receiver;
 use gate_stages::Stages;
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 
 pub use road::{Turn, handed};
 
@@ -62,14 +62,6 @@ pub struct Entry {
   pub source: Source,
   #[serde(skip)]
   pub fragment: Option<i64>,
-}
-
-/// What kind of room a turn is in: the owner's private chat, or a room of several.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum RoomKind {
-  Owner,
-  Group,
 }
 
 /// One turn as the situation road reads it: the room, the agent whose turn it is, and the events it carries.

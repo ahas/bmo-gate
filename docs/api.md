@@ -101,7 +101,7 @@ written for one caller.
 | `messageId?` | the message the turn is about |
 | `lines` | the room's recent messages in the room shape, each a string |
 | `speakerIds` | the people whose words the turn answers |
-| `situation?` | `agentName`, `roomKind` (`owner` or `group`), `events` (each `kind` and `itemId?`), `nowAt` |
+| `situation?` | `agentName`, `privateTo?` (the sender number of the one person a one-to-one room is with; null for a room of several), `events` (each `kind` and `itemId?`), `nowAt` |
 | `agent?` | the supervisor a turn with no situation is read for, a job's first prompt or its double's; where a situation stands too it names the same agent |
 | `audience?` | whom the room's org memories are read for: `external` where someone outside the company of the supervisor's subject sits in the room, or who sits there could not be read; `internal` where everyone there is of it |
 | `holds?` | names the turn is held to |
@@ -121,9 +121,9 @@ It answers `entries`, each `path`, `text` and `source` (`document`, `person`, `s
   unit, by its name alone (`docs/reference-selection.md`, 「Whose reference it is」); an agent keeping no brain is
   handed no entry. A supervisor the agency files under neither an account nor a unit, and a name the agency holds no
   supervisor of, is handed no entry either, and no brain is asked for it; the turn stands, since it is the agency
-  that refuses such a supervisor's turns. An envelope naming no agent, one whose `agent` and situation name two, a
-  `roomKind` other than `owner` or `group` and an `audience` other than `internal` or
-  `external` are 400 `bad-request`, and nothing is read from the chat agent's brain in their place.
+  that refuses such a supervisor's turns. An envelope naming no agent, one whose `agent` and situation name two and
+  an `audience` other than `internal` or `external` are 400 `bad-request`, and nothing is read from the chat agent's
+  brain in their place.
 - **The audience** decides which org memories the turn is handed (`docs/reference-selection.md`, 「What an
   organisation hands its members」). Where the envelope names none, a turn with a situation, a room's chat turn,
   is read `external`, and a turn with no situation, read in no room, `internal`.

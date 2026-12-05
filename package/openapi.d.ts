@@ -716,7 +716,7 @@ export interface components {
             readWhen: string | null;
             slug: string;
         };
-        /** @description A turn's situation: the agent, the kind of room, the events and the moment. */
+        /** @description A turn's situation: the agent, whom the room is private to, the events and the moment. */
         Situation: {
             agentName: string;
             events: components["schemas"]["SituationEvent"][];
@@ -725,8 +725,12 @@ export interface components {
              * @description Epoch milliseconds.
              */
             nowAt: number;
-            /** @description `owner` or `group`. */
-            roomKind: string;
+            /**
+             * Format: int64
+             * @description The sender number of the one person a one-to-one room is with; null for a room of several.
+             * @default null
+             */
+            privateTo: number | null;
         };
         /** @description One event a turn's situation carries. */
         SituationEvent: {

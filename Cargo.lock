@@ -255,10 +255,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "bmo-app-transport"
+version = "0.0.0"
+dependencies = [
+ "axum",
+ "libc",
+ "reqwest",
+ "tokio",
+]
+
+[[package]]
 name = "bmo-gate"
 version = "0.0.0"
 dependencies = [
  "axum",
+ "bmo-app-transport",
  "bmo-gate-client",
  "clap",
  "futures-util",
@@ -296,6 +307,7 @@ dependencies = [
 name = "bmo-gate-client"
 version = "0.0.0"
 dependencies = [
+ "bmo-app-transport",
  "futures-util",
  "gate-codes",
  "reqwest",
@@ -821,6 +833,7 @@ version = "0.0.0"
 name = "gate-command"
 version = "0.0.0"
 dependencies = [
+ "bmo-app-transport",
  "clap",
  "gate-server",
  "gate-store",
@@ -853,6 +866,7 @@ dependencies = [
 name = "gate-ports"
 version = "0.0.0"
 dependencies = [
+ "bmo-app-transport",
  "futures-util",
  "gate-codes",
  "reqwest",
@@ -914,6 +928,7 @@ name = "gate-server"
 version = "0.0.0"
 dependencies = [
  "axum",
+ "bmo-app-transport",
  "bmo-gate-client",
  "futures-util",
  "gate-codes",

@@ -85,12 +85,6 @@ pub async fn reference(
   State(app): State<Arc<App>>,
   Body(envelope): Body<ReferenceAsk>,
 ) -> Answered<Json<ReferenceAnswer>> {
-  if let Some(situation) = &envelope.situation
-    && !matches!(situation.room_kind.as_str(), "owner" | "group")
-  {
-    return Err(Refused::new(Code::BadRequest, "the situation's roomKind is neither owner nor group"));
-  }
-
   let entries = handed(&app.reference, &turn_of(envelope)?).await;
 
   Ok(Json(ReferenceAnswer {

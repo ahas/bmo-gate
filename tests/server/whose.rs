@@ -198,7 +198,7 @@ async fn a_turn_is_handed_only_what_its_own_supervisors_brain_holds() {
         "roomId": ROOM,
         "lines": ["Someone (id 5): hello"],
         "speakerIds": [5],
-        "situation": { "agentName": "u8", "roomKind": "group", "events": [], "nowAt": 1 },
+        "situation": { "agentName": "u8", "privateTo": null, "events": [], "nowAt": 1 },
         "peopleSpoke": true,
         "records": true,
       }),
@@ -260,7 +260,7 @@ async fn a_turn_naming_nobody_or_two_agents_is_refused_and_never_read_for_the_ch
   let mut two = roomless(json!("u7"));
 
   two["roomId"] = json!(ROOM);
-  two["situation"] = json!({ "agentName": "u8", "roomKind": "group", "events": [], "nowAt": 1 });
+  two["situation"] = json!({ "agentName": "u8", "events": [], "nowAt": 1 });
 
   for envelope in [roomless(Value::Null), roomless(json!(" ")), two] {
     let (status, body) = ground.post("/reference/selected", envelope.clone()).await;

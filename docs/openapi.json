@@ -1166,7 +1166,7 @@
         "type": "object"
       },
       "Situation": {
-        "description": "A turn's situation: the agent, the kind of room, the events and the moment.",
+        "description": "A turn's situation: the agent, whom the room is private to, the events and the moment.",
         "properties": {
           "agentName": {
             "type": "string"
@@ -1182,14 +1182,19 @@
             "format": "int64",
             "type": "integer"
           },
-          "roomKind": {
-            "description": "`owner` or `group`.",
-            "type": "string"
+          "privateTo": {
+            "default": null,
+            "description": "The sender number of the one person a one-to-one room is with; null for a room of several.",
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
           }
         },
         "required": [
           "agentName",
-          "roomKind",
+          "privateTo",
           "events",
           "nowAt"
         ],

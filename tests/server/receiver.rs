@@ -174,7 +174,7 @@ async fn a_turn_with_a_situation_and_holds_is_read_with_them() {
         "roomId": ROOM,
         "lines": ["Owner (id 5): good morning"],
         "speakerIds": [5],
-        "situation": { "agentName": "the-chat-agent", "roomKind": "owner", "events": [{ "kind": "morning" }, { "kind": "item-due", "itemId": 12 }], "nowAt": 1_700_000_000_000_i64 },
+        "situation": { "agentName": "the-chat-agent", "privateTo": 5, "events": [{ "kind": "morning" }, { "kind": "item-due", "itemId": 12 }], "nowAt": 1_700_000_000_000_i64 },
         "holds": ["quiet"],
         "peopleSpoke": true,
         "answered": "Good morning.",
@@ -205,7 +205,7 @@ fn an_envelope_naming_no_audience_is_read_external_in_a_room_and_internal_in_non
     turn_of(serde_json::from_value::<ReferenceAsk>(envelope).unwrap()).unwrap().audience
   };
   let situation =
-    || Some(json!({ "agentName": "the-chat-agent", "roomKind": "group", "events": [], "nowAt": 1 }));
+    || Some(json!({ "agentName": "the-chat-agent", "privateTo": null, "events": [], "nowAt": 1 }));
 
   assert_eq!(envelope(situation(), None), Audience::External);
   assert_eq!(envelope(None, None), Audience::Internal);
