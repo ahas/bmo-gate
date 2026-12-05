@@ -5,7 +5,7 @@ use futures_util::StreamExt;
 use reqwest::StatusCode;
 use serde_json::json;
 
-use super::{ROOM, TOKEN, ground, refused};
+use super::{ROOM, TOKEN, ground, ground_holding, refused};
 
 #[tokio::test]
 async fn a_call_without_the_token_is_refused() {
@@ -24,6 +24,24 @@ async fn a_call_without_the_token_is_refused() {
     .unwrap();
 
   assert_eq!(wrong.status(), StatusCode::UNAUTHORIZED);
+}
+
+#[tokio::test]
+async fn a_service_token_is_let_in_as_bare_hex_and_with_the_platform_prefix() {
+  let hex = "5a".repeat(32);
+
+  for (test, token) in [("bare-token", hex.clone()), ("prefixed-token", format!("sk-bmo-{hex}"))] {
+    let ground = ground_holding(test, &token, |_| None).await;
+    let answer = ground
+      .client
+      .get(format!("{}/health", ground.address))
+      .bearer_auth(&token)
+      .send()
+      .await
+      .unwrap();
+
+    assert_eq!(answer.status(), StatusCode::OK, "{token}");
+  }
 }
 
 #[tokio::test]

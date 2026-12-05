@@ -274,7 +274,7 @@ describe("the install on a stand-in node", () => {
     expect(seen.at(-1)!.argv).toEqual([CATALOGUE, "model", "--placed", "echo-model-q8", "echo"]);
 
     const key = readFileSync(at.keyPath, "utf8").trim();
-    expect(key).not.toBe("");
+    expect(key).toMatch(/^sk-bmo-[0-9a-f]{64}$/);
     for (const one of seen) {
       expect(one.argv.join(" ")).not.toContain(key);
     }

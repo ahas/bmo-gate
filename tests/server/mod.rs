@@ -50,6 +50,15 @@ pub struct Ground {
 
 /// The ground with every gate's model answering as `answer` makes it.
 pub async fn ground(test: &str, answer: impl Fn(&Ask) -> Option<String> + Send + Sync + 'static) -> Ground {
+  ground_holding(test, TOKEN, answer).await
+}
+
+/// The ground whose callers present `token`, every gate's model answering as `answer` makes it.
+pub async fn ground_holding(
+  test: &str,
+  token: &str,
+  answer: impl Fn(&Ask) -> Option<String> + Send + Sync + 'static,
+) -> Ground {
   let scratch = Scratch::new().await;
   let agency = Arc::new(FakeAgency::default());
   let gateway = Arc::new(AnsweringGateway {
@@ -89,7 +98,7 @@ pub async fn ground(test: &str, answer: impl Fn(&Ask) -> Option<String> + Send +
     reference,
     queue: Queue::default(),
     translations: Intake::of_policy(),
-    token: TOKEN.to_owned(),
+    token: token.to_owned(),
     data_root: PathBuf::from(&data_root),
     stop: Stop::default(),
   });
