@@ -118,6 +118,13 @@ export interface InstallOptions {
   say?: (line: string) => void;
 }
 
+/** What a service key opens with, so a secret-shape sweep finds it by its prefix alone; 32 random bytes as
+ * hex follow it. */
+export const SERVICE_KEY_PREFIX = "sk-bmo-";
+
+/** A service key as one stands: the prefixed form made now, or the bare hex made before it, which still serves. */
+const SERVICE_KEY = new RegExp(`^(?:${SERVICE_KEY_PREFIX})?[0-9a-f]{64}$`);
+
 /** A service key: read where it stands, made once where it does not. A key found with any permission
  * but 0600 is refused rather than used, since it may already have been read. */
 export function ensureKey(path: string): { key: string; made: boolean } | string {
@@ -127,11 +134,11 @@ export function ensureKey(path: string): { key: string; made: boolean } | string
       return `${path} is not at 0600 (${mode.toString(8)})`;
     }
     const key = readFileSync(path, "utf8").trim();
-    return /^[0-9a-f]{64}$/.test(key) ? { key, made: false } : `${path} is not a service key`;
+    return SERVICE_KEY.test(key) ? { key, made: false } : `${path} is not a service key`;
   }
 
   mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
-  const key = randomBytes(32).toString("hex");
+  const key = SERVICE_KEY_PREFIX + randomBytes(32).toString("hex");
   // Exclusive, so two installs at once cannot write two keys over each other.
   writeFileSync(path, `${key}\n`, { mode: 0o600, flag: "wx" });
   chmodSync(path, 0o600);

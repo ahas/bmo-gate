@@ -38,6 +38,12 @@ each release links to the data root's `env/gate.toml`. It names:
 | `[shipped]` | `folder`, under which the shipped pieces' bodies are read — the system's reference documents, as the deployment places them — a row's path read relative to it |
 | `[reading]` | what the translator's checks read a text by: `set_aside`, the words the English test reads past — the names of people and agents and the marks a note's strands open with — and `wording`, the file the owner's banned words are read from, where the deployment keeps one |
 
+The bearer every caller presents is the installer's token `gate.service`, `env/gate.token` under the data root:
+`sk-bmo-` followed by random hex, so a secret-shape sweep finds it by its prefix. One made before as bare hex keeps
+working, since the gate compares the whole value. It is rotated to the new form by `bmo install --rotate
+gate.service`, which makes it anew, carries it into the settings files holding the old value and restarts the
+services reading it.
+
 No address, port, host, path or name of a deployment is written in the code; every one is read from here.
 
 ## Routes served

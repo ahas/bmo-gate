@@ -102,9 +102,13 @@ its process declares itself to the node's card arbiter as.
   only when its bearer is the key of a service that rides the door. The door's list of keys stands under the data
   root's `env/`, one key file's path a line, and the installer adds its own. An ssh entry in the account's
   `authorized_keys` lets the key forward the node's own listen alone and forces a nologin command.
-- **The key** is the service's one bearer: 32 random bytes as hex, kept at `0600` under the data root's `env/`,
-  made once by the installer and never overwritten. It is carried to the node only inside a file — `LLM_KEY` in the
-  settings folder's `env` — and never written into a command, an answer or a log line.
+- **The key** is the service's one bearer: `sk-bmo-` followed by 32 random bytes as hex, so a secret-shape sweep
+  finds it by its prefix, kept at `0600` under the data root's `env/`, made once by the installer and never
+  overwritten. A key made before as bare hex is read as it stands and keeps serving. It is carried to the node only
+  inside a file — `LLM_KEY` in the settings folder's `env` — and never written into a command, an answer or a log line.
+- **Rotating the key** to the new form: remove `env/<name>.token` under the data root and run the installer again
+  with `--model <entry>` from the deployment's tree. The run makes the key anew, carries the settings folder's files
+  across with it and restarts both units.
 - **The host key** the tunnel checks is the operations machine's, pinned under the tooling's `tunnel_host` in the
   node's `known_hosts`; trust on first use is never used.
 
