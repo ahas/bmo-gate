@@ -5,6 +5,7 @@
 //! turn whatever it says, each held to a ceiling of its own. No model is asked.
 
 use std::collections::HashSet;
+use std::time::Instant;
 
 use gate_markup::js;
 use gate_policy::reference::REFERENCE;
@@ -139,6 +140,7 @@ fn within_turn_budget(chat_id: i64, taken: Vec<Entry>) -> Vec<Entry> {
 /// three sheets each to a ceiling of its own, all from the turn's agent's own brain and its subject's org brains.
 /// Nothing is handed where whose brain it is cannot be told, or where the agency files the supervisor under nobody.
 pub async fn handed(reference: &Reference, turn: &Turn) -> Vec<Entry> {
+  let started = Instant::now();
   let reading = match reference.reading(&turn.agent).await {
     Ok(reading) => reading,
     Err(why) => {
@@ -150,18 +152,32 @@ pub async fn handed(reference: &Reference, turn: &Turn) -> Vec<Entry> {
     }
   };
   let key = &reading.key;
+  let filing_ms = started.elapsed().as_millis();
   let woken = async {
     match &turn.situation {
       Some(situation) => situation::event_entries(reference, situation, key).await,
       None => vec![],
     }
   };
-  let (woken, standing, sheets, org_sheet, holders_sheet) = tokio::join!(
-    woken,
-    memories::standing(reference, turn.chat_id, key),
-    standing_entries(reference, turn.chat_id, &turn.speaker_ids, key),
-    organisation::sheet_entry(reference, turn.chat_id, &reading, turn.audience),
-    holders::sheet_entry(reference, turn.chat_id, key)
+  let (
+    (woken, woken_ms),
+    (standing, standing_ms),
+    (sheets, sheets_ms),
+    (org_sheet, org_ms),
+    (holders_sheet, holders_ms),
+  ) = tokio::join!(
+    timed(woken),
+    timed(memories::standing(reference, turn.chat_id, key)),
+    timed(standing_entries(reference, turn.chat_id, &turn.speaker_ids, key)),
+    timed(organisation::sheet_entry(reference, turn.chat_id, &reading, turn.audience)),
+    timed(holders::sheet_entry(reference, turn.chat_id, key))
+  );
+
+  // Each selection says how long its reads took, so a turn the gate held names the read that held it.
+  println!(
+    "reference: chat {}: the supervisor's filing {filing_ms} ms, then its events {woken_ms} ms, memories {standing_ms} ms, people {sheets_ms} ms, organisation {org_ms} ms, holders {holders_ms} ms, in all {} ms",
+    turn.chat_id,
+    started.elapsed().as_millis()
   );
   let (due, _) = memories::due_first(&standing);
   let carried: Vec<&MemoryRow> = due.iter().collect();
@@ -183,4 +199,12 @@ pub async fn handed(reference: &Reference, turn: &Turn) -> Vec<Entry> {
   }
 
   entries
+}
+
+// A read with how long it took, in milliseconds.
+async fn timed<T>(read: impl std::future::Future<Output = T>) -> (T, u128) {
+  let started = Instant::now();
+  let answer = read.await;
+
+  (answer, started.elapsed().as_millis())
 }

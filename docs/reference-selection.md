@@ -298,6 +298,8 @@ flowchart TD
 
 - **The selection line names what was put forward** — `reference: chat <id> selected …` — before the session
   is settled.
+- **The timing line says how long each read took** — `reference: chat <id>: the supervisor's filing … ms, then its
+  events, memories, people, organisation and holders …` — so a turn the gate held names the read that held it.
 - **The send line says which went in full and which as a mark**, once the request is opened for its session:
   `reference: chat <id> in full: …; already loaded: …`.
 - **The turn's own log writes each reference document as a context line in the state it went in**:
