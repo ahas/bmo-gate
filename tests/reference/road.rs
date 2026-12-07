@@ -182,6 +182,34 @@ async fn a_turn_is_handed_a_held_row_whose_words_say_nothing_of_the_turn() {
   );
 }
 
+// The rows recorded as handed out once the record made behind the turn has landed, waited for a bounded while.
+async fn recorded_hand_out(ground: &Ground) -> Vec<i64> {
+  for _ in 0..200 {
+    let recorded = ground.brain.handed_out.lock().unwrap().first().cloned();
+
+    if let Some((_, ids)) = recorded {
+      return ids;
+    }
+
+    tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+  }
+
+  panic!("no hand-out was recorded behind the turn");
+}
+
+#[tokio::test]
+async fn the_rows_a_turn_carries_are_recorded_as_handed_out_and_no_others() {
+  let ground = ground("handed-out", |_| None).await;
+
+  furnish_memories(&ground);
+
+  let entries = handed(&ground.reference, &turn()).await;
+  let carried_rows = carried(memories_of(&entries).expect("the turn carries the room's memories"));
+
+  assert_eq!(recorded_hand_out(&ground).await, carried_rows);
+  assert_eq!(ground.brain.handed_out.lock().unwrap().len(), 1);
+}
+
 #[tokio::test]
 async fn held_rows_stand_on_a_turn_that_holds_nothing_else() {
   let quiet = ground("holders-alone", |_| None).await;

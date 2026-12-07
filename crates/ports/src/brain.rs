@@ -239,6 +239,14 @@ pub trait Brain: Send + Sync {
   /// The room's open rows that wait on nothing, and the errands whose event has come.
   fn standing<'a>(&'a self, key: &'a BrainKey, chat: i64) -> BoxFuture<'a, Answer<Vec<MemoryRow>>>;
 
+  /// The rows a turn's reference carried, recorded in the agent's brain as handed out, a use of each (the brain's
+  /// `docs/design.md`, 「Use」); a brain that keeps no record of uses is told nothing.
+  fn handed_out<'a>(&'a self, key: &'a BrainKey, ids: &'a [i64]) -> BoxFuture<'a, Answer<()>> {
+    let _ = (key, ids);
+
+    Box::pin(async { Ok(()) })
+  }
+
   /// The rows with a condition that reach the room.
   fn conditions<'a>(&'a self, key: &'a BrainKey, chat: i64) -> BoxFuture<'a, Answer<Vec<Condition>>>;
 
@@ -347,6 +355,17 @@ impl HttpBrain {
       subjects: std::sync::Arc::new(std::sync::Mutex::new(BTreeMap::new())),
     }
   }
+}
+
+// Who the brain is told handed its rows out.
+const HANDED_BY: &str = "gate";
+
+// A hand-out as the brain's hits route takes it.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Hits<'a> {
+  memory_ids: &'a [i64],
+  actor_name: &'static str,
 }
 
 impl HttpBrain {
@@ -473,11 +492,16 @@ impl HttpBrain {
     let Some(brain) = self.brain(key).await? else {
       return Ok(Vec::new());
     };
-    let mut all = Vec::new();
-
-    for kind in STANDING_TYPES {
-      all.extend(self.active(brain, kind).await?.into_iter().filter(|memory| in_room(memory, chat)));
-    }
+    // One listing of every standing type, read as a scan rather than a use: the brain records a use of each row
+    // an explicit read by type answers, and this read answers every standing row of the brain to keep the room's
+    // few, so only the rows a turn carries are recorded, as handed out (`Brain::handed_out`).
+    let kinds = STANDING_TYPES.join(",");
+    let mut all: Vec<Memory> = self
+      .memories(brain, &[("type", kinds.as_str()), ("record", "false")])
+      .await?
+      .into_iter()
+      .filter(|memory| in_room(memory, chat))
+      .collect();
 
     all.sort_by_key(|memory| memory.id);
     all.dedup_by_key(|memory| memory.id);
@@ -586,6 +610,32 @@ impl HttpBrain {
 impl Brain for HttpBrain {
   fn kept<'a>(&'a self, key: &'a BrainKey) -> BoxFuture<'a, Answer<bool>> {
     Box::pin(async move { Ok(self.brain(key).await?.is_some()) })
+  }
+
+  fn handed_out<'a>(&'a self, key: &'a BrainKey, ids: &'a [i64]) -> BoxFuture<'a, Answer<()>> {
+    Box::pin(async move {
+      if ids.is_empty() {
+        return Ok(());
+      }
+
+      let Some(brain) = self.brain(key).await? else {
+        return Ok(());
+      };
+      let brain = brain.to_string();
+      let _: Value = self
+        .caller
+        .post(
+          "the handed rows recorded",
+          &["brains", brain.as_str(), "hits"],
+          &Hits {
+            memory_ids: ids,
+            actor_name: HANDED_BY,
+          },
+        )
+        .await?;
+
+      Ok(())
+    })
   }
 
   fn own<'a>(&'a self, key: &'a BrainKey) -> BoxFuture<'a, Answer<Option<i64>>> {

@@ -122,6 +122,8 @@ pub struct FakeBrain {
   pub base: Mutex<Option<i64>>,
   /// The id of each agent's own brain, where a test names one.
   pub ids: Mutex<HashMap<BrainKey, i64>>,
+  /// Each hand-out recorded: the brain's key and the rows the turn carried.
+  pub handed_out: Mutex<Vec<(BrainKey, Vec<i64>)>>,
 }
 
 impl FakeBrain {
@@ -138,6 +140,14 @@ impl FakeBrain {
 impl Brain for FakeBrain {
   fn kept<'a>(&'a self, key: &'a BrainKey) -> BoxFuture<'a, Answer<bool>> {
     Box::pin(async move { Ok(self.reads(key)) })
+  }
+
+  fn handed_out<'a>(&'a self, key: &'a BrainKey, ids: &'a [i64]) -> BoxFuture<'a, Answer<()>> {
+    Box::pin(async move {
+      self.handed_out.lock().unwrap().push((key.clone(), ids.to_vec()));
+
+      Ok(())
+    })
   }
 
   fn own<'a>(&'a self, key: &'a BrainKey) -> BoxFuture<'a, Answer<Option<i64>>> {

@@ -185,6 +185,20 @@ pub async fn handed(reference: &Reference, turn: &Turn) -> Vec<Entry> {
   let kept = within_turn_budget(turn.chat_id, memory.clone().into_iter().chain(woken).collect());
   let mut entries: Vec<Entry> =
     kept.iter().filter(|entry| memory.as_ref() == Some(*entry)).cloned().collect();
+
+  // The rows the turn carries are recorded as handed out, behind the turn, which waits on nothing of it.
+  if !entries.is_empty() {
+    let ids: Vec<i64> = carried.iter().map(|row| row.id).collect();
+    let brain = reference.brain.clone();
+    let key = key.clone();
+    let chat_id = turn.chat_id;
+
+    tokio::spawn(async move {
+      if let Err(why) = brain.handed_out(&key, &ids).await {
+        eprintln!("reference: chat {chat_id}: the rows it carried were not recorded as handed out: {why}");
+      }
+    });
+  }
   let mut seen: HashSet<String> = entries.iter().map(|entry| entry.path.clone()).collect();
 
   for entry in sheets

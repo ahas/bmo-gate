@@ -190,6 +190,42 @@ async fn the_memory_reads_find_the_agents_brain_and_map_its_standing_types() {
   );
 }
 
+// The standing rows are one listing of every standing type, read as a scan that records no use of the rows it
+// answers; only the rows a turn carries are recorded, as handed out, by their numbers.
+#[tokio::test]
+async fn the_standing_rows_are_scanned_without_a_use_and_the_rows_carried_are_handed_out() {
+  let stub = Stub::start().await;
+  let brain = HttpBrain::new(peer(&stub, "t"));
+
+  stub.answer(Method::GET, "/brains", 200, brains());
+  served(&stub, "promise", vec![written_promise()]);
+  stub.answer(Method::POST, "/brains/9/hits", 201, json!({ "recordedCount": 2 }));
+
+  brain.standing(&chat_agent(), 7).await.unwrap();
+  brain.handed_out(&chat_agent(), &[]).await.unwrap();
+  brain.handed_out(&chat_agent(), &[7, 9]).await.unwrap();
+
+  let asked: Vec<String> = stub
+    .seen()
+    .into_iter()
+    .filter(|seen| seen.path == "/brains/9/memories")
+    .map(|seen| seen.query.unwrap_or_default().replace("%2C", ","))
+    .collect();
+
+  assert_eq!(asked.len(), 1, "{asked:?}");
+  assert!(asked[0].contains("type=promise,check,followup,situation,state"), "{asked:?}");
+  assert!(asked[0].contains("record=false"), "{asked:?}");
+
+  let hits: Vec<Value> = stub
+    .seen()
+    .into_iter()
+    .filter(|seen| seen.path == "/brains/9/hits")
+    .map(|seen| serde_json::from_str(&seen.body).unwrap())
+    .collect();
+
+  assert_eq!(hits, [json!({ "memoryIds": [7, 9], "actorName": "gate" })]);
+}
+
 #[tokio::test]
 async fn a_row_the_agent_wrote_stands_by_its_text_and_an_errand_stands_once_its_event_has_come() {
   let stub = Stub::start().await;

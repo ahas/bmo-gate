@@ -133,7 +133,9 @@ flowchart TD
   facts, held to the sheet's ceiling, under the path `rooms/<room>/people/<user id>/sheet.md`, the turn's agent's
   own; a person the brain knows no name and no fact of in the room has none.
 - **The room's due memories,** the errands whose event has come, the latest come first and at most three, as one
-  entry under `memories/<room>`; a turn on which nothing is due carries no memories entry.
+  entry under `memories/<room>`; a turn on which nothing is due carries no memories entry. The brain's standing rows
+  are read as one listing of every standing type that records no use of the rows it answers, and only the rows the
+  entry carries are recorded as handed out, behind the turn (the brain's `POST /brains/{brainId}/hits`).
 - **The rows the turn's events wake,** by the event alone (the brain's `docs/memories.md`, 「A row with an
   event」).
 - **The org sheet,** what the organisation of the supervisor's subject holds for it on every topic, read
