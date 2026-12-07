@@ -135,7 +135,9 @@ flowchart TD
 - **The room's due memories,** the errands whose event has come, the latest come first and at most three, as one
   entry under `memories/<room>`; a turn on which nothing is due carries no memories entry. The brain's standing rows
   are read as one listing of every standing type that records no use of the rows it answers, and only the rows the
-  entry carries are recorded as handed out, behind the turn (the brain's `POST /brains/{brainId}/hits`).
+  entry carries are recorded as handed out, behind the turn (the brain's `POST /brains/{brainId}/hits`). The
+  listing is kept between turns while the gate follows the brain's events: any event of the brain lets it go, and
+  a brain whose event stream is down is read again on every turn (the brain's `GET /events`).
 - **The rows the turn's events wake,** by the event alone (the brain's `docs/memories.md`, 「A row with an
   event」).
 - **The org sheet,** what the organisation of the supervisor's subject holds for it on every topic, read

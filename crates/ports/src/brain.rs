@@ -4,6 +4,7 @@
 
 use std::collections::BTreeMap;
 
+use futures_util::StreamExt;
 use futures_util::future::BoxFuture;
 use serde::de::{DeserializeOwned, Error as _};
 use serde::{Deserialize, Deserializer, Serialize};
@@ -325,6 +326,43 @@ pub struct HttpBrain {
   org_brains: std::sync::Arc<std::sync::Mutex<BTreeMap<(i64, i64), i64>>>,
   base: std::sync::Arc<std::sync::Mutex<Option<i64>>>,
   subjects: std::sync::Arc<std::sync::Mutex<BTreeMap<SubjectKey, i64>>>,
+  standing: std::sync::Arc<Standing>,
+}
+
+/// How long a brain's event stream that dropped, or could not be opened, waits before it is opened again.
+pub const WATCH_REOPEN: std::time::Duration = std::time::Duration::from_secs(5);
+
+/// The standing rows of each brain the gate reads, kept between turns while a watch on the brain's events follows
+/// it: every event of the brain moves its generation on, so the rows a scan read stand only while nothing of the
+/// brain has moved since, and a brain no watch follows now is read again on every turn (the brain's
+/// `docs/boundary-api.md`, 「Events」).
+#[derive(Debug, Default)]
+struct Standing {
+  brains: std::sync::Mutex<BTreeMap<i64, Kept>>,
+}
+
+/// One brain's standing rows as kept, and what its watch has heard.
+#[derive(Debug, Default)]
+struct Kept {
+  /// Moved on by every event of the brain heard, and as the watch takes its stream up or loses it.
+  generation: u64,
+  /// Whether the watch follows the brain's events now.
+  following: bool,
+  /// Whether a watch was started for the brain.
+  watched: bool,
+  /// The standing rows a scan read, and the generation it read them at.
+  rows: Option<(u64, Vec<Memory>)>,
+}
+
+impl Standing {
+  // A brain's generation moved on, its watch following its events or not.
+  fn moved(&self, brain: i64, following: bool) {
+    let mut held = self.brains.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    let kept = held.entry(brain).or_default();
+
+    kept.generation += 1;
+    kept.following = following;
+  }
 }
 
 /// The account key and the agent key the base is filed under.
@@ -353,7 +391,79 @@ impl HttpBrain {
       org_brains: std::sync::Arc::new(std::sync::Mutex::new(BTreeMap::new())),
       base: std::sync::Arc::new(std::sync::Mutex::new(None)),
       subjects: std::sync::Arc::new(std::sync::Mutex::new(BTreeMap::new())),
+      standing: std::sync::Arc::new(Standing::default()),
     }
+  }
+
+  // Every standing row of a brain: those a scan read while nothing of the brain has moved since and its watch
+  // follows it, else read again, as a scan rather than a use. The brain's watch is started with its first read.
+  async fn standing_rows(&self, brain: i64) -> Answer<Vec<Memory>> {
+    let generation = {
+      let mut held = self.standing.brains.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+      let kept = held.entry(brain).or_default();
+
+      if !kept.watched {
+        kept.watched = true;
+        self.watch(brain);
+      }
+
+      if let Some((at, rows)) = &kept.rows
+        && kept.following
+        && *at == kept.generation
+      {
+        return Ok(rows.clone());
+      }
+
+      kept.generation
+    };
+    // The brain records a use of each row an explicit read by type answers, and this read answers every standing
+    // row of the brain to keep a room's few, so only the rows a turn carries are recorded, as handed out
+    // (`Brain::handed_out`).
+    let kinds = STANDING_TYPES.join(",");
+    let rows = self.memories(brain, &[("type", kinds.as_str()), ("record", "false")]).await?;
+    let mut held = self.standing.brains.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    let kept = held.entry(brain).or_default();
+
+    // Rows read while an event came, or while no watch followed the brain, may already stand behind it.
+    if kept.following && kept.generation == generation {
+      kept.rows = Some((generation, rows.clone()));
+    }
+
+    Ok(rows)
+  }
+
+  // Follows a brain's events for as long as the gate runs, every event moving the brain's generation on; a stream
+  // that drops, or cannot be opened, leaves the brain unfollowed, so its rows are read on every turn until the
+  // stream is opened again `WATCH_REOPEN` later.
+  fn watch(&self, brain: i64) {
+    let caller = self.caller.clone();
+    let standing = std::sync::Arc::clone(&self.standing);
+
+    tokio::spawn(async move {
+      let scope = format!("brain:{brain}");
+
+      loop {
+        match caller.events("brain events", &["events"], &[("scope", scope.as_str())], None).await {
+          Ok(events) => {
+            let mut events = std::pin::pin!(events);
+
+            standing.moved(brain, true);
+
+            while let Some(event) = events.next().await {
+              if event.is_err() {
+                break;
+              }
+
+              standing.moved(brain, true);
+            }
+          }
+          Err(why) => eprintln!("gate: the events of brain {brain} could not be followed: {why}"),
+        }
+
+        standing.moved(brain, false);
+        tokio::time::sleep(WATCH_REOPEN).await;
+      }
+    });
   }
 }
 
@@ -492,12 +602,8 @@ impl HttpBrain {
     let Some(brain) = self.brain(key).await? else {
       return Ok(Vec::new());
     };
-    // One listing of every standing type, read as a scan rather than a use: the brain records a use of each row
-    // an explicit read by type answers, and this read answers every standing row of the brain to keep the room's
-    // few, so only the rows a turn carries are recorded, as handed out (`Brain::handed_out`).
-    let kinds = STANDING_TYPES.join(",");
     let mut all: Vec<Memory> = self
-      .memories(brain, &[("type", kinds.as_str()), ("record", "false")])
+      .standing_rows(brain)
       .await?
       .into_iter()
       .filter(|memory| in_room(memory, chat))

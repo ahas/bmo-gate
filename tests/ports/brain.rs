@@ -226,6 +226,139 @@ async fn the_standing_rows_are_scanned_without_a_use_and_the_rows_carried_are_ha
   assert_eq!(hits, [json!({ "memoryIds": [7, 9], "actorName": "gate" })]);
 }
 
+// A brain stand-in whose standing scans are counted and whose event stream the test feeds, the stream ending once
+// the test lets its feed go and opened no second time.
+async fn watched_brain(
+  scans: std::sync::Arc<std::sync::atomic::AtomicUsize>,
+) -> (String, tokio::sync::mpsc::UnboundedSender<Value>) {
+  use axum::response::IntoResponse;
+  use axum::response::sse::{Event as Sent, Sse};
+
+  let (tell, heard) = tokio::sync::mpsc::unbounded_channel::<Value>();
+  let heard = std::sync::Arc::new(std::sync::Mutex::new(Some(heard)));
+  let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+  let address = format!("http://{}", listener.local_addr().unwrap());
+  let app = axum::Router::new()
+    .route("/brains", axum::routing::get(|| async { axum::Json(brains()) }))
+    .route(
+      "/brains/9/memories",
+      axum::routing::get(move || {
+        let scans = scans.clone();
+
+        async move {
+          scans.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+          axum::Json(page(vec![written_promise()]))
+        }
+      }),
+    )
+    .route(
+      "/events",
+      axum::routing::get(move || {
+        let taken = heard.lock().unwrap().take();
+
+        async move {
+          match taken {
+            Some(heard) => {
+              let events = futures_util::stream::unfold(heard, |mut heard| async move {
+                let told = heard.recv().await?;
+                let sent = Sent::default().event("memory.written").id("1").data(told.to_string());
+
+                Some((Ok::<_, std::convert::Infallible>(sent), heard))
+              });
+
+              Sse::new(events).into_response()
+            }
+            None => axum::http::StatusCode::SERVICE_UNAVAILABLE.into_response(),
+          }
+        }
+      }),
+    );
+
+  tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+  (address, tell)
+}
+
+// Reads the brain's standing rows until a read asks the brain no more, within a bound: the watch takes its stream up,
+// or an event it heard is taken in, a moment after the read that set it going. Answers the scans counted then.
+async fn settled(brain: &HttpBrain, scans: &std::sync::atomic::AtomicUsize) -> usize {
+  let bound = std::time::Instant::now() + std::time::Duration::from_secs(10);
+
+  loop {
+    let before = scans.load(std::sync::atomic::Ordering::SeqCst);
+
+    brain.standing(&chat_agent(), 7).await.unwrap();
+
+    let after = scans.load(std::sync::atomic::Ordering::SeqCst);
+
+    if after == before {
+      return after;
+    }
+
+    assert!(std::time::Instant::now() < bound, "the brain was asked on every read: {after}");
+    tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+  }
+}
+
+// The standing rows a scan read stand between turns while the watch on the brain's events hears nothing of it: an
+// event of the brain lets them go, so the next read asks the brain again, and a watch whose stream dropped leaves
+// every read asking the brain.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_standing_rows_stand_between_turns_until_an_event_of_the_brain_comes() {
+  use std::sync::atomic::Ordering;
+
+  let scans = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+  let (address, tell) = watched_brain(scans.clone()).await;
+  let brain = HttpBrain::new(gate_ports::http::Peer::new(&address, Some("t".to_owned())).unwrap());
+
+  // The first read asks the brain and sets the watch going; once it follows, a read asks the brain no more.
+  let kept = settled(&brain, &scans).await;
+
+  for _ in 0..3 {
+    let rows = brain.standing(&chat_agent(), 7).await.unwrap();
+
+    assert_eq!(rows.iter().map(|row| row.id).collect::<Vec<_>>(), [7]);
+  }
+  assert_eq!(
+    scans.load(Ordering::SeqCst),
+    kept,
+    "the kept rows answer while nothing of the brain moved"
+  );
+
+  // An event of the brain: the next reads ask it again, once, and keep what they read.
+  tell.send(json!({ "id": 1, "kind": "memory.written", "at": 1, "data": {} })).unwrap();
+
+  let bound = std::time::Instant::now() + std::time::Duration::from_secs(10);
+
+  while scans.load(Ordering::SeqCst) == kept {
+    assert!(std::time::Instant::now() < bound, "no read asked the brain after its event");
+    brain.standing(&chat_agent(), 7).await.unwrap();
+    tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+  }
+
+  let kept = settled(&brain, &scans).await;
+
+  // The stream drops and is not opened again: every read asks the brain.
+  drop(tell);
+
+  let bound = std::time::Instant::now() + std::time::Duration::from_secs(10);
+
+  while scans.load(Ordering::SeqCst) == kept {
+    assert!(std::time::Instant::now() < bound, "no read asked the brain after its stream dropped");
+    brain.standing(&chat_agent(), 7).await.unwrap();
+    tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+  }
+
+  let before = scans.load(Ordering::SeqCst);
+
+  brain.standing(&chat_agent(), 7).await.unwrap();
+  brain.standing(&chat_agent(), 7).await.unwrap();
+  assert_eq!(
+    scans.load(Ordering::SeqCst),
+    before + 2,
+    "no watch follows the brain, so nothing is kept"
+  );
+}
+
 #[tokio::test]
 async fn a_row_the_agent_wrote_stands_by_its_text_and_an_errand_stands_once_its_event_has_come() {
   let stub = Stub::start().await;
