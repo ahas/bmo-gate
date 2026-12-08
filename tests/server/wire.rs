@@ -1,4 +1,4 @@
-//! The wire every route shares: the bearer token, a route that is not there, a body that is not JSON or not as
+//! The wire every route shares: the bearer token, an empty configured token admitting no one, a route that is not there, a body that is not JSON or not as
 //! asked, the health, the event stream, the gate order and the stage runs it does not carry.
 
 use futures_util::StreamExt;
@@ -42,6 +42,15 @@ async fn a_service_token_is_let_in_as_bare_hex_and_with_the_platform_prefix() {
 
     assert_eq!(answer.status(), StatusCode::OK, "{token}");
   }
+}
+
+#[test]
+fn an_empty_configured_token_admits_no_one() {
+  for authorization in [None, Some("Bearer "), Some("Bearer"), Some("")] {
+    assert!(!gate_server::admitted("", authorization), "{authorization:?}");
+  }
+
+  assert!(gate_server::admitted(TOKEN, Some(&format!("Bearer {TOKEN}"))));
 }
 
 #[tokio::test]

@@ -74,22 +74,55 @@ pub trait Accounts: Send + Sync {
   /// Where the subject stands, or none where the service holds no such subject or places the person in no unit.
   fn placement<'a>(&'a self, subject: &'a Subject) -> BoxFuture<'a, Answer<Option<Placement>>>;
 
-  /// Whether the layer the chain's kind names is read for the subject: what the kind resolves to, and read where
-  /// the service holds no such kind or no such subject, as the kind's default is.
+  /// Whether the layer the chain's kind names is read for the subject.
   fn reads<'a>(&'a self, subject: &'a Subject, layer: &'a str) -> BoxFuture<'a, Answer<bool>>;
 }
 
-/// No account service: every subject stands in no unit, so no org brain is read, and every layer reads as its
-/// default does.
-pub struct NoAccounts;
+/// How the gate judges which layers a subject reads, the platform mode it read as it started
+/// (`docs/reference-selection.md`, 「What an organisation hands its members」).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PlatformMode {
+  /// No console stands: no layer is judged, and every layer is read.
+  Standalone,
+  /// The console stands: a layer is read only where the account service answers that it is.
+  Console,
+}
 
-impl Accounts for NoAccounts {
-  fn placement<'a>(&'a self, _subject: &'a Subject) -> BoxFuture<'a, Answer<Option<Placement>>> {
-    Box::pin(async { Ok(None) })
+/// The account service as the platform mode judges by it, the one place a layer's reading is decided. In standalone
+/// mode every layer is read and the service is not asked; in console mode a layer is read only where the service is
+/// named with a token and answers that it is, and every other case reads it not. A subject's placement is the
+/// service's where one is named, and none where none is.
+pub struct Judged {
+  mode: PlatformMode,
+  service: Option<HttpAccounts>,
+}
+
+impl Judged {
+  pub fn new(mode: PlatformMode, service: Option<HttpAccounts>) -> Self {
+    Self { mode, service }
+  }
+}
+
+impl Accounts for Judged {
+  fn placement<'a>(&'a self, subject: &'a Subject) -> BoxFuture<'a, Answer<Option<Placement>>> {
+    Box::pin(async move {
+      match &self.service {
+        Some(service) => service.placement(subject).await,
+        None => Ok(None),
+      }
+    })
   }
 
-  fn reads<'a>(&'a self, _subject: &'a Subject, _layer: &'a str) -> BoxFuture<'a, Answer<bool>> {
-    Box::pin(async { Ok(true) })
+  fn reads<'a>(&'a self, subject: &'a Subject, layer: &'a str) -> BoxFuture<'a, Answer<bool>> {
+    Box::pin(async move {
+      match (self.mode, &self.service) {
+        (PlatformMode::Standalone, _) => Ok(true),
+        (PlatformMode::Console, Some(service)) if service.caller.holds_token() => {
+          service.reads(subject, layer).await
+        }
+        (PlatformMode::Console, _) => Ok(false),
+      }
+    })
   }
 }
 
@@ -116,7 +149,8 @@ struct Posts {
   posts: Vec<Post>,
 }
 
-/// The account service over HTTP.
+/// The account service over HTTP. A layer reads only where the service resolves its kind for the subject to true:
+/// a kind or a subject the service does not hold, or an answer carrying no flag, reads it not.
 #[derive(Clone, Debug)]
 pub struct HttpAccounts {
   caller: Caller,
@@ -187,7 +221,7 @@ impl Accounts for HttpAccounts {
         resolved
           .and_then(|resolved| resolved.value)
           .and_then(|value| value.as_bool())
-          .unwrap_or(true),
+          .unwrap_or(false),
       )
     })
   }

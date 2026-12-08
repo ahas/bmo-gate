@@ -33,14 +33,21 @@ each release links to the data root's `env/gate.toml`. It names:
 | `run_agent` | the registration name a gate run's own session stands under, so its program keeps a place apart from the agent whose turn it judges; absent, the caller's agent stands, or the stage's name where the caller names none |
 | `session_folder` | the folder a gate run's thrown-away session is started in |
 | `[agency]`, `[brain]`, `[receiver]` | each unit's `address`, and the `token_file` under `env/` holding the token it is called with |
-| `[accounts]` | the account service, bmo-web's server, in the same shape; absent, no org brain is read (`docs/reference-selection.md`, 「What an organisation hands its members」) |
+| `[accounts]` | the account service, bmo-web's server, in the same shape; absent, no subject stands in a unit (`docs/reference-selection.md`, 「What an organisation hands its members」) |
 | `[gateway]` | the agency's model gateway: its `address`, and the `key_file` under `env/` |
 | `[shipped]` | `folder`, under which the shipped pieces' bodies are read — the system's reference documents, as the deployment places them — a row's path read relative to it |
 | `[reading]` | what the translator's checks read a text by: `set_aside`, the words the English test reads past — the names of people and agents and the marks a note's strands open with — and `wording`, the file the owner's banned words are read from, where the deployment keeps one |
 
+The platform mode is read once at start from the data root's `env/platform-mode`, the bare word the install input
+`platform.mode` keeps there: `standalone` or `console`. A file missing, unreadable, empty or naming any other word is
+console mode, and the service says so in one line as it starts. The mode decides how the account service is asked
+which layers a subject reads (「The account service」); nothing else decides it, the account service's presence least
+of all.
+
 The bearer every caller presents is the installer's token `gate.service`, `env/gate.token` under the data root:
 `sk-bmo-` followed by random hex, so a secret-shape sweep finds it by its prefix. One made before as bare hex keeps
-working, since the gate compares the whole value. It is rotated to the new form by `bmo install --rotate
+working, since the gate compares the whole value. A token file left empty stands no service, and an empty token
+admits no caller. It is rotated to the new form by `bmo install --rotate
 gate.service`, which makes it anew, carries it into the settings files holding the old value and restarts the
 services reading it.
 
@@ -150,7 +157,11 @@ call is the person whose account a supervisor is filed under, or the unit it is 
 | a person's unit | `GET /users/{user}/unit` | | `company` and `path`, the unit references from the company down to the person's home unit, each `id` and `name`; 404 is a person the service places in no unit, who reads no org brain |
 | a person's posts | `GET /users/{user}/posts` | `Owner-Key`, the person's own id | `posts`, each `unit` and its `path` from the company down to it |
 | a unit's standing | `GET /units/{unit}` | | `id`, `name`, `company` and `path`, the unit references from the company down to that unit, the same shape as a person's; 404 is a unit the service does not hold, which reads no org brain. Of its answer the gate reads `company` and `path` alone |
-| whether a layer is read | `GET /chain/kinds/{key}/resolve` | `person` or `unit`, the subject's id, never both and never neither; `key`, `brain.organisation` or `brain.global` (the brain's `docs/design.md`, 「The layers a reading takes」) | `value`, false where the layer is not read; 404, the kind undeclared or the subject not held, reads the layer, as the kinds' default does |
+| whether a layer is read | `GET /chain/kinds/{key}/resolve` | `person` or `unit`, the subject's id, never both and never neither; `key`, `brain.organisation` or `brain.global` (the brain's `docs/design.md`, 「The layers a reading takes」) | `value`, false where the layer is not read; 404, the kind undeclared or the subject not held, reads it not |
+
+Which layers a subject reads is judged by the platform mode. In standalone mode every layer is read and the chain is
+not asked. In console mode a layer is read only where the service, named with its token, resolves the kind for the
+subject to true: no service named, no token, a refusal, no answer or an answer that does not read reads no layer.
 
 The gate asks these for the subject of the supervisor whose reference it reads, on every turn and every read of the
 index, and keeps no answer, so a person moved between units, a unit moved under another, or a layer turned off above

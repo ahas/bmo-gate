@@ -4,6 +4,7 @@
 
 use std::path::{Path, PathBuf};
 
+use gate_ports::accounts::PlatformMode;
 use serde::Deserialize;
 
 /// A unit the gate calls: its base address, and the file its token stands in.
@@ -105,6 +106,25 @@ impl Settings {
     match &unit.token_file {
       Some(name) => self.token(name),
       None => Ok(None),
+    }
+  }
+}
+
+/// The platform mode the data root's `env/platform-mode` names, read once as the service starts: its word trimmed,
+/// `standalone` or `console`. A file missing, unreadable, empty or naming any other word is console mode, said in one
+/// line.
+pub fn platform_mode(data_root: &Path) -> PlatformMode {
+  let path = data_root.join("env").join("platform-mode");
+
+  match std::fs::read_to_string(&path).as_deref().map(str::trim) {
+    Ok("standalone") => PlatformMode::Standalone,
+    Ok("console") => PlatformMode::Console,
+    _ => {
+      eprintln!(
+        "gate-server: {} names no platform mode, so permissions are judged as console mode",
+        path.display()
+      );
+      PlatformMode::Console
     }
   }
 }

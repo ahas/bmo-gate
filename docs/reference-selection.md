@@ -72,13 +72,14 @@ flowchart TD
 
 - **Whose organisation it is.** The subject is what the supervisor is filed under (「Whose reference it is」): the
   person of its `ownerAccount`, or the unit of its `ownerUnit`. Where the account service holds no such subject, or
-  places the person in no unit, no org brain is read, and a deployment whose settings name no account service reads
-  none.
-- **Which layers the subject reads is the delegation chain's** (the brain's `docs/design.md`, 「The layers a reading
-  takes」): the gate resolves `brain.organisation` and `brain.global` for the subject on the account service as it
-  reads (`docs/boundary-api.md`, 「The account service」), and reads the org brains only where the first holds and
-  the base only where the second does. A kind the service does not hold, or a subject it does not, holds, as its
-  default does.
+  places the person in no unit, no org brain is read, and a deployment whose settings name no account service places
+  no subject in a unit.
+- **Which layers the subject reads is the delegation chain's**, judged by the platform mode (the brain's
+  `docs/design.md`, 「The layers a reading takes」; `docs/boundary-api.md`, 「Configuration」). In standalone mode
+  every layer is read and nothing is asked. In console mode the gate resolves `brain.organisation` and `brain.global`
+  for the subject on the account service as it reads (`docs/boundary-api.md`, 「The account service」), and reads the
+  org brains only where the first resolves to true and the base only where the second does; a kind or a subject the
+  service does not hold, or a service unnamed, tokenless or not answering, reads neither.
 - **The base is the farthest unit.** It is the brain's org brain keyed `platform` and `platform`, read where the
   brain keeps one, named first, ahead of every unit of the subject's, so a unit's word on a topic stands in place of
   the base's and a topic the base locks stands over every unit's. Its name in a line and an entry is the policy's

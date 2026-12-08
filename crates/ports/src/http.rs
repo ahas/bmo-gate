@@ -20,7 +20,7 @@ pub struct Peer {
 }
 
 impl Peer {
-  /// The unit at a plain `http:` address, presenting `token` where one is given.
+  /// The unit at a plain `http:` address, presenting `token` where one is given; an empty token is none.
   pub fn new(address: &str, token: Option<String>) -> Result<Self, PortError> {
     let base = Url::parse(address).map_err(|_| PortError::NotAnAddress {
       address: address.to_owned(),
@@ -32,7 +32,10 @@ impl Peer {
       });
     }
 
-    Ok(Self { base, token })
+    Ok(Self {
+      base,
+      token: token.filter(|token| !token.is_empty()),
+    })
   }
 
   /// The peer's base address as text, for what fixes the road under the calls.
@@ -181,6 +184,11 @@ impl Caller {
       .pop_if_empty()
       .extend(segments);
     url
+  }
+
+  /// Whether the calls present a token.
+  pub fn holds_token(&self) -> bool {
+    self.peer.token.is_some()
   }
 
   fn request(&self, method: Method, segments: &[&str]) -> RequestBuilder {

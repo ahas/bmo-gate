@@ -19,7 +19,7 @@ use axum::middleware::{self, Next};
 use axum::response::{IntoResponse, Response};
 use gate_codes::Code;
 use gate_ports::Peer;
-use gate_ports::accounts::{Accounts, HttpAccounts, NoAccounts};
+use gate_ports::accounts::{HttpAccounts, Judged, PlatformMode};
 use gate_ports::agency::HttpAgency;
 use gate_ports::brain::HttpBrain;
 use gate_ports::gateway::HttpGateway;
@@ -32,7 +32,7 @@ use gate_stages::{Reading, Stages};
 use sea_orm::DatabaseConnection;
 
 use crate::answer::Refused;
-use crate::settings::{Settings, Unread};
+use crate::settings::{Settings, Unread, platform_mode};
 use crate::stop::Stop;
 
 /// Everything a route stands on: the gates and the reference road, the document translations' queue, the
@@ -47,14 +47,18 @@ pub struct App {
   pub stop: Stop,
 }
 
-async fn bearer(State(app): State<Arc<App>>, request: Request, next: Next) -> Response {
-  let presented = request
-    .headers()
-    .get(AUTHORIZATION)
-    .and_then(|value| value.to_str().ok())
-    .and_then(|value| value.strip_prefix("Bearer "));
+/// Whether an `Authorization` header admits a caller holding the configured token: a bearer of exactly that token.
+/// An empty configured token admits no one, an empty bearer least of all.
+pub fn admitted(token: &str, authorization: Option<&str>) -> bool {
+  let presented = authorization.and_then(|value| value.strip_prefix("Bearer "));
 
-  if presented != Some(app.token.as_str()) {
+  !token.is_empty() && presented == Some(token)
+}
+
+async fn bearer(State(app): State<Arc<App>>, request: Request, next: Next) -> Response {
+  let authorization = request.headers().get(AUTHORIZATION).and_then(|value| value.to_str().ok());
+
+  if !admitted(&app.token, authorization) {
     return Refused::new(Code::Unauthorized, "the token is missing or wrong").into_response();
   }
 
@@ -111,14 +115,19 @@ pub fn stages(settings: &Settings, db: DatabaseConnection) -> Result<Arc<Stages>
   Ok(Arc::new(Stages::new(runs, reading)))
 }
 
-/// The reference road as the settings make it over the gates: the brain, the account service and the receiver it
-/// reads, and the folder the shipped pieces' bodies are read under. Settings naming no account service read no org
-/// brain.
-pub fn reference(settings: &Settings, stages: Arc<Stages>) -> Result<Arc<Reference>, Unread> {
-  let accounts: Arc<dyn Accounts> = match &settings.accounts {
-    Some(unit) => Arc::new(HttpAccounts::new(peer(&unit.address, settings.unit_token(unit)?)?)),
-    None => Arc::new(NoAccounts),
+/// The reference road as the settings make it over the gates: the brain, the account service judged by the platform
+/// mode and the receiver it reads, and the folder the shipped pieces' bodies are read under. Settings naming no
+/// account service place no subject in a unit.
+pub fn reference(
+  settings: &Settings,
+  stages: Arc<Stages>,
+  mode: PlatformMode,
+) -> Result<Arc<Reference>, Unread> {
+  let service = match &settings.accounts {
+    Some(unit) => Some(HttpAccounts::new(peer(&unit.address, settings.unit_token(unit)?)?)),
+    None => None,
   };
+  let accounts = Arc::new(Judged::new(mode, service));
 
   Ok(Arc::new(Reference {
     stages,
@@ -141,7 +150,7 @@ pub async fn stand(settings: &Settings) -> Result<Arc<App>, Unread> {
     .map_err(|why| Unread(format!("the migration: {why}")))?;
 
   let stages = stages(settings, db)?;
-  let reference = reference(settings, stages.clone())?;
+  let reference = reference(settings, stages.clone(), platform_mode(&settings.data_root))?;
   let token = settings
     .token(&settings.token_file)?
     .ok_or_else(|| Unread("the gate's token file is empty".into()))?;

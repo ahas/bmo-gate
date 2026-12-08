@@ -1,9 +1,11 @@
 //! The account service port: a person's home path and the paths of their posts read with the service's token and
 //! the person as the login, a unit's own standing read from its route, a subject the service holds none of read as
-//! none, the chain asked of the subject by the kind it is, and the units named the farthest first.
+//! none, the chain asked of the subject by the kind it is, a layer judged by the platform mode, and the units named
+//! the farthest first.
 
 use axum::http::Method;
-use gate_ports::accounts::{Accounts, HttpAccounts, OrgUnit, Placement, Subject};
+use gate_ports::Peer;
+use gate_ports::accounts::{Accounts, HttpAccounts, Judged, OrgUnit, Placement, PlatformMode, Subject};
 use serde_json::json;
 
 use super::peer;
@@ -127,8 +129,8 @@ async fn the_chain_is_asked_of_the_subject_by_the_kind_it_is() {
 
   assert!(accounts.reads(&Subject::Person(31), "brain.organisation").await.unwrap());
   assert!(!accounts.reads(&Subject::Unit(3), "brain.global").await.unwrap());
-  // A kind the service declares none of stands unanswered, and the layer reads as its default: read.
-  assert!(accounts.reads(&Subject::Unit(4), "brain.undeclared").await.unwrap());
+  // A kind the service declares none of stands unanswered, and the layer reads not.
+  assert!(!accounts.reads(&Subject::Unit(4), "brain.undeclared").await.unwrap());
 
   let seen = stub.seen();
   let asked: Vec<(&str, Option<&str>)> =
@@ -142,6 +144,79 @@ async fn the_chain_is_asked_of_the_subject_by_the_kind_it_is() {
       ("/chain/kinds/brain.undeclared/resolve", Some("unit=4")),
     ]
   );
+}
+
+#[tokio::test]
+async fn standalone_reads_every_layer_without_asking_the_service() {
+  let stub = Stub::start().await;
+  let named = Judged::new(PlatformMode::Standalone, Some(HttpAccounts::new(peer(&stub, "t"))));
+  let unnamed = Judged::new(PlatformMode::Standalone, None);
+
+  stub.answer(
+    Method::GET,
+    "/chain/kinds/brain.global/resolve",
+    200,
+    json!({ "kind": "brain.global", "subject": "person:31", "value": false, "layers": [] }),
+  );
+
+  assert!(named.reads(&Subject::Person(31), "brain.global").await.unwrap());
+  assert!(unnamed.reads(&Subject::Unit(3), "brain.organisation").await.unwrap());
+  assert!(stub.seen().is_empty());
+}
+
+#[tokio::test]
+async fn console_reads_a_layer_only_where_the_service_with_its_token_says_so() {
+  let stub = Stub::start().await;
+  let answered = Judged::new(PlatformMode::Console, Some(HttpAccounts::new(peer(&stub, "t"))));
+  let tokenless = Judged::new(PlatformMode::Console, Some(HttpAccounts::new(peer(&stub, ""))));
+  let unnamed = Judged::new(PlatformMode::Console, None);
+
+  stub.answer(
+    Method::GET,
+    "/chain/kinds/brain.global/resolve",
+    200,
+    json!({ "kind": "brain.global", "subject": "person:31", "value": true, "layers": [] }),
+  );
+
+  assert!(answered.reads(&Subject::Person(31), "brain.global").await.unwrap());
+  assert!(!tokenless.reads(&Subject::Person(31), "brain.global").await.unwrap());
+  assert!(!unnamed.reads(&Subject::Person(31), "brain.global").await.unwrap());
+  // Only the call carrying the token reached the service.
+  assert_eq!(stub.seen().len(), 1);
+}
+
+#[tokio::test]
+async fn console_reads_no_layer_where_the_service_fails_to_answer() {
+  let stub = Stub::start().await;
+  let refusing = Judged::new(PlatformMode::Console, Some(HttpAccounts::new(peer(&stub, "t"))));
+  let closed = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+  let address = format!("http://{}", closed.local_addr().unwrap());
+
+  drop(closed);
+
+  let silent = Judged::new(
+    PlatformMode::Console,
+    Some(HttpAccounts::new(Peer::new(&address, Some("t".into())).unwrap())),
+  );
+
+  stub.answer(
+    Method::GET,
+    "/chain/kinds/brain.global/resolve",
+    500,
+    json!({ "code": "internal", "error": "down" }),
+  );
+  stub.answer(
+    Method::GET,
+    "/chain/kinds/brain.organisation/resolve",
+    200,
+    json!({ "kind": "brain.organisation" }),
+  );
+  stub.canned(Method::GET, "/chain/kinds/brain.unread/resolve", 200, "text/plain", "not json".into());
+
+  assert!(refusing.reads(&Subject::Person(31), "brain.global").await.is_err());
+  assert!(!refusing.reads(&Subject::Person(31), "brain.organisation").await.unwrap());
+  assert!(refusing.reads(&Subject::Person(31), "brain.unread").await.is_err());
+  assert!(silent.reads(&Subject::Person(31), "brain.global").await.is_err());
 }
 
 #[test]

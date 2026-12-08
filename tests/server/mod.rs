@@ -1,7 +1,9 @@
 //! The service's contract tests: the router served on the loopback over a scratch database of the test's own, the
 //! agency, the brain and the receiver stood in, every route driven with the bodies its callers send, and the
-//! watches beside them as the agency sees them, and the service stopped and drained.
+//! watches beside them as the agency sees them, the service stopped and drained, and the platform mode it reads as it
+//! starts.
 
+mod mode;
 mod receiver;
 mod restart;
 mod road;
@@ -15,7 +17,7 @@ mod work;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
-use gate_ports::accounts::NoAccounts;
+use gate_ports::accounts::{Judged, PlatformMode};
 use gate_ports::gateway::Ask;
 use gate_reference::Reference;
 use gate_runs::Runs;
@@ -89,7 +91,7 @@ pub async fn ground_holding(
   let reference = Arc::new(Reference {
     stages: stages.clone(),
     brain: brain.clone(),
-    accounts: Arc::new(NoAccounts),
+    accounts: Arc::new(Judged::new(PlatformMode::Console, None)),
     receiver: Arc::new(FakeReceiver::default()),
     shipped: None,
   });
