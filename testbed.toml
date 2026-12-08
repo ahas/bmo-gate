@@ -62,6 +62,23 @@ units = ["deploy/*.service", "deploy/*.timer"]
 # Answers 0 once the service the deployed settings name answers ready (docs/boundary-api.md, 「Health」).
 health = "cd ~/.local/share/bmo-gate/deploy && bin/bmo-gate health"
 
+# The platform mode every unit reads once as it starts (bmo-web's docs/accounts.md, 「The platform mode」), written
+# before the flip as the value the install input `platform.mode` declares by default, `console`, where the data root
+# holds no word for it, so no unit starts on a value nobody wrote. A word standing there, kept by the install's
+# `--set` or by hand, is left as it stands.
+[[deploy.step]]
+id = "platform-mode"
+phase = "before-flip"
+command = '''
+set -eu
+mode="${BMO_DATA_DIR:-$HOME/.local/share/bmo/data}/env/platform-mode"
+if ! grep -q '[^[:space:]]' "$mode" 2>/dev/null; then
+  mkdir -p "${mode%/*}"
+  printf 'console\n' > "$mode.writing"
+  mv "$mode.writing" "$mode"
+fi
+'''
+
 # The unit command, stood in the folder holding `bmo`, the first folder `bmo` looks for unit commands in. It is a
 # script rather than a link: the command reads `BMO_GATE_SETTINGS` where it is set and `settings.toml` in the folder
 # it runs in otherwise, and a bare `bmo translate` runs from any folder, so the script names the settings this

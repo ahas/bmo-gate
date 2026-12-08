@@ -40,7 +40,9 @@ each release links to the data root's `env/gate.toml`. It names:
 
 The platform mode is read once at start from the data root's `env/platform-mode`, the bare word the install input
 `platform.mode` keeps there: `standalone` or `console`. A file missing, unreadable, empty or naming any other word is
-console mode, and the service says so in one line as it starts. The mode decides how the account service is asked
+console mode, and the service says so in one line as it starts. Each deployment writes the input's default,
+`console`, there before the flip where the file holds no word (the `platform-mode` deploy step), and leaves a word
+standing there as it is. The mode decides how the account service is asked
 which layers a subject reads (「The account service」); nothing else decides it, the account service's presence least
 of all.
 
