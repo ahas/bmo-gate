@@ -11,6 +11,8 @@ use crate::gate_pool::GATE_POOL;
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Profiles {
+  /// The common default of a gate's answer room, where neither its role's entry nor its own profile names one.
+  pub answer_tokens: i64,
   pub profile: Vec<Profile>,
 }
 

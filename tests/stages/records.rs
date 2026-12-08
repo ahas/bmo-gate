@@ -184,6 +184,23 @@ async fn a_rendering_using_a_banned_term_is_asked_again() {
 }
 
 #[tokio::test]
+async fn a_rendering_that_keeps_a_banned_term_is_refused() {
+  let term = hangul(2);
+  let ground = record_ground(
+    "banned-kept",
+    Some(&format!("# Wording\n\n## Banned terms\n\n- ko · {term} → {}\n", hangul(4))),
+  )
+  .await;
+  let banned = format!("{term} {}.", hangul(3));
+  let (ask, _) = gate(move |_, _| Some(banned.clone()));
+
+  let refused = render(&ground, ask, "Tidied the toolbar.").await.0.unwrap_err();
+
+  assert!(refused.starts_with("a banned term came back 3 times"), "{refused}");
+  assert!(refused.contains(&term), "{refused}");
+}
+
+#[tokio::test]
 async fn a_rendering_that_ran_numbered_lines_together_is_asked_again_and_left_where_it_keeps_doing_so() {
   let ground = record_ground("lists", None).await;
   let report = "1. The prebuild ran per crate.\n2. The guard now counts tests only.";

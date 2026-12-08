@@ -142,13 +142,19 @@ pub fn past_window(why: &PortError) -> bool {
   matches!(why, PortError::Refused { code, .. } if code == TOO_LARGE)
 }
 
-/// Each part asked of the agency's translation line, the target named as the policy names it.
+/// Each part asked of the agency's translation line, the target named as the policy names it; a target the policy
+/// names no language for is not asked and answers why.
 pub fn by_agency(stages: Arc<Stages>) -> Ask {
   Arc::new(move |asked: Asked| {
     let stages = Arc::clone(&stages);
 
     Box::pin(async move {
-      let language = TRANSLATION.language_name(&asked.target).unwrap_or(&asked.target).to_owned();
+      let Some(language) = TRANSLATION.language_name(&asked.target).map(str::to_owned) else {
+        return Ran::Unanswered(format!(
+          "the translation policy names no language for the tag {} (language_names in translation.toml)",
+          asked.target
+        ));
+      };
       let ask = TranslationAsk {
         purpose: asked.purpose.word().to_owned(),
         language,

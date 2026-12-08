@@ -14,4 +14,8 @@
 #
 # No gate stands in the order, so no profile stands here.
 
+# The common default of a gate's answer room: what a gate's answer is given where neither the role's entry on its
+# road nor its own profile names an answer ceiling.
+answer_tokens = 2048
+
 profile = []

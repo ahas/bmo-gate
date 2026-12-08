@@ -204,8 +204,10 @@ impl<'a> Record<'a> {
           return Err(format!("a fenced block came back changed {attempts} times"));
         }
 
-        self.log.push(format!("the rendering still uses {}", banned_terms_line(&faults.banned)));
-        return Ok(korean);
+        return Err(format!(
+          "a banned term came back {attempts} times: {}",
+          banned_terms_line(&faults.banned)
+        ));
       }
 
       let wrong = correction(&korean, &faults);

@@ -13,7 +13,7 @@ owner_language = "ko"
 latin_per_hangul = 20
 
 # How many times a part put into the owner's language is asked for before what is still wrong with it — a list run
-# together, English left, a fenced block changed — leaves it in its original.
+# together, English left, a fenced block changed, a banned term used — leaves it in its original.
 record_attempts = 3
 
 # How many parts of every reading standing are out at the agency's translation line at once; the rest wait their

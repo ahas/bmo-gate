@@ -67,5 +67,5 @@ fn a_registered_runs_thinking_and_answer_room_are_its_entrys() {
   assert!(thinks_on(&thinking));
   assert!(!thinks_on(&plain));
   assert_eq!(answer_room("a-gate", Some(&thinking)), 4096);
-  assert_eq!(answer_room("a-gate", Some(&plain)), gate_runs::options::DEFAULT_ANSWER_TOKENS);
+  assert_eq!(answer_room("a-gate", Some(&plain)), gate_policy::profiles::PROFILES.answer_tokens);
 }

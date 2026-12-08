@@ -234,7 +234,9 @@ The gate registers no hook at any of the agency's hook points and answers none.
   answer lost its part's structure, or a record's rendering ran its lists together, left English, changed a
   fenced block or used a banned term, the ask again names what was wrong with the last answer; and a record's
   one-line text — a title, a state line — is asked as one short line with no full stop the English does not
-  have. A part the gate has no word on goes with no note.
+  have. A part the gate has no word on goes with no note. A record's rendering still wrong in any of those ways
+  after the translation policy's `record_attempts` asks is refused, naming what was still wrong, a banned term
+  among them.
 - **What is the agency's:** the road each translation walked and what it spent, kept in the agency's ledger; the
   gate keeps of a document's translation only its rows and, where a part failed, why.
 

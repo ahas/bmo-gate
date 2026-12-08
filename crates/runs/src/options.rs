@@ -19,9 +19,6 @@ use serde_json::Value;
 use crate::route;
 use crate::{GateError, Runs};
 
-/// What a gate's answer is given where neither its role nor its own work asks for more.
-pub const DEFAULT_ANSWER_TOKENS: i64 = 2048;
-
 /// Why a change was not taken: its code and the sentence naming why.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Refusal {
@@ -83,7 +80,7 @@ pub struct Defaults {
 pub fn defaults(profile: &Profile) -> Defaults {
   Defaults {
     thinking: false,
-    answer_tokens: profile.answer_tokens.unwrap_or(DEFAULT_ANSWER_TOKENS),
+    answer_tokens: profile.answer_tokens.unwrap_or(PROFILES.answer_tokens),
   }
 }
 
@@ -93,14 +90,15 @@ pub fn thinks_on(mapping: &Entry) -> bool {
 }
 
 /// The answer room a gate's request on a registered model is given: the answer ceiling its role's entry names
-/// there, never below the gate's own floor, and the common default where neither names one.
+/// there, never below the gate's own floor, and the policy's common default (`answer_tokens` in gate-profiles.toml)
+/// where neither names one.
 pub fn answer_room(stage: &str, mapping: Option<&Entry>) -> i64 {
   let floor = PROFILES.of(stage).and_then(|profile| profile.answer_tokens);
 
   mapping
     .and_then(|mapping| mapping.answer_tokens)
     .or(floor)
-    .unwrap_or(DEFAULT_ANSWER_TOKENS)
+    .unwrap_or(PROFILES.answer_tokens)
     .max(floor.unwrap_or(0))
 }
 
@@ -133,7 +131,7 @@ pub async fn view(runs: &Runs, key: &str) -> Result<View, Refusal> {
   let road = route::read(runs, key).await.map_err(Refusal::unit)?;
   let (thinking, answer_tokens) = match (&road.way, &road.mapping) {
     (route::Way::Gateway, Some(mapping)) => (thinks_on(mapping), answer_room(key, Some(mapping))),
-    _ => (false, profile.answer_tokens.unwrap_or(DEFAULT_ANSWER_TOKENS)),
+    _ => (false, profile.answer_tokens.unwrap_or(PROFILES.answer_tokens)),
   };
 
   Ok(View {
