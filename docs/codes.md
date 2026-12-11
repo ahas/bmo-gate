@@ -9,7 +9,8 @@ the camelCase keys.
 | Code | Status | When |
 |---|---|---|
 | `bad-request` | 400 | the body or the query is not the shape the route takes; the sentence names what is wrong |
-| `unauthorized` | 401 | the token is missing or wrong |
+| `unauthorized` | 401 | the bearer is missing, or is no token and the gate cannot judge it as a key |
+| `forbidden` | 403 | the bearer is a key the account service does not know, or of a unit that does not hold what the route needs |
 | `no-route` | 404 | no route answers the method and path |
 | `not-found` | 404 | the route is right, but nothing stands at the key the path names |
 | `conflict` | 409 | the request conflicts with what stands |

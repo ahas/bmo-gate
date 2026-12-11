@@ -12,11 +12,15 @@ use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 
+/// The header a call names the key of the unit making it in.
+pub const CALLER_KEY: &str = "Caller-Key";
+
 /// One unit as a port reaches it.
 #[derive(Clone, Debug)]
 pub struct Peer {
   base: Url,
   token: Option<String>,
+  key: Option<String>,
 }
 
 impl Peer {
@@ -35,7 +39,18 @@ impl Peer {
     Ok(Self {
       base,
       token: token.filter(|token| !token.is_empty()),
+      key: None,
     })
+  }
+
+  /// The same peer, every call also naming the gate's own key in `Caller-Key`, so the unit knows which unit calls
+  /// it where the bearer is another's, as the account service's is. An empty key is none.
+  #[must_use]
+  pub fn keyed(self, key: Option<&str>) -> Self {
+    Self {
+      key: key.filter(|key| !key.is_empty()).map(str::to_owned),
+      ..self
+    }
   }
 
   /// The peer's base address as text, for what fixes the road under the calls.
@@ -193,6 +208,10 @@ impl Caller {
 
   fn request(&self, method: Method, segments: &[&str]) -> RequestBuilder {
     let request = self.client.request(method, self.url(segments));
+    let request = match &self.peer.key {
+      Some(key) => request.header(CALLER_KEY, key),
+      None => request,
+    };
 
     match &self.peer.token {
       Some(token) => request.bearer_auth(token),

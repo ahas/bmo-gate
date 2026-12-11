@@ -11,7 +11,9 @@ written for one caller.
 
 ## Common rules
 
-- **Auth.** Every route takes `Authorization: Bearer <token>`; a missing or wrong token is 401 `unauthorized`.
+- **Auth.** Every route takes `Authorization: Bearer <token>`: the gate's token, or the key of a unit the account service
+  says holds what the route needs (`docs/boundary-api.md`, 「The relations the gate declares」). A missing bearer, or one the
+  gate cannot judge, is 401 `unauthorized`; a key the account service does not know or one holding less, 403 `forbidden`.
 - **Keys** are camelCase. **Times** are one integer of epoch milliseconds. **Ids** are signed 64-bit integers:
   a room is `roomId`, a message `messageId`, a person `personId`.
 - **Pages** are `{"items": [...], "more": boolean}`. A list takes one cursor, `before` or `after`, and

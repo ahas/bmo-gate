@@ -15,6 +15,7 @@ use gate_ports::receiver::{Drafted, HttpReceiver, Receiver};
 use gate_reference::Reference;
 use gate_runs::Runs;
 use gate_server::App;
+use gate_server::callers::Callers;
 use gate_server::stop::Stop;
 use gate_stages::document_translation::Queue;
 use gate_stages::translator::Intake;
@@ -55,6 +56,7 @@ fn app_on(ground: &super::Ground, agency: &str, receiver: Arc<dyn Receiver>) -> 
     queue: Queue::default(),
     translations: Intake::of_policy(),
     token: TOKEN.to_owned(),
+    callers: Callers::none(),
     data_root: PathBuf::from(&ground.app.data_root),
     stop: Stop::default(),
   })

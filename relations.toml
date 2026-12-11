@@ -1,0 +1,133 @@
+# What the gate's own design allows, as relations of the account service (docs/boundary-api.md, 「The relations the
+# gate declares」). The gate declares these as it starts, under its key, and judges every call a unit makes under its
+# key against them: `viewer` to read and `editor` to change, on every object of the kind a route's resource stands
+# for. Every object stands in `gate/`. The kinds are `option` (the gates and their options), `judgement` (a room's
+# judgements and their moves), `room` (a room's moves), `reference` (a turn's reference and the brain's index),
+# `translation` (the translations and the kept ones), `document` (a document's translation), `run` (a gate's runs)
+# and `trial` (a gate tried with a prompt); `gate/health:root` is the readiness, `gate/stream:events` the event
+# stream, and `gate/service:root` whatever else the gate answers.
+
+# The platform's own.
+
+[[relation]]
+subject = "system:root"
+relation = "owner"
+object = "gate/service:root"
+why = "The gate as a whole is the platform's own: no person owns its gates, its judgements or its runs."
+
+[[relation]]
+subject = "system:root"
+relation = "owner"
+object = "gate/stream:events"
+why = "The gate's event stream is the platform's, which the console reads for its notices."
+
+# The readiness route.
+
+[[relation]]
+subject = "service:testbed"
+relation = "viewer"
+object = "gate/health:root"
+why = "The deployment checks the gate is ready before it flips to a release."
+
+# The receiver: a turn's reference, a room's judgements and moves, a companion's options.
+
+[[relation]]
+subject = "service:receiver"
+relation = "editor"
+object = "gate/reference:*"
+why = "The receiver asks what a turn is given with no model and reads the brain's index for a room's agent."
+
+[[relation]]
+subject = "service:receiver"
+relation = "editor"
+object = "gate/judgement:*"
+why = "The receiver writes the judgements of a room's rounds and reads them back, and marks the ones attached to a message."
+
+[[relation]]
+subject = "service:receiver"
+relation = "editor"
+object = "gate/room:*"
+why = "The receiver moves a room to another number, and every row the gate keeps of it with it."
+
+[[relation]]
+subject = "service:receiver"
+relation = "editor"
+object = "gate/option:*"
+why = "The receiver copies the chat agent's gate options to a new companion and reads the gate order."
+
+# The agency: its runs and the tools they carry.
+
+[[relation]]
+subject = "service:agency"
+relation = "editor"
+object = "gate/translation:*"
+why = "The agency's runs and tools translate words for a person and read the translations kept."
+
+[[relation]]
+subject = "service:agency"
+relation = "editor"
+object = "gate/reference:*"
+why = "The agency's runs read a turn's reference and the brain's index, its pieces and its search through the reference tool."
+
+[[relation]]
+subject = "service:agency"
+relation = "editor"
+object = "gate/room:*"
+why = "The agency moves a room's rows to its new number when a room is moved."
+
+# The console reads what the gate judged and has words translated.
+
+[[relation]]
+subject = "service:web"
+relation = "viewer"
+object = "gate/judgement:*"
+why = "The console shows the verdicts a room's messages were judged by."
+
+[[relation]]
+subject = "service:web"
+relation = "viewer"
+object = "gate/option:*"
+why = "The console reads the gate order and its options."
+
+[[relation]]
+subject = "service:web"
+relation = "editor"
+object = "gate/translation:*"
+why = "The console has the words a person reads translated and keeps the translations."
+
+[[relation]]
+subject = "service:web"
+relation = "editor"
+object = "gate/document:*"
+why = "The console has a document translated and reads the state and the parts of its translation."
+
+[[relation]]
+subject = "service:web"
+relation = "viewer"
+object = "gate/stream:events"
+why = "The console reads the gate's events for the notices of a translation."
+
+# The job service's tool reads the translations kept of an item's title.
+
+[[relation]]
+subject = "service:job"
+relation = "viewer"
+object = "gate/translation:*"
+why = "The job service's hosted tool reads the kept translations of the titles it shows."
+
+# no relation: the gate asks the account service for a person's posts under its key, naming the person in `Owner-Key`.
+# That the gate may act for the people of the account service is a line of that service's own declaration, an object of
+# its namespace; no call into the gate names a person, so no `act_for` stands on `gate/user:*`.
+# no relation: the gate's calls on the brain, the agency, the receiver and the account service, and the hits it records in
+# a brain, stand on the relations those units declare for `service:gate`; the gate presents its key to them.
+# no relation: a gate run's session is the agency's own and the model the gate asks stands behind the agency's gateway
+# key, which is no unit of the account service.
+# no relation: the `gate.translate` and `gate.reference` capabilities are the tool host's, granted to an agent, and no
+# tuple of the account service; the tool's calls travel under the token of the session that runs it.
+# no relation: whose brain a reference call reads is the agent it names, and the brain's own relations judge that read;
+# the gate holds no relation between an agent and its brain.
+# no relation: the organisation's brain a person reads by their units, and the layers the platform's base reads, are
+# the account service's chain kinds `brain.organisation` and `brain.global`, which the gate only asks.
+# no relation: `bmo-gate health` is the operator's command and reads the gate's own token from its settings.
+# no relation: `/stages/{gateName}/runs` and `/trials` have no caller among the units today; they take the gate's token
+# until a unit calls them, and a key then needs a line for `gate/run:*` or `gate/trial:*`.
