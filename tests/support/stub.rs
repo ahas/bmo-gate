@@ -1,6 +1,7 @@
 //! A stand-in unit on the loopback: it answers each method and path the answer a test hands it, and keeps
 //! every request it was sent — its method, path, query, bearer, headers and body — for the test to read back.
-//! A path it was handed nothing for answers 404 `route_absent`.
+//! A path it was handed nothing for answers 404 `route_absent`. Told to admit only one bearer, it refuses any other
+//! with a status the test names, before it looks at the path.
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
@@ -52,6 +53,7 @@ struct Canned {
 
 #[derive(Clone, Default)]
 struct Shared {
+  admits: Arc<Mutex<Option<(String, StatusCode)>>>,
   answers: Arc<Mutex<HashMap<(Method, String), Canned>>>,
   seen: Arc<Mutex<Vec<Seen>>>,
 }
@@ -74,6 +76,24 @@ async fn answer(State(shared): State<Shared>, request: Request) -> Response {
     headers: parts.headers.clone(),
     body: String::from_utf8_lossy(&body).into_owned(),
   });
+
+  let bearer = parts
+    .headers
+    .get(header::AUTHORIZATION)
+    .and_then(|value| value.to_str().ok())
+    .and_then(|value| value.strip_prefix("Bearer "))
+    .map(str::to_owned);
+
+  if let Some((admitted, refusal)) = shared.admits.lock().unwrap().clone()
+    && bearer.as_deref() != Some(admitted.as_str())
+  {
+    return (
+      refusal,
+      [(header::CONTENT_TYPE, "application/json")],
+      r#"{"error":"refused","code":"forbidden"}"#,
+    )
+      .into_response();
+  }
 
   let canned = shared.answers.lock().unwrap().get(&(parts.method, path)).cloned();
 
@@ -103,6 +123,16 @@ impl Stub {
     });
 
     Stub { address, shared }
+  }
+
+  /// From now on only `bearer` is let through; any other is answered `refusal`, whatever the path.
+  pub fn admit_only(&self, bearer: &str, refusal: u16) {
+    *self.shared.admits.lock().unwrap() = Some((bearer.to_owned(), StatusCode::from_u16(refusal).unwrap()));
+  }
+
+  /// The bearers of every request sent, in order, none for a request without one.
+  pub fn bearers(&self) -> Vec<Option<String>> {
+    self.seen().iter().map(Seen::bearer).collect()
   }
 
   /// A JSON answer to a method and path.

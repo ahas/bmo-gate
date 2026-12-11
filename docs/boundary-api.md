@@ -72,7 +72,10 @@ No address, port, host, path or name of a deployment is written in the code; eve
   the service goes on.
 - **The gate calls under its key.** The brain, the agency and the receiver are called with it as the bearer, and the
   account service with it beside its token as `Caller-Key`; where the gate holds none, or judges no permissions, every
-  unit is called on its token as before.
+  unit is called on its token as before. A call one of those three refuses 401 or 403 under the key is made once more
+  under the token the settings name for the unit, and that answer stands; with no token named, or the token refused
+  too, the refusal stands. A stream of events is opened again the same way. The retry is said once per unit, with
+  neither credential in the line.
 
 ## Routes served
 

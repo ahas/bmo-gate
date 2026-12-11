@@ -1,8 +1,11 @@
 //! How every port reaches its unit (`docs/boundary-api.md`, 「Calls the gate makes」): the unit's base address and
 //! token, a path built out of segments, a call waited for until it is answered or its connection is refused or
 //! broken, a call asked again for as long as the unit gives it no answer, and an answer read as the call's shape or
-//! as the unit's refusal.
+//! as the unit's refusal. A call refused 401 or 403 under the gate's key is asked once more under the unit's old
+//! token where one is named.
 
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use futures_util::{Stream, StreamExt};
@@ -15,12 +18,26 @@ use serde_json::Value;
 /// The header a call names the key of the unit making it in.
 pub const CALLER_KEY: &str = "Caller-Key";
 
+/// Whether an answer of `status` refuses the credential the call was made under.
+fn refuses_credential(status: StatusCode) -> bool {
+  matches!(status, StatusCode::UNAUTHORIZED | StatusCode::FORBIDDEN)
+}
+
 /// One unit as a port reaches it.
-#[derive(Clone, Debug)]
+#[derive(Clone)]
 pub struct Peer {
   base: Url,
   token: Option<String>,
   key: Option<String>,
+  old_token: Option<String>,
+  retried: Arc<AtomicBool>,
+}
+
+impl std::fmt::Debug for Peer {
+  /// The address alone: no credential the peer holds is shown.
+  fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+    f.debug_struct("Peer").field("base", &self.base.as_str()).finish_non_exhaustive()
+  }
 }
 
 impl Peer {
@@ -40,7 +57,20 @@ impl Peer {
       base,
       token: token.filter(|token| !token.is_empty()),
       key: None,
+      old_token: None,
+      retried: Arc::default(),
     })
+  }
+
+  /// The same peer, a call the unit refuses 401 or 403 under the token the peer presents asked once more under
+  /// `old_token`, whose answer then stands: the unit may still be on a release that knows only its old token. An
+  /// empty token is none.
+  #[must_use]
+  pub fn or_under(self, old_token: Option<String>) -> Self {
+    Self {
+      old_token: old_token.filter(|token| !token.is_empty()),
+      ..self
+    }
   }
 
   /// The same peer, every call also naming the gate's own key in `Caller-Key`, so the unit knows which unit calls
@@ -208,20 +238,34 @@ impl Caller {
 
   fn request(&self, method: Method, segments: &[&str]) -> RequestBuilder {
     let request = self.client.request(method, self.url(segments));
-    let request = match &self.peer.key {
-      Some(key) => request.header(CALLER_KEY, key),
-      None => request,
-    };
 
-    match &self.peer.token {
-      Some(token) => request.bearer_auth(token),
+    match &self.peer.key {
+      Some(key) => request.header(CALLER_KEY, key),
       None => request,
     }
   }
 
-  /// A request sent and waited for until the unit answers or the connection is refused or broken.
+  /// A request sent under the peer's token and waited for until the unit answers or the connection is refused or
+  /// broken. Where the unit refuses the token and an old one is named, the same request once more under the old
+  /// token, whose answer stands; said once for the unit, with neither token in it.
   async fn send(&self, call: &'static str, request: RequestBuilder) -> Answer<Response> {
-    request.send().await.map_err(|why| self.unreachable(call, why))
+    let again = request.try_clone();
+    let request = match &self.peer.token {
+      Some(token) => request.bearer_auth(token),
+      None => request,
+    };
+    let response = request.send().await.map_err(|why| self.unreachable(call, why))?;
+
+    match (again, &self.peer.old_token) {
+      (Some(again), Some(old)) if refuses_credential(response.status()) => {
+        if !self.peer.retried.swap(true, Ordering::Relaxed) {
+          eprintln!("{} refused the gate's key and was asked again under the old token", self.unit);
+        }
+
+        again.bearer_auth(old).send().await.map_err(|why| self.unreachable(call, why))
+      }
+      _ => Ok(response),
+    }
   }
 
   /// The refusal a non-2xx answer carries, its sentence under `error` and its code under `code`.

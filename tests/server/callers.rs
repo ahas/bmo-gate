@@ -14,11 +14,13 @@ use axum::http::{HeaderMap, Method, StatusCode};
 use axum::routing::{post, put};
 use gate_ports::Peer;
 use gate_ports::accounts::HttpAccounts;
+use gate_ports::http::Caller;
 use gate_server::callers::{Callers, needs};
 use gate_server::designed::{self, NAMESPACE};
 use serde_json::{Value, json};
 
 use super::{Ground, ground_judging, refused};
+use crate::support::stub::Stub;
 
 /// The token the account service takes of the gate.
 const ACCOUNTS_TOKEN: &str = "accounts-token";
@@ -361,12 +363,18 @@ fn the_key_is_the_file_the_deployment_makes_under_the_data_root() {
   assert_eq!(designed::identity_key(root.path()).unwrap(), "the-key");
 }
 
-#[test]
-fn a_unit_is_called_under_the_gate_s_key_where_it_holds_one_and_on_its_token_otherwise() {
+#[tokio::test]
+async fn a_unit_is_called_under_the_gate_s_key_then_its_token_where_it_holds_one_and_on_its_token_otherwise()
+ {
   let root = tempfile::tempdir().unwrap();
+  let old = Stub::start().await;
+  let tokenless = Stub::start().await;
 
   std::fs::create_dir_all(root.path().join("env")).unwrap();
   std::fs::write(root.path().join("env/agency.token"), "the-agency-token\n").unwrap();
+  old.admit_only("the-agency-token", 401);
+  old.answer(Method::GET, "/x", 200, json!({}));
+  tokenless.answer(Method::GET, "/x", 200, json!({}));
 
   let settings: gate_server::settings::Settings = toml::from_str(&format!(
     r#"
@@ -378,29 +386,36 @@ fn a_unit_is_called_under_the_gate_s_key_where_it_holds_one_and_on_its_token_oth
       chat_agent = "agent-a"
       session_folder = "/a/folder"
       [agency]
-      address = "http://127.0.0.1:2"
+      address = "{}"
       token_file = "agency.token"
       [brain]
-      address = "http://127.0.0.1:3"
+      address = "{}"
       [receiver]
       address = "http://127.0.0.1:4"
       [gateway]
       address = "http://127.0.0.1:5"
       key_file = "llm-gateway.key"
     "#,
-    root.path().display()
+    root.path().display(),
+    old.address,
+    tokenless.address
   ))
   .unwrap();
+  let keyed = Caller::new(
+    "agency",
+    gate_server::callee(&settings, &settings.agency, Some("the-gate-key")).unwrap(),
+  );
+  let unkeyed = Caller::new("agency", gate_server::callee(&settings, &settings.agency, None).unwrap());
+  let bare =
+    Caller::new("brain", gate_server::callee(&settings, &settings.brain, Some("the-gate-key")).unwrap());
 
-  assert_eq!(
-    gate_server::credential(&settings, &settings.agency, Some("the-gate-key"))
-      .unwrap()
-      .as_deref(),
-    Some("the-gate-key")
-  );
-  assert_eq!(
-    gate_server::credential(&settings, &settings.agency, None).unwrap().as_deref(),
-    Some("the-agency-token")
-  );
-  assert_eq!(gate_server::credential(&settings, &settings.brain, None).unwrap(), None);
+  keyed.get::<Value>("a read", &["x"], &[]).await.unwrap();
+  assert_eq!(old.bearers(), [Some("the-gate-key".to_owned()), Some("the-agency-token".to_owned())]);
+
+  unkeyed.get::<Value>("a read", &["x"], &[]).await.unwrap();
+  assert_eq!(old.bearers().len(), 3, "no key, one try");
+  assert_eq!(old.bearers()[2].as_deref(), Some("the-agency-token"));
+
+  bare.get::<Value>("a read", &["x"], &[]).await.unwrap();
+  assert_eq!(tokenless.bearers(), [Some("the-gate-key".to_owned())]);
 }

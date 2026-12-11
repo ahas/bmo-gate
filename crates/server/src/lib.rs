@@ -106,12 +106,15 @@ pub async fn database(settings: &Settings, connections: u32) -> Result<DatabaseC
     .map_err(|why| Unread(format!("the database: {why}")))
 }
 
-/// The credential the gate presents to a unit it calls: its own key where it holds one, which a unit of the
-/// platform judges through the account service, else the token the settings name for the unit.
-pub fn credential(settings: &Settings, unit: &Unit, key: Option<&str>) -> Result<Option<String>, Unread> {
+/// The unit the gate calls at its address: under the gate's own `key` where it holds one, which a unit of the platform
+/// judges through the account service, asked again under the token the settings name for the unit where it refuses
+/// the key; on that token alone where the gate holds no key.
+pub fn callee(settings: &Settings, unit: &Unit, key: Option<&str>) -> Result<Peer, Unread> {
+  let token = settings.unit_token(unit)?;
+
   match key {
-    Some(key) => Ok(Some(key.to_owned())),
-    None => settings.unit_token(unit),
+    Some(key) => Ok(peer(&unit.address, Some(key.to_owned()))?.or_under(token)),
+    None => peer(&unit.address, token),
   }
 }
 
@@ -122,10 +125,7 @@ pub fn stages(
   db: DatabaseConnection,
   key: Option<&str>,
 ) -> Result<Arc<Stages>, Unread> {
-  let agency = Arc::new(HttpAgency::new(peer(
-    &settings.agency.address,
-    credential(settings, &settings.agency, key)?,
-  )?));
+  let agency = Arc::new(HttpAgency::new(callee(settings, &settings.agency, key)?));
   let gateway = Arc::new(HttpGateway::new(
     peer(&settings.gateway.address, None)?,
     settings.env_file(&settings.gateway.key_file),
@@ -171,15 +171,9 @@ pub fn reference(
 
   Ok(Arc::new(Reference {
     stages,
-    brain: Arc::new(HttpBrain::new(peer(
-      &settings.brain.address,
-      credential(settings, &settings.brain, key)?,
-    )?)),
+    brain: Arc::new(HttpBrain::new(callee(settings, &settings.brain, key)?)),
     accounts,
-    receiver: Arc::new(HttpReceiver::new(peer(
-      &settings.receiver.address,
-      credential(settings, &settings.receiver, key)?,
-    )?)),
+    receiver: Arc::new(HttpReceiver::new(callee(settings, &settings.receiver, key)?)),
     shipped: settings.shipped.as_ref().map(|shipped| shipped.folder.clone()),
   }))
 }
