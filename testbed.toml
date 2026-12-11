@@ -79,6 +79,13 @@ if ! grep -q '[^[:space:]]' "$mode" 2>/dev/null; then
 fi
 '''
 
+# The key the service calls the account service and the units it calls under, and declares its relations with
+# (`relations.toml`), made once and left as it stands: the file `env/identity/gate.token` under the data root.
+[[deploy.step]]
+id = "identity"
+phase = "before-flip"
+command = "bmo-testbed identity gate"
+
 # The unit command, stood in the folder holding `bmo`, the first folder `bmo` looks for unit commands in. It is a
 # script rather than a link: the command reads `BMO_GATE_SETTINGS` where it is set and `settings.toml` in the folder
 # it runs in otherwise, and a bare `bmo translate` runs from any folder, so the script names the settings this

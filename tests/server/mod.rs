@@ -3,6 +3,7 @@
 //! watches beside them as the agency sees them, the service stopped and drained, and the platform mode it reads as it
 //! starts.
 
+mod callers;
 mod mode;
 mod receiver;
 mod restart;
@@ -22,6 +23,7 @@ use gate_ports::gateway::Ask;
 use gate_reference::Reference;
 use gate_runs::Runs;
 use gate_server::App;
+use gate_server::callers::Callers;
 use gate_server::stop::Stop;
 use gate_stages::document_translation::Queue;
 use gate_stages::translator::Intake;
@@ -59,6 +61,17 @@ pub async fn ground(test: &str, answer: impl Fn(&Ask) -> Option<String> + Send +
 pub async fn ground_holding(
   test: &str,
   token: &str,
+  answer: impl Fn(&Ask) -> Option<String> + Send + Sync + 'static,
+) -> Ground {
+  ground_judging(test, token, Callers::none(), answer).await
+}
+
+/// The ground whose callers present `token`, or a key `callers` judges, every gate's model answering as `answer`
+/// makes it.
+pub async fn ground_judging(
+  test: &str,
+  token: &str,
+  callers: Callers,
   answer: impl Fn(&Ask) -> Option<String> + Send + Sync + 'static,
 ) -> Ground {
   let scratch = Scratch::new().await;
@@ -101,6 +114,7 @@ pub async fn ground_holding(
     queue: Queue::default(),
     translations: Intake::of_policy(),
     token: token.to_owned(),
+    callers,
     data_root: PathBuf::from(&data_root),
     stop: Stop::default(),
   });
@@ -123,7 +137,22 @@ pub async fn ground_holding(
 impl Ground {
   /// A route asked with the gate's token, answering its status and its body, null where it has none.
   pub async fn call(&self, method: Method, path: &str, body: Option<Value>) -> (StatusCode, Value) {
-    let mut request = self.client.request(method, format!("{}{path}", self.address)).bearer_auth(TOKEN);
+    self.call_with(Some(TOKEN), method, path, body).await
+  }
+
+  /// A route asked with `bearer`, or with none, answering its status and its body, null where it has none.
+  pub async fn call_with(
+    &self,
+    bearer: Option<&str>,
+    method: Method,
+    path: &str,
+    body: Option<Value>,
+  ) -> (StatusCode, Value) {
+    let mut request = self.client.request(method, format!("{}{path}", self.address));
+
+    if let Some(bearer) = bearer {
+      request = request.bearer_auth(bearer);
+    }
 
     if let Some(body) = body {
       request = request.json(&body);

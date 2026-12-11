@@ -6,6 +6,7 @@
 pub enum Code {
   BadRequest,
   Unauthorized,
+  Forbidden,
   NoRoute,
   NotFound,
   Conflict,
@@ -26,9 +27,10 @@ pub enum Code {
 
 impl Code {
   /// Every code, in the order `docs/codes.md` lists them.
-  pub const ALL: [Code; 18] = [
+  pub const ALL: [Code; 19] = [
     Code::BadRequest,
     Code::Unauthorized,
+    Code::Forbidden,
     Code::NoRoute,
     Code::NotFound,
     Code::Conflict,
@@ -52,6 +54,7 @@ impl Code {
     match self {
       Code::BadRequest => "bad-request",
       Code::Unauthorized => "unauthorized",
+      Code::Forbidden => "forbidden",
       Code::NoRoute => "no-route",
       Code::NotFound => "not-found",
       Code::Conflict => "conflict",
@@ -76,6 +79,7 @@ impl Code {
     match self {
       Code::BadRequest | Code::NothingToChange | Code::TooManyOriginals => 400,
       Code::Unauthorized => 401,
+      Code::Forbidden => 403,
       Code::NoRoute | Code::NotFound | Code::NoGate => 404,
       Code::Conflict | Code::Stopped => 409,
       Code::TooLarge => 413,

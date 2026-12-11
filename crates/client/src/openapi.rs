@@ -49,7 +49,7 @@ pub fn document() -> Value {
     None,
     None,
     &[(200, "the service's health", Some(made::<Health>))],
-    &["unauthorized", "failed", "not-ready"],
+    &["unauthorized", "forbidden", "failed", "not-ready"],
   );
 
   route(
@@ -64,7 +64,7 @@ pub fn document() -> Value {
     None,
     None,
     &[(200, "the gate order", Some(made::<Page<Gate>>))],
-    &["unauthorized", "failed"],
+    &["unauthorized", "forbidden", "failed"],
   );
 
   route(
@@ -79,7 +79,7 @@ pub fn document() -> Value {
     None,
     None,
     &[(200, "the gate's options", Some(made::<GateOptions>))],
-    &["unauthorized", "no-gate", "failed", "upstream-failed"],
+    &["unauthorized", "forbidden", "no-gate", "failed", "upstream-failed"],
   );
   route(
     &mut paths,
@@ -95,6 +95,7 @@ pub fn document() -> Value {
     &[(200, "the options as the change left them", Some(made::<GateOptionsChanged>))],
     &[
       "unauthorized",
+      "forbidden",
       "bad-request",
       "no-gate",
       "own-llm",
@@ -124,6 +125,7 @@ pub fn document() -> Value {
     )],
     &[
       "unauthorized",
+      "forbidden",
       "bad-request",
       "no-gate",
       "own-llm",
@@ -147,7 +149,7 @@ pub fn document() -> Value {
     None,
     Some(made::<OptionsCopied>),
     &[(204, "the rows were copied", None)],
-    &["unauthorized", "bad-request", "failed"],
+    &["unauthorized", "forbidden", "bad-request", "failed"],
   );
 
   route(
@@ -162,7 +164,7 @@ pub fn document() -> Value {
     Some(query_of::<JudgementQuery>),
     None,
     &[(200, "a page of judgements", Some(made::<Page<Judgement>>))],
-    &["unauthorized", "bad-request", "failed"],
+    &["unauthorized", "forbidden", "bad-request", "failed"],
   );
   route(
     &mut paths,
@@ -176,7 +178,7 @@ pub fn document() -> Value {
     None,
     Some(made::<NewJudgement>),
     &[(201, "the judgement as it was written", Some(made::<Judgement>))],
-    &["unauthorized", "bad-request", "failed"],
+    &["unauthorized", "forbidden", "bad-request", "failed"],
   );
   route(
     &mut paths,
@@ -190,7 +192,7 @@ pub fn document() -> Value {
     None,
     Some(made::<AttachJudgements>),
     &[(204, "the judgements were attached", None)],
-    &["unauthorized", "bad-request", "failed"],
+    &["unauthorized", "forbidden", "bad-request", "failed"],
   );
 
   route(
@@ -205,7 +207,7 @@ pub fn document() -> Value {
     None,
     Some(made::<RoomMove>),
     &[(200, "the rows changed", Some(made::<RoomMoved>))],
-    &["unauthorized", "bad-request", "failed"],
+    &["unauthorized", "forbidden", "bad-request", "failed"],
   );
 
   route(
@@ -220,7 +222,7 @@ pub fn document() -> Value {
     None,
     Some(made::<ReferenceAsk>),
     &[(200, "the pieces the turn is handed", Some(made::<ReferenceAnswer>))],
-    &["unauthorized", "bad-request", "stopped", "failed", "upstream-failed"],
+    &["unauthorized", "forbidden", "bad-request", "stopped", "failed", "upstream-failed"],
   );
 
   route(
@@ -235,7 +237,7 @@ pub fn document() -> Value {
     Some(query_of::<ReferenceIndexQuery>),
     None,
     &[(200, "the index", Some(made::<ReferenceIndex>))],
-    &["unauthorized", "bad-request", "failed", "upstream-failed"],
+    &["unauthorized", "forbidden", "bad-request", "failed", "upstream-failed"],
   );
   route(
     &mut paths,
@@ -249,7 +251,7 @@ pub fn document() -> Value {
     Some(query_of::<ReferencePieceQuery>),
     None,
     &[(200, "the piece", Some(made::<ReferencePiece>))],
-    &["unauthorized", "bad-request", "not-found", "failed", "upstream-failed"],
+    &["unauthorized", "forbidden", "bad-request", "not-found", "failed", "upstream-failed"],
   );
   route(
     &mut paths,
@@ -263,7 +265,7 @@ pub fn document() -> Value {
     Some(query_of::<ReferenceSearchQuery>),
     None,
     &[(200, "the entries found", Some(made::<ReferenceSearch>))],
-    &["unauthorized", "bad-request", "failed", "upstream-failed"],
+    &["unauthorized", "forbidden", "bad-request", "failed", "upstream-failed"],
   );
 
   route(
@@ -280,6 +282,7 @@ pub fn document() -> Value {
     &[(200, "one reading for each original", Some(made::<Readings>))],
     &[
       "unauthorized",
+      "forbidden",
       "forbidden",
       "bad-request",
       "too-many-originals",
@@ -301,7 +304,7 @@ pub fn document() -> Value {
     Some(query_of::<KeptQuery>),
     None,
     &[(200, "the translations kept", Some(made::<Page<KeptReading>>))],
-    &["unauthorized", "bad-request", "language-unknown", "failed"],
+    &["unauthorized", "forbidden", "bad-request", "language-unknown", "failed"],
   );
   route(
     &mut paths,
@@ -315,7 +318,7 @@ pub fn document() -> Value {
     None,
     Some(made::<KeepTranslation>),
     &[(200, "the translation kept", Some(made::<KeptTranslation>))],
-    &["unauthorized", "bad-request", "language-unknown", "failed"],
+    &["unauthorized", "forbidden", "bad-request", "language-unknown", "failed"],
   );
 
   route(
@@ -330,7 +333,15 @@ pub fn document() -> Value {
     None,
     Some(made::<StageRunAsk>),
     &[(200, "what the run answered", Some(made::<StageRun>))],
-    &["unauthorized", "bad-request", "no-gate", "stopped", "failed", "upstream-failed"],
+    &[
+      "unauthorized",
+      "forbidden",
+      "bad-request",
+      "no-gate",
+      "stopped",
+      "failed",
+      "upstream-failed",
+    ],
   );
 
   route(
@@ -345,7 +356,7 @@ pub fn document() -> Value {
     Some(query_of::<TrialQuery>),
     None,
     &[(200, "a page of trials", Some(made::<Page<Trial>>))],
-    &["unauthorized", "bad-request", "no-gate", "failed"],
+    &["unauthorized", "forbidden", "bad-request", "no-gate", "failed"],
   );
   route(
     &mut paths,
@@ -361,6 +372,7 @@ pub fn document() -> Value {
     &[(201, "the trial as it was kept", Some(made::<Trial>))],
     &[
       "unauthorized",
+      "forbidden",
       "bad-request",
       "no-gate",
       "too-large",
@@ -382,7 +394,14 @@ pub fn document() -> Value {
     None,
     Some(made::<DocumentTranslationOrder>),
     &[(202, "the parts queued", Some(made::<Taken>))],
-    &["unauthorized", "bad-request", "document-unknown", "language-unknown", "failed"],
+    &[
+      "unauthorized",
+      "forbidden",
+      "bad-request",
+      "document-unknown",
+      "language-unknown",
+      "failed",
+    ],
   );
   route(
     &mut paths,
@@ -396,7 +415,14 @@ pub fn document() -> Value {
     Some(query_of::<DocumentStateQuery>),
     None,
     &[(200, "its state", Some(made::<DocumentTranslationState>))],
-    &["unauthorized", "bad-request", "document-unknown", "language-unknown", "failed"],
+    &[
+      "unauthorized",
+      "forbidden",
+      "bad-request",
+      "document-unknown",
+      "language-unknown",
+      "failed",
+    ],
   );
   route(
     &mut paths,
@@ -410,7 +436,14 @@ pub fn document() -> Value {
     Some(query_of::<DocumentPartsQuery>),
     None,
     &[(200, "a page of its parts", Some(made::<Page<DocumentPart>>))],
-    &["unauthorized", "bad-request", "document-unknown", "language-unknown", "failed"],
+    &[
+      "unauthorized",
+      "forbidden",
+      "bad-request",
+      "document-unknown",
+      "language-unknown",
+      "failed",
+    ],
   );
 
   route(
@@ -425,7 +458,7 @@ pub fn document() -> Value {
     None,
     None,
     &[(200, "the event stream", None)],
-    &["unauthorized", "failed"],
+    &["unauthorized", "forbidden", "failed"],
   );
 
   let error = made::<ErrorBody>(&mut generator).to_value();

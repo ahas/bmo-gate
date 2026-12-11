@@ -55,6 +55,25 @@ services reading it.
 
 No address, port, host, path or name of a deployment is written in the code; every one is read from here.
 
+## The relations the gate declares
+
+- **A unit calls the gate under a key of its own.** A bearer that is not the gate's token is asked of the account
+  service as a key, `POST /callers/check`: the unit it belongs to must hold `viewer` to read and `editor` to change, on
+  every object of the kind the route's resource stands for, `gate/option:*`, `gate/judgement:*`, `gate/room:*`,
+  `gate/reference:*`, `gate/translation:*`, `gate/run:*`, `gate/trial:*` or `gate/document:*`, and `viewer` on
+  `gate/health:root` for the health and on `gate/stream:events` for the event stream. A key the account service does not
+  know, or of a unit that holds less, is refused 403 `forbidden`; a bearer with nothing to judge it, none or an empty one,
+  or in standalone mode or with no account service named, 401 `unauthorized`; a service that does not answer, 503
+  `not-ready`. The token stays taken as before.
+- **The gate's own design is declared as relations.** `relations.toml` at the root, compiled into the binary, lists
+  each unit that calls the gate, what it holds on which object, and why. The gate declares it whole to the account
+  service under its own key, the file `env/identity/gate.token` of the data root which the deployment makes, as it starts
+  in console mode with an account service named, and again until the account service answers; a refusal is said once and
+  the service goes on.
+- **The gate calls under its key.** The brain, the agency and the receiver are called with it as the bearer, and the
+  account service with it beside its token as `Caller-Key`; where the gate holds none, or judges no permissions, every
+  unit is called on its token as before.
+
 ## Routes served
 
 `docs/api.md` states every route the gate serves, one section per resource, in the common wire format: camelCase
@@ -160,6 +179,9 @@ call is the person whose account a supervisor is filed under, or the unit it is 
 | a person's posts | `GET /users/{user}/posts` | `Owner-Key`, the person's own id | `posts`, each `unit` and its `path` from the company down to it |
 | a unit's standing | `GET /units/{unit}` | | `id`, `name`, `company` and `path`, the unit references from the company down to that unit, the same shape as a person's; 404 is a unit the service does not hold, which reads no org brain. Of its answer the gate reads `company` and `path` alone |
 | whether a layer is read | `GET /chain/kinds/{key}/resolve` | `person` or `unit`, the subject's id, never both and never neither; `key`, `brain.organisation` or `brain.global` (the brain's `docs/design.md`, 「The layers a reading takes」) | `value`, false where the layer is not read; 404, the kind undeclared or the subject not held, reads it not |
+
+The call is made under the gate's key, which `Caller-Key` carries beside the service's token (「The relations the gate
+declares」).
 
 Which layers a subject reads is judged by the platform mode. In standalone mode every layer is read and the chain is
 not asked. In console mode a layer is read only where the service, named with its token, resolves the kind for the

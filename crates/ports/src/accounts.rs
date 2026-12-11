@@ -4,9 +4,29 @@
 //! digits of their id and a unit by the digits of its number.
 
 use futures_util::future::BoxFuture;
-use serde::Deserialize;
+use reqwest::Method;
+use serde::{Deserialize, Serialize};
+use serde_json::json;
 
 use crate::http::{Answer, Caller, Peer};
+
+/// One relation the gate's own design holds, and why (`docs/boundary-api.md`, 「The relations the gate declares」).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Designed {
+  pub subject: String,
+  pub relation: String,
+  pub object: String,
+  pub why: String,
+}
+
+/// What the account service answers of a key: the unit it belongs to, none for a key it does not know, and whether
+/// that unit holds the relation asked about.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+pub struct Verdict {
+  pub caller: Option<String>,
+  pub holds: bool,
+}
 
 /// One organisation unit as the account service names it: its number and its name.
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
@@ -161,6 +181,34 @@ impl HttpAccounts {
     Self {
       caller: Caller::new("the account service", peer),
     }
+  }
+}
+
+impl HttpAccounts {
+  /// Whether the unit `key` belongs to holds `relation` on `object` (`POST /callers/check`), and which unit it is.
+  pub async fn check_caller(&self, key: &str, relation: &str, object: &str) -> Answer<Verdict> {
+    self
+      .caller
+      .post(
+        "whether a caller holds a relation",
+        &["callers", "check"],
+        &json!({ "key": key, "relation": relation, "object": object }),
+      )
+      .await
+  }
+
+  /// The whole list of relations the gate's design holds, declared under the gate's key (`PUT
+  /// /relations/designed`), replacing what it declared before.
+  pub async fn declare(&self, lines: &[Designed]) -> Answer<()> {
+    self
+      .caller
+      .done(
+        "the gate's declared relations",
+        Method::PUT,
+        &["relations", "designed"],
+        &json!({ "relations": lines }),
+      )
+      .await
   }
 }
 

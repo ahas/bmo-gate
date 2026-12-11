@@ -1529,6 +1529,7 @@
         ],
         "x-codes": [
           "unauthorized",
+          "forbidden",
           "bad-request",
           "document-unknown",
           "language-unknown",
@@ -1586,6 +1587,7 @@
         ],
         "x-codes": [
           "unauthorized",
+          "forbidden",
           "bad-request",
           "document-unknown",
           "language-unknown",
@@ -1635,6 +1637,7 @@
         ],
         "x-codes": [
           "unauthorized",
+          "forbidden",
           "bad-request",
           "document-unknown",
           "language-unknown",
@@ -1659,6 +1662,7 @@
         ],
         "x-codes": [
           "unauthorized",
+          "forbidden",
           "failed"
         ]
       }
@@ -1687,6 +1691,7 @@
         ],
         "x-codes": [
           "unauthorized",
+          "forbidden",
           "failed"
         ]
       }
@@ -1715,6 +1720,7 @@
         ],
         "x-codes": [
           "unauthorized",
+          "forbidden",
           "failed",
           "not-ready"
         ]
@@ -1802,6 +1808,7 @@
         ],
         "x-codes": [
           "unauthorized",
+          "forbidden",
           "bad-request",
           "failed"
         ]
@@ -1839,6 +1846,7 @@
         ],
         "x-codes": [
           "unauthorized",
+          "forbidden",
           "bad-request",
           "failed"
         ]
@@ -1871,6 +1879,7 @@
         ],
         "x-codes": [
           "unauthorized",
+          "forbidden",
           "bad-request",
           "failed"
         ]
@@ -1903,6 +1912,7 @@
         ],
         "x-codes": [
           "unauthorized",
+          "forbidden",
           "bad-request",
           "failed"
         ]
@@ -1942,6 +1952,7 @@
         ],
         "x-codes": [
           "unauthorized",
+          "forbidden",
           "no-gate",
           "failed",
           "upstream-failed"
@@ -1990,6 +2001,7 @@
         ],
         "x-codes": [
           "unauthorized",
+          "forbidden",
           "bad-request",
           "no-gate",
           "own-llm",
@@ -2053,6 +2065,7 @@
         ],
         "x-codes": [
           "unauthorized",
+          "forbidden",
           "bad-request",
           "no-gate",
           "own-llm",
@@ -2124,6 +2137,7 @@
         ],
         "x-codes": [
           "unauthorized",
+          "forbidden",
           "bad-request",
           "failed",
           "upstream-failed"
@@ -2206,6 +2220,7 @@
         ],
         "x-codes": [
           "unauthorized",
+          "forbidden",
           "bad-request",
           "not-found",
           "failed",
@@ -2283,6 +2298,7 @@
         ],
         "x-codes": [
           "unauthorized",
+          "forbidden",
           "bad-request",
           "failed",
           "upstream-failed"
@@ -2323,6 +2339,7 @@
         ],
         "x-codes": [
           "unauthorized",
+          "forbidden",
           "bad-request",
           "stopped",
           "failed",
@@ -2364,6 +2381,7 @@
         ],
         "x-codes": [
           "unauthorized",
+          "forbidden",
           "bad-request",
           "failed"
         ]
@@ -2413,6 +2431,7 @@
         ],
         "x-codes": [
           "unauthorized",
+          "forbidden",
           "bad-request",
           "no-gate",
           "stopped",
@@ -2455,6 +2474,7 @@
         ],
         "x-codes": [
           "unauthorized",
+          "forbidden",
           "forbidden",
           "bad-request",
           "too-many-originals",
@@ -2508,6 +2528,7 @@
         ],
         "x-codes": [
           "unauthorized",
+          "forbidden",
           "bad-request",
           "language-unknown",
           "failed"
@@ -2546,6 +2567,7 @@
         ],
         "x-codes": [
           "unauthorized",
+          "forbidden",
           "bad-request",
           "language-unknown",
           "failed"
@@ -2613,6 +2635,7 @@
         ],
         "x-codes": [
           "unauthorized",
+          "forbidden",
           "bad-request",
           "no-gate",
           "failed"
@@ -2651,6 +2674,7 @@
         ],
         "x-codes": [
           "unauthorized",
+          "forbidden",
           "bad-request",
           "no-gate",
           "too-large",

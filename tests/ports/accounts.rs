@@ -234,3 +234,28 @@ fn the_units_go_the_farthest_first_posts_off_the_home_path_ahead_of_it() {
 
   assert_eq!(ids, [5, 6, 7, 1, 2, 3]);
 }
+
+#[tokio::test]
+async fn a_call_names_the_gate_s_key_beside_the_service_s_token_where_the_gate_holds_one() {
+  let stub = Stub::start().await;
+  let accounts = HttpAccounts::new(peer(&stub, "accounts-token").keyed(Some("the-gate-key")));
+
+  stub.answer(Method::POST, "/callers/check", 200, json!({ "caller": "unit-a", "holds": true }));
+
+  let verdict = accounts.check_caller("a-units-key", "viewer", "gate/option:*").await.unwrap();
+  let asked = stub.one("/callers/check");
+
+  assert_eq!((verdict.caller.as_deref(), verdict.holds), (Some("unit-a"), true));
+  assert_eq!(asked.bearer().as_deref(), Some("accounts-token"));
+  assert_eq!(asked.header("Caller-Key").as_deref(), Some("the-gate-key"));
+  assert_eq!(
+    asked.json(),
+    json!({ "key": "a-units-key", "relation": "viewer", "object": "gate/option:*" })
+  );
+
+  let unkeyed = HttpAccounts::new(peer(&stub, "accounts-token"));
+
+  stub.answer(Method::GET, "/users/9/unit", 404, json!({ "code": "not-found", "error": "no user 9" }));
+  unkeyed.placement(&Subject::Person(9)).await.unwrap();
+  assert_eq!(stub.one("/users/9/unit").header("Caller-Key"), None, "no key, no header");
+}
