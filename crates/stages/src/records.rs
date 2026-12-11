@@ -121,15 +121,6 @@ impl<'a> Record<'a> {
     }
   }
 
-  /// Whether some part of `text`, cut the way a document is, is English prose a person needs put into the owner's
-  /// language. An English text quoting the owner in a fence, or naming a Korean term, holds English; a Korean text
-  /// naming code does not.
-  pub fn holds_english(&self, text: &str) -> bool {
-    translation_parts(text, TRANSLATION_PART_TOKENS)
-      .iter()
-      .any(|part| self.english.written(part))
-  }
-
   fn faults_of(&self, part: &str, korean: &str) -> PartFaults {
     let kept: HashSet<String> = prose_blocks(korean).into_iter().collect();
 

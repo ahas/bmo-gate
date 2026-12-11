@@ -4,9 +4,6 @@
 
 use pulldown_cmark::{CodeBlockKind, Event, Parser, Tag, TagEnd};
 
-/// The line a text that is not translated yet stands under.
-pub const UNTRANSLATED_MARK: &str = "[Not translated: this stands in its original Korean.]";
-
 /// A count with its thousands grouped by commas.
 pub fn count_text(value: usize) -> String {
   let digits = value.to_string();

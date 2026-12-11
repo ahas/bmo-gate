@@ -107,10 +107,6 @@ impl GateClient {
     self.request(Method::POST, segments)
   }
 
-  fn put(&self, segments: &[&str]) -> RequestBuilder {
-    self.request(Method::PUT, segments)
-  }
-
   /// Readiness and version.
   pub async fn health(&self) -> Result<Health, ClientFailure> {
     answer(self.get(&["health"])).await
@@ -126,25 +122,6 @@ impl GateClient {
     answer(self.get(&["options", gate_name])).await
   }
 
-  /// Change one gate's options.
-  pub async fn change_gate_options(
-    &self,
-    gate_name: &str,
-    change: &GateOptionChange,
-  ) -> Result<GateOptionsChanged, ClientFailure> {
-    answer(self.post(&["options", gate_name]).json(change)).await
-  }
-
-  /// Change one gate's options for one agent, leaving every other agent's as they stand.
-  pub async fn change_agent_gate_options(
-    &self,
-    gate_name: &str,
-    agent_name: &str,
-    change: &GateOptionChange,
-  ) -> Result<GateOptionsChanged, ClientFailure> {
-    answer(self.post(&["options", gate_name, "agents", agent_name]).json(change)).await
-  }
-
   /// Copy the chat agent's rows under a companion's name.
   pub async fn copy_options(&self, copied: &OptionsCopied) -> Result<(), ClientFailure> {
     empty(self.post(&["options", "copied"]).json(copied)).await
@@ -153,11 +130,6 @@ impl GateClient {
   /// A page of judgements, newest first.
   pub async fn judgements(&self, query: &JudgementQuery) -> Result<Page<Judgement>, ClientFailure> {
     answer(self.get(&["judgements"]).query(query)).await
-  }
-
-  /// Write one judgement.
-  pub async fn add_judgement(&self, judgement: &NewJudgement) -> Result<Judgement, ClientFailure> {
-    answer(self.post(&["judgements"]).json(judgement)).await
   }
 
   /// Put a round's judgements under the message that answered it.
@@ -205,16 +177,6 @@ impl GateClient {
     answer(self.post(&["translations"]).json(ask)).await
   }
 
-  /// The translations kept for some originals, named by their digests.
-  pub async fn kept_translations(&self, query: &KeptQuery) -> Result<Page<KeptReading>, ClientFailure> {
-    answer(self.get(&["translations", "kept"]).query(query)).await
-  }
-
-  /// Keep one translation.
-  pub async fn keep_translation(&self, ask: &KeepTranslation) -> Result<KeptTranslation, ClientFailure> {
-    answer(self.put(&["translations", "kept"]).json(ask)).await
-  }
-
   /// One run of one gate.
   pub async fn run_stage(&self, gate_name: &str, ask: &StageRunAsk) -> Result<StageRun, ClientFailure> {
     answer(self.post(&["stages", gate_name, "runs"]).json(ask)).await
@@ -224,19 +186,6 @@ impl GateClient {
   /// A page of trials, oldest first.
   pub async fn trials(&self, query: &TrialQuery) -> Result<Page<Trial>, ClientFailure> {
     answer(self.get(&["trials"]).query(query)).await
-  }
-
-  /// Put one prompt to one gate and keep the trial.
-  pub async fn add_trial(&self, ask: &NewTrial) -> Result<Trial, ClientFailure> {
-    answer(self.post(&["trials"]).json(ask)).await
-  }
-
-  /// Queue a document's translation.
-  pub async fn add_document_translation(
-    &self,
-    order: &DocumentTranslationOrder,
-  ) -> Result<Taken, ClientFailure> {
-    answer(self.post(&["documents", "translations"]).json(order)).await
   }
 
   /// Where a document's translation stands.

@@ -7,7 +7,7 @@ use std::time::Duration;
 
 use futures_util::{Stream, StreamExt};
 use gate_codes::Code;
-use reqwest::{Client, Method, RequestBuilder, Response, StatusCode, Url};
+use reqwest::{Client, Method, RequestBuilder, Response, Url};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
@@ -350,23 +350,6 @@ impl Caller {
     }
   }
 
-  /// A body posted and answered as `T`, or none where the unit holds nothing there: a 404 with `code`.
-  pub async fn post_or_nothing<B: Serialize + ?Sized, T: DeserializeOwned>(
-    &self,
-    call: &'static str,
-    segments: &[&str],
-    body: &B,
-    nothing: &str,
-  ) -> Answer<Option<T>> {
-    match self.post(call, segments, body).await {
-      Ok(answer) => Ok(Some(answer)),
-      Err(PortError::Refused {
-        status: 404, code, ..
-      }) if code == nothing => Ok(None),
-      Err(failure) => Err(failure),
-    }
-  }
-
   /// A body sent with `method` whose answer is only its success, whatever body comes with it.
   pub async fn done<B: Serialize + ?Sized>(
     &self,
@@ -393,20 +376,6 @@ impl Caller {
     } else {
       Err(self.refused(call, response).await)
     }
-  }
-
-  /// A body posted and its answer read whole as text, whatever its status, with the status beside it.
-  pub async fn post_text<B: Serialize + ?Sized>(
-    &self,
-    call: &'static str,
-    segments: &[&str],
-    body: &B,
-  ) -> Answer<(StatusCode, String)> {
-    let response = self.send(call, self.request(Method::POST, segments).json(body)).await?;
-    let status = response.status();
-    let text = response.text().await.map_err(|why| self.unreachable(call, why))?;
-
-    Ok((status, text))
   }
 
   /// A stream of server-sent events, each frame its id, its name and its data read as JSON, opened after the
