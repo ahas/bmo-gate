@@ -283,7 +283,6 @@ pub fn document() -> Value {
     &[
       "unauthorized",
       "forbidden",
-      "forbidden",
       "bad-request",
       "too-many-originals",
       "language-unknown",

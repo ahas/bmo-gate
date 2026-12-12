@@ -10,6 +10,9 @@ use url::Url;
 
 use crate::types::*;
 
+/// The header a call names the account of the person it acts for in.
+pub const ACTING_HEADER: &str = "Acting-Account";
+
 /// What a call came to short of the route's answer.
 #[derive(Debug, Clone, PartialEq, thiserror::Error)]
 pub enum ClientFailure {
@@ -54,6 +57,7 @@ impl ClientFailure {
 pub struct GateClient {
   base: Url,
   token: String,
+  acting: Option<String>,
   http: reqwest::Client,
 }
 
@@ -78,8 +82,17 @@ impl GateClient {
     Ok(Self {
       base,
       token: token.into(),
+      acting: None,
       http,
     })
+  }
+
+  /// The same client, every call naming the account of the person it acts for in `Acting-Account`; a blank name
+  /// is none.
+  #[must_use]
+  pub fn acting_for(mut self, account: Option<&str>) -> Self {
+    self.acting = account.map(str::trim).filter(|account| !account.is_empty()).map(str::to_owned);
+    self
   }
 
   fn url(&self, segments: &[&str]) -> Url {
@@ -93,10 +106,15 @@ impl GateClient {
   }
 
   fn request(&self, method: Method, segments: &[&str]) -> RequestBuilder {
-    self
+    let request = self
       .http
       .request(method, self.url(segments))
-      .header(AUTHORIZATION, format!("Bearer {}", self.token))
+      .header(AUTHORIZATION, format!("Bearer {}", self.token));
+
+    match &self.acting {
+      Some(account) => request.header(ACTING_HEADER, account),
+      None => request,
+    }
   }
 
   fn get(&self, segments: &[&str]) -> RequestBuilder {

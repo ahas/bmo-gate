@@ -300,19 +300,22 @@ folder with its own `tool.toml`, placed with the tool host and registered as the
 
 ### What a placed tool reads of its record
 
-Of the session record a call is handed (the tool host's `docs/api.md`, 「The session record」) the tool reads only
-its `variables`. Each variable below is read from them, or from the call's environment where they name none, which
-the host lays from its `--pass-env` and the record's `variablesFile`:
+Of the session record a call is handed (the tool host's `docs/api.md`, 「The session record」) the tool reads
+`ownerAccount`, sent as `Acting-Account`, and its `variables`. A call goes under agency's key, the file
+`env/identity/agency.token` of the data root `BMO_DATA_DIR` names, and once more under the gate's token where the
+gate refuses the key 401 or 403. Each variable below is read from them, or from the call's environment where they
+name none, which the host lays from its `--pass-env` and the record's `variablesFile`:
 
 | Variable | Meaning |
 |---|---|
 | `BMO_GATE_URL` | The gate's base address |
 | `BMO_GATE_TOKEN` | The bearer token the gate takes from every caller (「Common rules」) |
 | `BMO_GATE_TOKEN_FILE` | A file holding that token, read where `BMO_GATE_TOKEN` is named nowhere |
+| `BMO_DATA_DIR` | The data root agency's key stands under |
 
 A record that carries the namespace `gate` and the capability `gate.translate` therefore carries `BMO_GATE_URL` and
-one of the two token variables, or the host passes them on. A call that finds no address or no token answers its
-reason after `ERROR: `, naming the variable.
+one of the two token variables, or the host passes them on. A call that finds no address, or neither key nor
+token, answers its reason after `ERROR: `, naming the variable.
 
 ## The document
 
