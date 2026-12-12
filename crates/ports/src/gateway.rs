@@ -40,12 +40,13 @@ pub trait Gateway: Send + Sync {
   fn complete<'a>(&'a self, ask: &'a Ask) -> BoxFuture<'a, Answer<Completion>>;
 }
 
-/// The gateway over HTTP, at its address, with the key its file holds.
+/// The gateway over HTTP, at its address, under the unit's key where it holds one, else with the key its file holds.
 #[derive(Clone, Debug)]
 pub struct HttpGateway {
   client: Client,
   peer: Peer,
   key_file: PathBuf,
+  unit_key: Option<String>,
 }
 
 impl HttpGateway {
@@ -59,7 +60,15 @@ impl HttpGateway {
       client,
       peer,
       key_file,
+      unit_key: None,
     }
+  }
+
+  /// Asked under `key` first, and under the file's key where the gateway answers 401 or 403 to it.
+  #[must_use]
+  pub fn keyed(mut self, key: Option<String>) -> Self {
+    self.unit_key = key;
+    self
   }
 }
 
@@ -131,21 +140,29 @@ impl Gateway for HttpGateway {
         },
       };
       let caller = crate::http::Caller::new(UNIT, self.peer.clone());
-      let mut request = self
-        .client
-        .post(caller.url(&["v1", "chat", "completions"]))
-        .bearer_auth(key)
-        .json(&body);
+      let under = |bearer: &str| {
+        let mut request = self
+          .client
+          .post(caller.url(&["v1", "chat", "completions"]))
+          .bearer_auth(bearer)
+          .json(&body);
 
-      if let Some(sampling) = &ask.sampling {
-        request = request.header("x-bmo-sampling", sampling);
-      }
+        if let Some(sampling) = &ask.sampling {
+          request = request.header("x-bmo-sampling", sampling);
+        }
 
-      let response = request.send().await.map_err(|why| PortError::Unreachable {
+        request.send()
+      };
+      let sent = |why: reqwest::Error| PortError::Unreachable {
         unit: UNIT,
         call: CALL,
         why: why.to_string(),
-      })?;
+      };
+      let mut response = under(self.unit_key.as_deref().unwrap_or(&key)).await.map_err(sent)?;
+
+      if self.unit_key.is_some() && matches!(response.status().as_u16(), 401 | 403) {
+        response = under(&key).await.map_err(sent)?;
+      }
       let status = response.status();
       let text = response.text().await.map_err(|why| PortError::Unreachable {
         unit: UNIT,

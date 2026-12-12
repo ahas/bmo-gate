@@ -69,6 +69,7 @@ token_file = "gate-accounts.token"
 [gateway]
 address = "http://127.0.0.1:{{port.agency.gateway}}"
 key_file = "llm-gateway.key"
+keyed = true
 
 [reading]
 set_aside = ["{{value.agent.label}}", "{{value.agent.name}}", "{{input.web.owner-name}}"]
