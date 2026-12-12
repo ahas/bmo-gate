@@ -223,6 +223,15 @@ async fn a_unit_reaches_what_its_declared_relations_cover_and_no_more() {
     "an editor of the judgements reaches the route, whatever its body is"
   );
   assert_eq!(call(RECEIVER_KEY, Method::GET, "/translations/kept").await, StatusCode::FORBIDDEN);
+
+  for (key, path) in [(WEB_KEY, "/reference/index"), (AGENCY_KEY, "/gates")] {
+    let status = call(key, Method::GET, path).await;
+
+    assert!(
+      ![StatusCode::FORBIDDEN, StatusCode::UNAUTHORIZED, StatusCode::NOT_FOUND].contains(&status),
+      "{path}: {status}"
+    );
+  }
 }
 
 #[tokio::test]

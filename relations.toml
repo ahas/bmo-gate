@@ -121,6 +121,18 @@ relation = "viewer"
 object = "gate/stream:events"
 why = "The console reads the gate's events for the notices of a translation."
 
+[[relation]]
+subject = "service:web"
+relation = "viewer"
+object = "gate/reference:*"
+why = "The console reads the brain's index and its pieces through the gate."
+
+[[relation]]
+subject = "service:agency"
+relation = "viewer"
+object = "gate/option:*"
+why = "The agency reads the kinds of gate on offer."
+
 # The job service's tool reads the translations kept of an item's title.
 
 [[relation]]
