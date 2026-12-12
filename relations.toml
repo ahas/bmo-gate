@@ -7,20 +7,6 @@
 # and `trial` (a gate tried with a prompt); `gate/health:root` is the readiness, `gate/stream:events` the event
 # stream, and `gate/service:root` whatever else the gate answers.
 
-# The platform's own.
-
-[[relation]]
-subject = "system:root"
-relation = "owner"
-object = "gate/service:root"
-why = "The gate as a whole is the platform's own: no person owns its gates, its judgements or its runs."
-
-[[relation]]
-subject = "system:root"
-relation = "owner"
-object = "gate/stream:events"
-why = "The gate's event stream is the platform's, which the console reads for its notices."
-
 # The readiness route.
 
 [[relation]]
@@ -157,3 +143,7 @@ why = "The job service's hosted tool reads the kept translations of the titles i
 # no relation: `bmo-gate health` is the operator's command and reads the gate's own token from its settings.
 # no relation: `/stages/{gateName}/runs` and `/trials` have no caller among the units today; they take the gate's token
 # until a unit calls them, and a key then needs a line for `gate/run:*` or `gate/trial:*`.
+# no relation: `gate/service:root` judges a key on a path no other object names, and no unit is given it; no call asks
+#   as `system:root`, so a line for it would grant no one anything.
+# no relation: no call asks as `system:root` for `gate/stream:events`: the console reads the stream under its key, on
+#   the `service:web` line, or under the gate's token until the item that removes it.
