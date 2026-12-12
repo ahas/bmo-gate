@@ -75,6 +75,20 @@ relation = "editor"
 object = "gate/room:*"
 why = "The agency moves a room's rows to its new number when a room is moved."
 
+# A call made for a person names them, in `Acting-Account` or `Owner-Key`, and its unit acts for them.
+
+[[relation]]
+subject = "service:agency"
+relation = "act_for"
+object = "gate/user:*"
+why = "The agency's tools and `worker_ask` ask the gate for the person the run works for."
+
+[[relation]]
+subject = "service:web"
+relation = "act_for"
+object = "gate/user:*"
+why = "The console has a signed-in person's words translated in their name."
+
 # The console reads what the gate judged and has words translated.
 
 [[relation]]
@@ -117,13 +131,13 @@ why = "The job service's hosted tool reads the kept translations of the titles i
 
 # no relation: the gate asks the account service for a person's posts under its key, naming the person in `Owner-Key`.
 # That the gate may act for the people of the account service is a line of that service's own declaration, an object of
-# its namespace; no call into the gate names a person, so no `act_for` stands on `gate/user:*`.
+# its namespace.
 # no relation: the gate's calls on the brain, the agency, the receiver and the account service, and the hits it records in
 # a brain, stand on the relations those units declare for `service:gate`; the gate presents its key to them.
 # no relation: a gate run's session is the agency's own and the model the gate asks stands behind the agency's gateway
 # key, which is no unit of the account service.
 # no relation: the `gate.translate` and `gate.reference` capabilities are the tool host's, granted to an agent, and no
-# tuple of the account service; the tool's calls travel under the token of the session that runs it.
+# tuple of the account service; the tool's calls travel under agency's key, judged by the lines for `service:agency`.
 # no relation: whose brain a reference call reads is the agent it names, and the brain's own relations judge that read;
 # the gate holds no relation between an agent and its brain.
 # no relation: the organisation's brain a person reads by their units, and the layers the platform's base reads, are

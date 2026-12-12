@@ -61,7 +61,7 @@ pub fn admitted(token: &str, authorization: Option<&str>) -> bool {
 }
 
 /// Lets a request through with the gate's token, or with the key of a unit the account service says holds what the
-/// route needs. A bearer that is neither is refused 403 where the account service judges keys, and a request with
+/// route needs and acts for whoever the call names. A bearer that is neither is refused 403 where the account service judges keys, and a request with
 /// no bearer at all, or none the gate can judge, 401.
 async fn bearer(State(app): State<Arc<App>>, request: Request, next: Next) -> Response {
   let authorization = request.headers().get(AUTHORIZATION).and_then(|value| value.to_str().ok());
@@ -76,7 +76,9 @@ async fn bearer(State(app): State<Arc<App>>, request: Request, next: Next) -> Re
     return Refused::new(Code::Unauthorized, "the token is missing or wrong").into_response();
   }
 
-  match app.callers.admit(given, request.method(), request.uri().path()).await {
+  let people = callers::people(request.headers());
+
+  match app.callers.admit(given, request.method(), request.uri().path(), &people).await {
     Ok(()) => next.run(request).await,
     Err(refused) => refused.into_response(),
   }
