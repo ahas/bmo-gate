@@ -29,6 +29,7 @@ const ACCOUNTS_TOKEN: &str = "accounts-token";
 const OWN_KEY: &str = "gate-own-key";
 const RECEIVER_KEY: &str = "receiver-key";
 const WEB_KEY: &str = "web-key";
+const AGENCY_KEY: &str = "agency-key";
 const TESTBED_KEY: &str = "testbed-key";
 const NOBODY_KEY: &str = "nobody-key";
 
@@ -68,13 +69,18 @@ impl Accounts {
         return Ok(Json(json!({ "caller": null, "holds": false })));
       };
       let (relation, object) = (ask["relation"].as_str().unwrap(), ask["object"].as_str().unwrap());
-      let reaching: &[&str] = if relation == "viewer" { &["viewer", "editor"] } else { &["editor"] };
+      let reaching: &[&str] = match relation {
+        "viewer" => &["viewer", "editor"],
+        "editor" => &["editor"],
+        _ => &["act_for"],
+      };
+      let kind_wide = object.split_once(':').map(|(kind, _)| format!("{kind}:*")).unwrap_or_default();
       let holds = reaching.iter().any(|reaching| {
-        accounts.tuples.lock().unwrap().contains(&(
-          format!("service:{caller}"),
-          (*reaching).to_owned(),
-          object.to_owned(),
-        ))
+        let tuples = accounts.tuples.lock().unwrap();
+
+        [object, kind_wide.as_str()].iter().any(|object| {
+          tuples.contains(&(format!("service:{caller}"), (*reaching).to_owned(), (*object).to_owned()))
+        })
       });
 
       Ok(Json(json!({ "caller": caller, "holds": holds })))
@@ -112,6 +118,7 @@ impl Accounts {
       (OWN_KEY, "gate"),
       (RECEIVER_KEY, "receiver"),
       (WEB_KEY, "web"),
+      (AGENCY_KEY, "agency"),
       (TESTBED_KEY, "testbed"),
       (NOBODY_KEY, "unit-a"),
     ] {
@@ -216,6 +223,39 @@ async fn a_unit_reaches_what_its_declared_relations_cover_and_no_more() {
     "an editor of the judgements reaches the route, whatever its body is"
   );
   assert_eq!(call(RECEIVER_KEY, Method::GET, "/translations/kept").await, StatusCode::FORBIDDEN);
+}
+
+#[tokio::test]
+async fn a_key_naming_a_person_is_judged_to_act_for_them_and_the_token_is_not() {
+  let (ground, _accounts, _) = judged("callers-acting").await;
+  let call = |bearer: &'static str, header: &'static str, person: &'static str| {
+    let request = ground
+      .client
+      .get(format!("{}/translations/kept?language=en&digests=", ground.address))
+      .bearer_auth(bearer)
+      .header(header, person);
+
+    async move { request.send().await.unwrap().status() }
+  };
+
+  assert_eq!(call(AGENCY_KEY, "Acting-Account", "7").await, StatusCode::OK);
+  assert_eq!(call(WEB_KEY, "Owner-Key", "7").await, StatusCode::OK);
+  assert_eq!(call(WEB_KEY, "Owner-Key", " ").await, StatusCode::OK, "a blank header names no one");
+  assert_eq!(call(AGENCY_KEY, "Acting-Account", "someone").await, StatusCode::FORBIDDEN);
+
+  for header in ["Acting-Account", "Owner-Key"] {
+    let request = ground
+      .client
+      .get(format!("{}/judgements?roomId=1", ground.address))
+      .bearer_auth(RECEIVER_KEY)
+      .header(header, "7");
+    let response = request.send().await.unwrap();
+
+    assert_eq!(response.status(), StatusCode::FORBIDDEN, "{header}: the receiver acts for nobody");
+    refused(&response.json().await.unwrap(), "forbidden");
+  }
+
+  assert_eq!(call(super::TOKEN, "Acting-Account", "7").await, StatusCode::OK);
 }
 
 #[tokio::test]

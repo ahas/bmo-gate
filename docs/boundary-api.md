@@ -61,7 +61,8 @@ No address, port, host, path or name of a deployment is written in the code; eve
   service as a key, `POST /callers/check`: the unit it belongs to must hold `viewer` to read and `editor` to change, on
   every object of the kind the route's resource stands for, `gate/option:*`, `gate/judgement:*`, `gate/room:*`,
   `gate/reference:*`, `gate/translation:*`, `gate/run:*`, `gate/trial:*` or `gate/document:*`, and `viewer` on
-  `gate/health:root` for the health and on `gate/stream:events` for the event stream. A key the account service does not
+  `gate/health:root` for the health and on `gate/stream:events` for the event stream. A call by a key that names a person,
+  in `Acting-Account` or `Owner-Key`, also asks `act_for` on `gate/user:<id>`. A key the account service does not
   know, or of a unit that holds less, is refused 403 `forbidden`; a bearer with nothing to judge it, none or an empty one,
   or in standalone mode or with no account service named, 401 `unauthorized`; a service that does not answer, 503
   `not-ready`. The token stays taken as before.
