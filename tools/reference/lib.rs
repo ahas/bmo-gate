@@ -1,13 +1,16 @@
 //! The brain's index as the tool host places it (`docs/api.md`, 「The tools a tool host places」): a call of
 //! `gate/reference_index`, `gate/reference_piece` or `gate/reference_search` read from what the tool host hands it,
-//! put to the gate's reference routes with the address and token the record carries, for the turn's agent, room and
-//! session the record names, and answered as a tool result. A call whose record names no agent is refused, so an
+//! put to the gate's reference routes at the address the record carries, under agency's key and once more under the
+//! token the record carries where the key is refused, for the turn's agent, room and session the record names, and
+//! answered as a tool result. A call whose record names no agent is refused, so an
 //! answer is only ever the calling agent's own brain's.
 
 use std::collections::BTreeMap;
 
+use std::path::Path;
+
 use bmo_gate_client::{
-  ClientFailure, GateClient, ReferenceIndexQuery, ReferencePieceQuery, ReferenceSearchQuery,
+  ClientFailure, Credentials, ReferenceIndexQuery, ReferencePieceQuery, ReferenceSearchQuery,
 };
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
@@ -25,6 +28,10 @@ pub const TOKEN_FILE: &str = "BMO_GATE_TOKEN_FILE";
 pub const AGENT: &str = "BMO_TURN_AGENT";
 pub const ROOM: &str = "BMO_TURN_CHAT";
 pub const SESSION: &str = "BMO_TURN_SESSION";
+/// The variable naming the data root, where the key of the tool's host stands.
+pub const DATA_ROOT: &str = "BMO_DATA_DIR";
+// The unit the tool runs as: its host is a process of agency's.
+const HOST_NAMESPACE: &str = "agency";
 
 #[derive(Deserialize)]
 struct Asked {
@@ -46,9 +53,12 @@ enum Kind {
 }
 
 #[derive(Default, Deserialize)]
+#[serde(rename_all = "camelCase")]
 struct Record {
   #[serde(default)]
   variables: BTreeMap<String, String>,
+  #[serde(default)]
+  owner_account: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -113,18 +123,26 @@ pub async fn answer(asked: &str, environment: impl Fn(&str) -> Option<String>) -
   let Some(address) = variable(ADDRESS) else {
     return Ok(refusal(format!("ERROR: the record names no gate address in {ADDRESS}.")));
   };
+  let key =
+    variable(DATA_ROOT).and_then(|root| Credentials::identity_key(Path::new(&root), HOST_NAMESPACE));
   let token = match (variable(TOKEN), variable(TOKEN_FILE)) {
-    (Some(token), _) => token,
+    (Some(token), _) => Ok(token),
     (None, Some(file)) => match std::fs::read_to_string(&file) {
-      Ok(token) if !token.trim().is_empty() => token.trim().to_owned(),
-      Ok(_) => return Ok(refusal(format!("ERROR: the file {TOKEN_FILE} names holds no token."))),
-      Err(error) => {
-        return Ok(refusal(format!("ERROR: the file {TOKEN_FILE} names could not be read: {error}.")));
-      }
+      Ok(token) if !token.trim().is_empty() => Ok(token.trim().to_owned()),
+      Ok(_) => Err(format!("ERROR: the file {TOKEN_FILE} names holds no token.")),
+      Err(error) => Err(format!("ERROR: the file {TOKEN_FILE} names could not be read: {error}.")),
     },
-    (None, None) => {
-      return Ok(refusal(format!("ERROR: the record names no gate token in {TOKEN} or {TOKEN_FILE}.")));
-    }
+    (None, None) => Err(format!("ERROR: the record names no gate token in {TOKEN} or {TOKEN_FILE}.")),
+  };
+  let token = match token {
+    Ok(token) => Some(token),
+    Err(why) if key.is_none() => return Ok(refusal(why)),
+    Err(_) => None,
+  };
+  let gate = Credentials {
+    key,
+    token,
+    acting: asked.session.owner_account.clone(),
   };
   let Some(agent) = variable(AGENT) else {
     return Ok(refusal(format!(
@@ -134,10 +152,6 @@ pub async fn answer(asked: &str, environment: impl Fn(&str) -> Option<String>) -
   let session = variable(SESSION);
   let room_of =
     |named: Option<i64>| named.or_else(|| variable(ROOM).and_then(|room| room.trim().parse().ok()));
-  let client = match GateClient::new(&address, token) {
-    Ok(client) => client,
-    Err(failure) => return Ok(refusal(format!("ERROR: {failure}."))),
-  };
   let no_room = || refusal(format!("The call names no room, and the record names none in {ROOM}."));
 
   let answered: Result<Value, ClientFailure> = match entry.as_str() {
@@ -148,13 +162,16 @@ pub async fn answer(asked: &str, environment: impl Fn(&str) -> Option<String>) -
       };
       let Some(room) = room_of(given.room) else { return Ok(no_room()) };
 
-      client
-        .reference_index(&ReferenceIndexQuery {
-          room,
-          session,
-          agent,
-          audience: None,
-        })
+      let query = ReferenceIndexQuery {
+        room,
+        session,
+        agent,
+        audience: None,
+      };
+      let query = &query;
+
+      gate
+        .call(&address, |client| async move { client.reference_index(query).await })
         .await
         .map(|index| serde_json::to_value(index).unwrap_or_default())
     }
@@ -165,17 +182,17 @@ pub async fn answer(asked: &str, environment: impl Fn(&str) -> Option<String>) -
       };
       let Some(room) = room_of(given.room) else { return Ok(no_room()) };
 
-      client
-        .reference_piece(
-          &given.slug,
-          &ReferencePieceQuery {
-            room,
-            group: given.group,
-            session,
-            agent,
-            audience: None,
-          },
-        )
+      let query = ReferencePieceQuery {
+        room,
+        group: given.group,
+        session,
+        agent,
+        audience: None,
+      };
+      let (slug, query) = (given.slug.as_str(), &query);
+
+      gate
+        .call(&address, |client| async move { client.reference_piece(slug, query).await })
         .await
         .map(|piece| serde_json::to_value(piece).unwrap_or_default())
     }
@@ -186,14 +203,17 @@ pub async fn answer(asked: &str, environment: impl Fn(&str) -> Option<String>) -
       };
       let Some(room) = room_of(given.room) else { return Ok(no_room()) };
 
-      client
-        .reference_search(&ReferenceSearchQuery {
-          q: given.query,
-          room,
-          limit: given.limit,
-          agent,
-          audience: None,
-        })
+      let query = ReferenceSearchQuery {
+        q: given.query,
+        room,
+        limit: given.limit,
+        agent,
+        audience: None,
+      };
+      let query = &query;
+
+      gate
+        .call(&address, |client| async move { client.reference_search(query).await })
         .await
         .map(|found| serde_json::to_value(found).unwrap_or_default())
     }
