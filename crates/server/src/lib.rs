@@ -128,10 +128,9 @@ pub fn stages(
   key: Option<&str>,
 ) -> Result<Arc<Stages>, Unread> {
   let agency = Arc::new(HttpAgency::new(callee(settings, &settings.agency, key)?));
-  let gateway = Arc::new(HttpGateway::new(
-    peer(&settings.gateway.address, None)?,
-    settings.env_file(&settings.gateway.key_file),
-  ));
+  let gateway =
+    HttpGateway::new(peer(&settings.gateway.address, None)?, settings.env_file(&settings.gateway.key_file));
+  let gateway = Arc::new(gateway.keyed(key.filter(|_| settings.gateway.keyed).map(str::to_owned)));
   let mut runs = Runs::new(
     db.clone(),
     agency,

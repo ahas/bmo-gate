@@ -20,6 +20,9 @@ pub struct Unit {
 pub struct Gateway {
   pub address: String,
   pub key_file: String,
+  /// Whether the gateway takes a unit's key: the gate's own is asked under first, the file's key where refused.
+  #[serde(default)]
+  pub keyed: bool,
 }
 
 #[derive(Clone, Debug, Deserialize)]

@@ -87,3 +87,28 @@ async fn a_size_refusal_comes_back_with_the_gateways_status_and_words() {
 
   std::fs::remove_dir_all(key.parent().unwrap()).unwrap();
 }
+
+#[tokio::test]
+async fn a_keyed_gateway_is_asked_under_the_unit_s_key_and_under_the_file_s_where_it_refuses() {
+  let stub = Stub::start().await;
+  let key = key_file("keyed");
+  let gateway = HttpGateway::new(peer(&stub, "unused"), key.clone()).keyed(Some("the-unit-key".to_owned()));
+
+  stub.answer(
+    Method::POST,
+    "/v1/chat/completions",
+    200,
+    json!({ "choices": [{ "message": { "role": "assistant", "content": "FOLD" } }] }),
+  );
+  stub.admit_only("the-key", 401);
+  gateway.complete(&ask()).await.unwrap();
+
+  assert_eq!(stub.bearers(), [Some("the-unit-key".to_owned()), Some("the-key".to_owned())]);
+
+  stub.admit_only("the-unit-key", 401);
+  gateway.complete(&ask()).await.unwrap();
+
+  assert_eq!(stub.bearers().len(), 3, "a key the gateway takes is offered once");
+
+  std::fs::remove_dir_all(key.parent().unwrap()).unwrap();
+}

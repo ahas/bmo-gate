@@ -34,7 +34,7 @@ each release links to the data root's `env/gate.toml`. It names:
 | `session_folder` | the folder a gate run's thrown-away session is started in |
 | `[agency]`, `[brain]`, `[receiver]` | each unit's `address`, and the `token_file` under `env/` holding the token it is called with |
 | `[accounts]` | the account service, bmo-web's server, in the same shape; absent, no subject stands in a unit (`docs/reference-selection.md`, 「What an organisation hands its members」) |
-| `[gateway]` | the agency's model gateway: its `address`, and the `key_file` under `env/` |
+| `[gateway]` | the agency's model gateway: its `address`, the `key_file` under `env/`, and `keyed` where it takes the gate's key, asked first |
 | `[shipped]` | `folder`, under which the shipped pieces' bodies are read — the system's reference documents, as the deployment places them — a row's path read relative to it |
 | `[reading]` | what the translator's checks read a text by: `set_aside`, the words the English test reads past — the names of people and agents and the marks a note's strands open with — and `wording`, the file the owner's banned words are read from, where the deployment keeps one |
 
