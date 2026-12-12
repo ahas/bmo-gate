@@ -2475,7 +2475,6 @@
         "x-codes": [
           "unauthorized",
           "forbidden",
-          "forbidden",
           "bad-request",
           "too-many-originals",
           "language-unknown",
