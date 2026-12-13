@@ -26,15 +26,15 @@ each release links to the data root's `env/gate.toml`. It names:
 |---|---|
 | `listen` | the address the service answers at |
 | `address` | the base address the service is reached at, which its `health` asks |
-| `token_file` | the name of the file under the data root's `env/` holding the bearer token every caller presents |
+| `token_file` | the name of the file under the data root's `env/` holding the gate's token, taken beside a unit's key |
 | `database` | the address of the gate's own database, holding the tables under 「What the gate owns」 and nothing else |
 | `data_root` | where the gate's runtime data lives: its files and the tooling's settings |
 | `chat_agent` | the registration name whose gate options stand for the deployment, and which a companion's are copied from |
 | `run_agent` | the registration name a gate run's own session stands under, so its program keeps a place apart from the agent whose turn it judges; absent, the caller's agent stands, or the stage's name where the caller names none |
 | `session_folder` | the folder a gate run's thrown-away session is started in |
-| `[agency]`, `[brain]`, `[receiver]` | each unit's `address`, and the `token_file` under `env/` holding the token it is called with |
+| `[agency]`, `[brain]`, `[receiver]` | each unit's `address`, and the `token_file` under `env/` holding the token it is called with where it refuses the gate's key |
 | `[accounts]` | the account service, bmo-web's server, in the same shape; absent, no subject stands in a unit (`docs/reference-selection.md`, 「What an organisation hands its members」) |
-| `[gateway]` | the agency's model gateway: its `address`, the `key_file` under `env/`, and `keyed` where it takes the gate's key, asked first |
+| `[gateway]` | the agency's model gateway: its `address`, the `key_file` under `env/`, and `keyed`, whether it takes the gate's key, asked first; absent, it does where `key_file` is `llm-gateway.key` |
 | `[shipped]` | `folder`, under which the shipped pieces' bodies are read — the system's reference documents, as the deployment places them — a row's path read relative to it |
 | `[reading]` | what the translator's checks read a text by: `set_aside`, the words the English test reads past — the names of people and agents and the marks a note's strands open with — and `wording`, the file the owner's banned words are read from, where the deployment keeps one |
 
@@ -46,7 +46,7 @@ standing there as it is. The mode decides how the account service is asked
 which layers a subject reads (「The account service」); nothing else decides it, the account service's presence least
 of all.
 
-The bearer every caller presents is the installer's token `gate.service`, `env/gate.token` under the data root:
+The gate's token is the installer's `gate.service`, `env/gate.token` under the data root:
 `sk-bmo-` followed by random hex, so a secret-shape sweep finds it by its prefix. One made before as bare hex keeps
 working, since the gate compares the whole value. A token file left empty stands no service, and an empty token
 admits no caller. It is rotated to the new form by `bmo install --rotate
@@ -71,12 +71,13 @@ No address, port, host, path or name of a deployment is written in the code; eve
   service under its own key, the file `env/identity/gate.token` of the data root which the deployment makes, as it starts
   in console mode with an account service named, and again until the account service answers; a refusal is said once and
   the service goes on.
-- **The gate calls under its key.** The brain, the agency and the receiver are called with it as the bearer, and the
-  account service with it beside its token as `Caller-Key`; where the gate holds none, or judges no permissions, every
-  unit is called on its token as before. A call one of those three refuses 401 or 403 under the key is made once more
-  under the token the settings name for the unit, and that answer stands; with no token named, or the token refused
-  too, the refusal stands. A stream of events is opened again the same way. The retry is said once per unit, with
-  neither credential in the line.
+- **The gate calls under its key.** The brain, the agency and the receiver are called with it as the bearer, the
+  account service with it beside its token as `Caller-Key`, and the model gateway as 「The model gateway」 states; where
+  the gate holds none, or judges no permissions, every unit is called on its token as before. A call one of the three
+  refuses 401 or 403 under the key is made once more under the token the settings name for the unit, and one the
+  account service refuses so is made once more under its token without `Caller-Key`; the second answer stands, and
+  with no token named the first. A stream of events is opened again the same way. The declaration is not asked again,
+  since it means nothing without the key. The retry is said once per unit, with no credential in the line.
 
 ## Routes served
 
@@ -172,8 +173,8 @@ id. The brain picks nothing, and the gate writes nothing back to it.
 
 ### The account service
 
-bmo-web's server (its `docs/boundary.md`, 「Organisation units」), in its wire conventions: camelCase, its server's
-token, a user named by the digits of their id and an organisation unit by the digits of its number. The subject of a
+bmo-web's server (its `docs/boundary.md`, 「Organisation units」), in its wire conventions: camelCase, the gate's key
+beside the server's token (「The relations the gate declares」), a user named by the digits of their id and an organisation unit by the digits of its number. The subject of a
 call is the person whose account a supervisor is filed under, or the unit it is filed under
 (`docs/reference-selection.md`, 「What an organisation hands its members」).
 
@@ -184,12 +185,9 @@ call is the person whose account a supervisor is filed under, or the unit it is 
 | a unit's standing | `GET /units/{unit}` | | `id`, `name`, `company` and `path`, the unit references from the company down to that unit, the same shape as a person's; 404 is a unit the service does not hold, which reads no org brain. Of its answer the gate reads `company` and `path` alone |
 | whether a layer is read | `GET /chain/kinds/{key}/resolve` | `person` or `unit`, the subject's id, never both and never neither; `key`, `brain.organisation` or `brain.global` (the brain's `docs/design.md`, 「The layers a reading takes」) | `value`, false where the layer is not read; 404, the kind undeclared or the subject not held, reads it not |
 
-The call is made under the gate's key, which `Caller-Key` carries beside the service's token (「The relations the gate
-declares」).
-
 Which layers a subject reads is judged by the platform mode. In standalone mode every layer is read and the chain is
-not asked. In console mode a layer is read only where the service, named with its token, resolves the kind for the
-subject to true: no service named, no token, a refusal, no answer or an answer that does not read reads no layer.
+not asked. In console mode a layer is read only where the service, named with a credential, resolves the kind for the
+subject to true: no service named, no credential, a refusal, no answer or an answer that does not read reads no layer.
 
 The gate asks these for the subject of the supervisor whose reference it reads, on every turn and every read of the
 index, and keeps no answer, so a person moved between units, a unit moved under another, or a layer turned off above
@@ -222,7 +220,7 @@ read is `external` and the gate logs why (`docs/reference-selection.md`, 「What
 
 ### bmo-agency
 
-In the agency's conventions (its `docs/api.md`): camelCase, the agency's control token.
+In the agency's conventions (its `docs/api.md`): camelCase, the gate's key, the agency's control token behind it.
 
 | Call | Route | What the gate needs it for |
 |---|---|---|
@@ -292,7 +290,8 @@ A gate run on a registered model has no tools and no session: it is one request 
 `/v1/chat/completions`, the registration's name as its model, the gate's instructions as the first message,
 the input, `max_tokens` and `enable_thinking` as the run says (the agency's `docs/own-llm.md`, 「A request with no
 tools」, 「The gateway」). It names no wait: the request is waited for until the gateway answers or its connection
-is refused or broken. The key is read from its file for each request.
+is refused or broken. Where the gateway takes a unit's key (「Configuration」) the gate asks under its own, and under
+the gateway's key where that is refused 401 or 403; the gateway's key is read from its file for each request.
 
 
 
@@ -385,6 +384,9 @@ own `health`, `records` and `import` are no noun.
 | Noun | Words | What it asks |
 |---|---|---|
 | `translate` | `[--language <code>] [--text <words>]` | `POST /translations`; the words come from standard input where `--text` names none, and the language is `ko` where none is named; the first reading is printed |
+
+`translate` and `health` call the running gate under the gate's key, and under the token `token_file` names where
+the key is refused 401 or 403; `health` does so too where the key cannot be judged, 503.
 
 
 - **Every command prints English** and ends with 0, with 1 where its work failed, and with 2 where the words it was

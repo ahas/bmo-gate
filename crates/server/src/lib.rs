@@ -1,4 +1,4 @@
-//! The gate's service (`docs/boundary-api.md`): every route the boundary states, behind the gate's bearer token,
+//! The gate's service (`docs/boundary-api.md`): every route the boundary states, behind the gate's token or a unit's key,
 //! and the watches the service keeps going beside them — the agency's road events written into the road records,
 //! and the receiver's draft rows written as the `draft` stage — until it is stopped and drained.
 
@@ -130,7 +130,7 @@ pub fn stages(
   let agency = Arc::new(HttpAgency::new(callee(settings, &settings.agency, key)?));
   let gateway =
     HttpGateway::new(peer(&settings.gateway.address, None)?, settings.env_file(&settings.gateway.key_file));
-  let gateway = Arc::new(gateway.keyed(key.filter(|_| settings.gateway.keyed).map(str::to_owned)));
+  let gateway = Arc::new(gateway.keyed(key.filter(|_| settings.gateway.takes_key()).map(str::to_owned)));
   let mut runs = Runs::new(
     db.clone(),
     agency,

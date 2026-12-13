@@ -7,13 +7,19 @@
 # and `trial` (a gate tried with a prompt); `gate/health:root` is the readiness, `gate/stream:events` the event
 # stream, and `gate/service:root` whatever else the gate answers.
 
-# The readiness route.
+# The gate's own unit commands, which ask the running service.
 
 [[relation]]
-subject = "service:testbed"
+subject = "service:gate"
 relation = "viewer"
 object = "gate/health:root"
-why = "The deployment checks the gate is ready before it flips to a release."
+why = "`bmo-gate health`, the deployment's check of a release it has started, asks under the gate's key."
+
+[[relation]]
+subject = "service:gate"
+relation = "editor"
+object = "gate/translation:*"
+why = "`bmo translate`, the gate's unit command, asks under the gate's key."
 
 # The receiver: a turn's reference, a room's judgements and moves, a companion's options.
 
@@ -27,7 +33,7 @@ why = "The receiver asks what a turn is given with no model and reads the brain'
 subject = "service:receiver"
 relation = "editor"
 object = "gate/judgement:*"
-why = "The receiver writes the judgements of a room's rounds and reads them back, and marks the ones attached to a message."
+why = "The receiver writes the judgements of a room's rounds and marks the ones attached to a message."
 
 [[relation]]
 subject = "service:receiver"
@@ -39,7 +45,7 @@ why = "The receiver moves a room to another number, and every row the gate keeps
 subject = "service:receiver"
 relation = "editor"
 object = "gate/option:*"
-why = "The receiver copies the chat agent's gate options to a new companion and reads the gate order."
+why = "The receiver copies the chat agent's gate options to a new companion."
 
 # The agency: its runs and the tools they carry.
 
@@ -47,7 +53,7 @@ why = "The receiver copies the chat agent's gate options to a new companion and 
 subject = "service:agency"
 relation = "editor"
 object = "gate/translation:*"
-why = "The agency's runs and tools translate words for a person and read the translations kept."
+why = "The agency's runs and tools translate words."
 
 [[relation]]
 subject = "service:agency"
@@ -55,11 +61,8 @@ relation = "editor"
 object = "gate/reference:*"
 why = "The agency's runs read a turn's reference and the brain's index, its pieces and its search through the reference tool."
 
-[[relation]]
-subject = "service:agency"
-relation = "editor"
-object = "gate/room:*"
-why = "The agency moves a room's rows to its new number when a room is moved."
+# no relation: the agency moves no room at the gate; the receiver tells the gate of a moved room itself, on the
+# `service:receiver` line above.
 
 # A call made for a person names them, in `Acting-Account` or `Owner-Key`, and its unit acts for them.
 
@@ -93,7 +96,7 @@ why = "The console reads the gate order and its options."
 subject = "service:web"
 relation = "editor"
 object = "gate/translation:*"
-why = "The console has the words a person reads translated and keeps the translations."
+why = "The console has the words a person reads translated."
 
 [[relation]]
 subject = "service:web"
@@ -119,6 +122,20 @@ relation = "viewer"
 object = "gate/option:*"
 why = "The agency reads the kinds of gate on offer."
 
+# The units that have words put into English before a model reads them.
+
+[[relation]]
+subject = "service:eye"
+relation = "editor"
+object = "gate/translation:*"
+why = "The eye has a question in another script put into English before a model looks."
+
+[[relation]]
+subject = "service:song"
+relation = "editor"
+object = "gate/translation:*"
+why = "The song service and its scripts have a style put into English."
+
 # The job service's tool reads the translations kept of an item's title.
 
 [[relation]]
@@ -140,7 +157,6 @@ why = "The job service's hosted tool reads the kept translations of the titles i
 # the gate holds no relation between an agent and its brain.
 # no relation: the organisation's brain a person reads by their units, and the layers the platform's base reads, are
 # the account service's chain kinds `brain.organisation` and `brain.global`, which the gate only asks.
-# no relation: `bmo-gate health` is the operator's command and reads the gate's own token from its settings.
 # no relation: `/stages/{gateName}/runs` and `/trials` have no caller among the units today; they take the gate's token
 # until a unit calls them, and a key then needs a line for `gate/run:*` or `gate/trial:*`.
 # no relation: `gate/service:root` judges a key on a path no other object names, and no unit is given it; no call asks

@@ -1,6 +1,7 @@
 //! The agency's model gateway (`docs/boundary-api.md`, 「The model gateway」): a gate run on a registered model
-//! is one chat completion with no tools and no session, waited for until the gateway answers, and the gateway's
-//! key read from its file for each request.
+//! is one chat completion with no tools and no session, waited for until the gateway answers, asked under the
+//! gate's key where it takes one and under the gateway's key, read from its file for each request, where it does
+//! not.
 
 use std::path::PathBuf;
 
@@ -64,7 +65,8 @@ impl HttpGateway {
     }
   }
 
-  /// Asked under `key` first, and under the file's key where the gateway answers 401 or 403 to it.
+  /// Asked under `key` first, and under the file's key where the gateway answers 401 or 403 to it and the file
+  /// holds one.
   #[must_use]
   pub fn keyed(mut self, key: Option<String>) -> Self {
     self.unit_key = key;
@@ -110,14 +112,18 @@ struct Said {
 impl Gateway for HttpGateway {
   fn complete<'a>(&'a self, ask: &'a Ask) -> BoxFuture<'a, Answer<Completion>> {
     Box::pin(async move {
-      let key =
-        std::fs::read_to_string(&self.key_file)
-          .map(|key| key.trim().to_owned())
-          .map_err(|why| PortError::Unreachable {
+      // The file's key is needed only where the gate holds no key of its own or the gateway refuses it.
+      let file_key = std::fs::read_to_string(&self.key_file).map(|key| key.trim().to_owned());
+      let first = match (&self.unit_key, &file_key) {
+        (Some(key), _) | (None, Ok(key)) => key.as_str(),
+        (None, Err(why)) => {
+          return Err(PortError::Unreachable {
             unit: UNIT,
             call: CALL,
             why: format!("its key does not read: {why}"),
-          })?;
+          });
+        }
+      };
       let mut messages = Vec::new();
 
       if !ask.system.is_empty() {
@@ -158,10 +164,14 @@ impl Gateway for HttpGateway {
         call: CALL,
         why: why.to_string(),
       };
-      let mut response = under(self.unit_key.as_deref().unwrap_or(&key)).await.map_err(sent)?;
+      let mut response = under(first).await.map_err(sent)?;
 
-      if self.unit_key.is_some() && matches!(response.status().as_u16(), 401 | 403) {
-        response = under(&key).await.map_err(sent)?;
+      if self.unit_key.is_some()
+        && let Ok(key) = &file_key
+        && !key.is_empty()
+        && matches!(response.status().as_u16(), 401 | 403)
+      {
+        response = under(key).await.map_err(sent)?;
       }
       let status = response.status();
       let text = response.text().await.map_err(|why| PortError::Unreachable {

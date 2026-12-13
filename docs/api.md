@@ -310,7 +310,7 @@ name none, which the host lays from its `--pass-env` and the record's `variables
 | Variable | Meaning |
 |---|---|
 | `BMO_GATE_URL` | The gate's base address |
-| `BMO_GATE_TOKEN` | The bearer token the gate takes from every caller (「Common rules」) |
+| `BMO_GATE_TOKEN` | The gate's token, sent where agency's key is refused or none stands (「Common rules」) |
 | `BMO_GATE_TOKEN_FILE` | A file holding that token, read where `BMO_GATE_TOKEN` is named nowhere |
 | `BMO_DATA_DIR` | The data root agency's key stands under |
 

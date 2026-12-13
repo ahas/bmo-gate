@@ -112,3 +112,31 @@ async fn a_keyed_gateway_is_asked_under_the_unit_s_key_and_under_the_file_s_wher
 
   std::fs::remove_dir_all(key.parent().unwrap()).unwrap();
 }
+
+#[tokio::test]
+async fn a_gate_holding_a_key_asks_the_gateway_with_no_key_file_and_a_refusal_then_stands() {
+  let stub = Stub::start().await;
+  let absent =
+    std::env::temp_dir().join(format!("gate-ports-gateway-{}-absent/gateway.key", std::process::id()));
+  let keyed =
+    HttpGateway::new(peer(&stub, "unused"), absent.clone()).keyed(Some("the-unit-key".to_owned()));
+  let unkeyed = HttpGateway::new(peer(&stub, "unused"), absent);
+
+  stub.answer(
+    Method::POST,
+    "/v1/chat/completions",
+    200,
+    json!({ "choices": [{ "message": { "role": "assistant", "content": "FOLD" } }] }),
+  );
+  keyed.complete(&ask()).await.unwrap();
+  stub.admit_only("another-key", 401);
+
+  let refused = keyed.complete(&ask()).await.unwrap_err();
+
+  assert!(matches!(refused, PortError::Refused { status: 401, .. }), "{refused:?}");
+  assert_eq!(stub.bearers(), [Some("the-unit-key".to_owned()), Some("the-unit-key".to_owned())]);
+
+  let unread = unkeyed.complete(&ask()).await.unwrap_err();
+
+  assert!(matches!(unread, PortError::Unreachable { .. }), "{unread:?}");
+}

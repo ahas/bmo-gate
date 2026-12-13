@@ -1,5 +1,6 @@
-# The brain's index offered to an agent: the gate's own reference routes, called with the gate's address and token
-# the record carries, for the turn's agent, room and session (docs/api.md, 「The tools a tool host places」). The
+# The brain's index offered to an agent: the gate's own reference routes, called at the address the record carries
+# under agency's key, and the token the record carries where the key is refused, for the turn's agent, room and
+# session (docs/api.md, 「The tools a tool host places」). The
 # repository's tools test holds this manifest to the executable answering it. A call waits for the gate's answer
 # however long it takes, so the manifest names no timeout.
 

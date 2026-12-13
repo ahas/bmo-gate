@@ -833,13 +833,11 @@ version = "0.0.0"
 name = "gate-command"
 version = "0.0.0"
 dependencies = [
- "bmo-app-transport",
+ "bmo-gate-client",
  "clap",
  "gate-server",
  "gate-store",
- "reqwest",
  "sea-orm",
- "serde",
  "tokio",
 ]
 

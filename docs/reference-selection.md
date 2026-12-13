@@ -79,7 +79,7 @@ flowchart TD
   every layer is read and nothing is asked. In console mode the gate resolves `brain.organisation` and `brain.global`
   for the subject on the account service as it reads (`docs/boundary-api.md`, 「The account service」), and reads the
   org brains only where the first resolves to true and the base only where the second does; a kind or a subject the
-  service does not hold, or a service unnamed, tokenless or not answering, reads neither.
+  service does not hold, or a service unnamed, holding no credential or not answering, reads neither.
 - **The base is the farthest unit.** It is the brain's org brain keyed `platform` and `platform`, read where the
   brain keeps one, named first, ahead of every unit of the subject's, so a unit's word on a topic stands in place of
   the base's and a topic the base locks stands over every unit's. Its name in a line and an entry is the policy's

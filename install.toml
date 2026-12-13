@@ -18,7 +18,7 @@ what = "Bun, which a deployment installs the tooling's packages with: `curl -fsS
 name = "gate.server"
 number = 3260
 
-# The bearer every caller of the gate presents, read by the gate from this file under `env/`; the agency's
+# The gate's token, taken beside a unit's key and read by the gate from this file under `env/`; the agency's
 # settings and the console name the same file and value.
 [[token]]
 name = "gate.service"
@@ -84,7 +84,8 @@ text = '''
 data_root = "{{data_root}}"
 '''
 
-# The console reads the verdicts a room's messages were judged by from the gate, under its service token.
+# The console reads the verdicts a room's messages were judged by from the gate, under its own key, and the gate's
+# token where the key is refused.
 [[line]]
 file = "env/web-console.env"
 key = "GATE_ADDRESS"
