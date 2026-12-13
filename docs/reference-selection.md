@@ -146,8 +146,9 @@ flowchart TD
 - **What the services of the deployment left,** every row a holder left standing in the turn's agent's own brain
   (the brain's `docs/design.md`, 「What a holder leaves」), as one sheet under `holders/sheet.md`: a head line
   naming it, then one line a row — its holder's key, the row's number and its words — the rows ordered by holder,
-  then by the key the holder gave the row, then by its number, each line standing whole or not at all under the
-  sheet's own ceiling. It goes out whatever the turn says and outside the turn's budget, as the sheets do, so an
+  then by the key the holder gave the row, then by its number. The sheet's own ceiling of 12,000 characters takes
+  the lines in rounds, each holder's next row in each, so every holder's first row is tried before any holder's
+  second, and each line stands whole or not at all. It goes out whatever the turn says and outside the turn's budget, as the sheets do, so an
   agent always knows what the services it works among stand for; the sheet is handed by none where the agent keeps
   no brain, nothing stands, the brain cannot be read, or no line fits its ceiling. A service's usage skill is one
   of these rows: the line carried into the turn says when to reach for the whole of it, and the whole stands in

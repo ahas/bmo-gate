@@ -24,9 +24,10 @@ fn sheet_line(row: &HeldRow) -> String {
   )
 }
 
-/// The holders' sheet: its head line, then one line a row, the holder's key first and the key the holder gave the
-/// row and the row's number after it ordering them; each line stands whole or not at all, as the ceiling takes
-/// them. None where no row stands or no line fits.
+/// The holders' sheet: its head line, then one line a row, ordered by the holder's key, the key the holder gave the
+/// row and the row's number. The ceiling takes the lines a round at a time, each holder's next row in each, so no
+/// holder's later rows stand in the way of another's earlier ones; each line stands whole or not at all. None where
+/// no row stands or no line fits.
 fn sheet(rows: &[HeldRow]) -> Option<Entry> {
   let mut order: Vec<&HeldRow> = rows.iter().collect();
 
@@ -39,18 +40,27 @@ fn sheet(rows: &[HeldRow]) -> Option<Entry> {
   });
 
   let head = &HOLDERS.sheet.head;
+  let holders: Vec<&[&HeldRow]> = order.chunk_by(|left, right| left.holder == right.holder).collect();
+  let rounds = holders.iter().map(|rows| rows.len()).max()?;
   let mut used = js::units(head);
-  let mut kept: Vec<String> = Vec::new();
+  let mut taken: Vec<Vec<String>> = vec![Vec::new(); holders.len()];
 
-  for row in order {
-    let line = sheet_line(row);
-    let cost = js::units(&line) + 1;
+  for round in 0..rounds {
+    for (rows, lines) in holders.iter().zip(&mut taken) {
+      let Some(row) = rows.get(round) else {
+        continue;
+      };
+      let line = sheet_line(row);
+      let cost = js::units(&line) + 1;
 
-    if used + cost <= REFERENCE.holder_chars {
-      used += cost;
-      kept.push(line);
+      if used + cost <= REFERENCE.holder_chars {
+        used += cost;
+        lines.push(line);
+      }
     }
   }
+
+  let kept = taken.concat();
 
   if kept.is_empty() {
     return None;

@@ -247,6 +247,29 @@ async fn the_holders_sheet_leaves_out_a_row_that_does_not_fit_whole() {
 }
 
 #[tokio::test]
+async fn the_holders_sheet_takes_a_row_of_every_holder_before_one_holders_further_rows() {
+  let ground = ground("holders-rounds", |_| None).await;
+  let long = "w".repeat(REFERENCE.holder_chars / 10);
+
+  ground
+    .brain
+    .held_rows
+    .lock()
+    .unwrap()
+    .extend((940..960).map(|id| held_row(id, "holder-a", "rule", &long)));
+  ground.brain.held_rows.lock().unwrap().push(held_row(990, "holder-z", "rule", &long));
+
+  let handed = handed(&ground.reference, &turn()).await;
+  let held = holders_sheet(&handed);
+  let mut expected: Vec<String> = (940..948).map(|id| format!("holder-a #{id}")).collect();
+
+  expected.push("holder-z #990".into());
+
+  assert_eq!(held_marks(&held.text), expected);
+  assert!(held.text.chars().count() <= REFERENCE.holder_chars);
+}
+
+#[tokio::test]
 async fn the_holders_sheet_orders_its_rows_by_holder_then_key_then_number() {
   let ground = ground("holders-order", |_| None).await;
 
