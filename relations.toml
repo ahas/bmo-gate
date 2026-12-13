@@ -136,14 +136,6 @@ relation = "editor"
 object = "gate/translation:*"
 why = "The song service and its scripts have a style put into English."
 
-# The job service's tool reads the translations kept of an item's title.
-
-[[relation]]
-subject = "service:job"
-relation = "viewer"
-object = "gate/translation:*"
-why = "The job service's hosted tool reads the kept translations of the titles it shows."
-
 # no relation: the gate asks the account service for a person's posts under its key, naming the person in `Owner-Key`.
 # That the gate may act for the people of the account service is a line of that service's own declaration, an object of
 # its namespace.
@@ -163,3 +155,4 @@ why = "The job service's hosted tool reads the kept translations of the titles i
 #   as `system:root`, so a line for it would grant no one anything.
 # no relation: no call asks as `system:root` for `gate/stream:events`: the console reads the stream under its key, on
 #   the `service:web` line, or under the gate's token until the item that removes it.
+# no relation: the job service's todo tool reads the kept translations under agency's key, judged by the `service:agency` line.
