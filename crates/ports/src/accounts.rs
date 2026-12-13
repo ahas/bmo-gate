@@ -1,7 +1,7 @@
 //! The account service port (`docs/boundary-api.md`, 「The account service」): where a person or an organisation
 //! unit stands in its organisation, and whether the delegation chain lets that subject read a shared layer of
-//! brains, read from bmo-web's server in its conventions: camelCase bodies, its server's token, a user named by the
-//! digits of their id and a unit by the digits of its number.
+//! brains, read from bmo-web's server in its conventions: camelCase bodies, the gate's key in `Caller-Key` beside the
+//! server's token, a user named by the digits of their id and a unit by the digits of its number.
 
 use futures_util::future::BoxFuture;
 use reqwest::Method;
@@ -110,7 +110,7 @@ pub enum PlatformMode {
 
 /// The account service as the platform mode judges by it, the one place a layer's reading is decided. In standalone
 /// mode every layer is read and the service is not asked; in console mode a layer is read only where the service is
-/// named with a token and answers that it is, and every other case reads it not. A subject's placement is the
+/// named with a credential and answers that it is, and every other case reads it not. A subject's placement is the
 /// service's where one is named, and none where none is.
 pub struct Judged {
   mode: PlatformMode,
@@ -137,7 +137,7 @@ impl Accounts for Judged {
     Box::pin(async move {
       match (self.mode, &self.service) {
         (PlatformMode::Standalone, _) => Ok(true),
-        (PlatformMode::Console, Some(service)) if service.caller.holds_token() => {
+        (PlatformMode::Console, Some(service)) if service.caller.holds_credential() => {
           service.reads(subject, layer).await
         }
         (PlatformMode::Console, _) => Ok(false),
@@ -202,6 +202,7 @@ impl HttpAccounts {
   pub async fn declare(&self, lines: &[Designed]) -> Answer<()> {
     self
       .caller
+      .key_only()
       .done(
         "the gate's declared relations",
         Method::PUT,

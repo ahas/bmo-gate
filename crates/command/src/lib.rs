@@ -9,7 +9,9 @@ pub mod translate;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
+use bmo_gate_client::Credentials;
 use clap::{Parser, Subcommand};
+use gate_server::designed;
 use gate_server::settings::Settings;
 use sea_orm::DatabaseConnection;
 
@@ -52,6 +54,27 @@ impl Fault {
 
 /// What a noun answers: its lines, or why it ended short.
 pub type Answered = Result<Vec<String>, Fault>;
+
+/// What a command presents to the running gate: the gate's key where the data root holds one, and the token the
+/// settings name behind it for a call the key is refused on.
+fn credentials(settings: &Settings) -> Result<Credentials, Fault> {
+  let key = designed::identity_key(&settings.data_root).ok();
+  let token = match settings.token(&settings.token_file) {
+    Ok(token) => token,
+    Err(_) if key.is_some() => None,
+    Err(why) => return Err(Fault::failed(format!("the service's token: {why}"))),
+  };
+
+  if key.is_none() && token.is_none() {
+    return Err(Fault::failed(format!("{} holds no token", settings.token_file)));
+  }
+
+  Ok(Credentials {
+    key,
+    token,
+    acting: None,
+  })
+}
 
 /// The command's words: `nouns`, or one of its own.
 #[derive(Parser, Debug)]

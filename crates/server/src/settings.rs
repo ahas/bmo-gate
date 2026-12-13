@@ -21,8 +21,19 @@ pub struct Gateway {
   pub address: String,
   pub key_file: String,
   /// Whether the gateway takes a unit's key: the gate's own is asked under first, the file's key where refused.
+  /// Absent, as in a settings file written before it was, it does where `key_file` is the platform gateway's own.
   #[serde(default)]
-  pub keyed: bool,
+  pub keyed: Option<bool>,
+}
+
+/// The file the platform gateway's own key stands in under the data root's `env/`.
+const PLATFORM_GATEWAY_KEY: &str = "llm-gateway.key";
+
+impl Gateway {
+  /// Whether the gate's key is asked under first.
+  pub fn takes_key(&self) -> bool {
+    self.keyed.unwrap_or(self.key_file == PLATFORM_GATEWAY_KEY)
+  }
 }
 
 #[derive(Clone, Debug, Deserialize)]

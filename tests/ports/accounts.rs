@@ -4,8 +4,8 @@
 //! the farthest first.
 
 use axum::http::Method;
-use gate_ports::Peer;
 use gate_ports::accounts::{Accounts, HttpAccounts, Judged, OrgUnit, Placement, PlatformMode, Subject};
+use gate_ports::{Peer, PortError};
 use serde_json::json;
 
 use super::peer;
@@ -258,4 +258,47 @@ async fn a_call_names_the_gate_s_key_beside_the_service_s_token_where_the_gate_h
   stub.answer(Method::GET, "/users/9/unit", 404, json!({ "code": "not-found", "error": "no user 9" }));
   unkeyed.placement(&Subject::Person(9)).await.unwrap();
   assert_eq!(stub.one("/users/9/unit").header("Caller-Key"), None, "no key, no header");
+}
+
+#[tokio::test]
+async fn a_key_the_service_refuses_is_left_off_and_the_token_alone_is_asked() {
+  for refusal in [401, 403] {
+    let stub = Stub::start().await;
+    let accounts = HttpAccounts::new(peer(&stub, "accounts-token").keyed(Some("the-gate-key")));
+
+    stub.refuse_carrying("Caller-Key", refusal);
+    stub.answer(Method::GET, "/chain/kinds/brain.global/resolve", 200, json!({ "value": true }));
+
+    assert!(accounts.reads(&Subject::Person(31), "brain.global").await.unwrap());
+
+    let keys: Vec<Option<String>> = stub.seen().iter().map(|seen| seen.header("Caller-Key")).collect();
+
+    assert_eq!(keys, [Some("the-gate-key".to_owned()), None], "{refusal}");
+    assert_eq!(stub.bearers(), [Some("accounts-token".to_owned()), Some("accounts-token".to_owned())]);
+  }
+}
+
+#[tokio::test]
+async fn the_declaration_is_not_asked_again_without_the_key() {
+  let stub = Stub::start().await;
+  let accounts = HttpAccounts::new(peer(&stub, "accounts-token").keyed(Some("the-gate-key")));
+
+  stub.refuse_carrying("Caller-Key", 403);
+
+  let refused = accounts.declare(&[]).await.unwrap_err();
+
+  assert!(matches!(refused, PortError::Refused { status: 403, .. }), "{refused:?}");
+  assert_eq!(stub.seen().len(), 1, "a declaration means nothing without the key");
+}
+
+#[tokio::test]
+async fn console_reads_a_layer_under_the_gate_s_key_where_no_token_is_named() {
+  let stub = Stub::start().await;
+  let accounts = HttpAccounts::new(peer(&stub, "").keyed(Some("the-gate-key")));
+  let judged = Judged::new(PlatformMode::Console, Some(accounts));
+
+  stub.answer(Method::GET, "/chain/kinds/brain.global/resolve", 200, json!({ "value": true }));
+
+  assert!(judged.reads(&Subject::Person(31), "brain.global").await.unwrap());
+  assert_eq!(stub.bearers(), [None]);
 }

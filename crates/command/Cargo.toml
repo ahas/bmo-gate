@@ -8,10 +8,8 @@ publish = false
 
 [dependencies]
 clap.workspace = true
-bmo-app-transport.workspace = true
+bmo-gate-client.workspace = true
 gate-server.workspace = true
 gate-store.workspace = true
-reqwest.workspace = true
 sea-orm.workspace = true
-serde.workspace = true
 tokio.workspace = true

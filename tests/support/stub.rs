@@ -1,7 +1,7 @@
 //! A stand-in unit on the loopback: it answers each method and path the answer a test hands it, and keeps
 //! every request it was sent — its method, path, query, bearer, headers and body — for the test to read back.
 //! A path it was handed nothing for answers 404 `route_absent`. Told to admit only one bearer, it refuses any other
-//! with a status the test names, before it looks at the path.
+//! with a status the test names, before it looks at the path; told to refuse a header, it refuses any request carrying it.
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
@@ -54,6 +54,7 @@ struct Canned {
 #[derive(Clone, Default)]
 struct Shared {
   admits: Arc<Mutex<Option<(String, StatusCode)>>>,
+  refuses: Arc<Mutex<Option<(&'static str, StatusCode)>>>,
   answers: Arc<Mutex<HashMap<(Method, String), Canned>>>,
   seen: Arc<Mutex<Vec<Seen>>>,
 }
@@ -86,6 +87,17 @@ async fn answer(State(shared): State<Shared>, request: Request) -> Response {
 
   if let Some((admitted, refusal)) = shared.admits.lock().unwrap().clone()
     && bearer.as_deref() != Some(admitted.as_str())
+  {
+    return (
+      refusal,
+      [(header::CONTENT_TYPE, "application/json")],
+      r#"{"error":"refused","code":"forbidden"}"#,
+    )
+      .into_response();
+  }
+
+  if let Some((named, refusal)) = *shared.refuses.lock().unwrap()
+    && parts.headers.contains_key(named)
   {
     return (
       refusal,
@@ -128,6 +140,11 @@ impl Stub {
   /// From now on only `bearer` is let through; any other is answered `refusal`, whatever the path.
   pub fn admit_only(&self, bearer: &str, refusal: u16) {
     *self.shared.admits.lock().unwrap() = Some((bearer.to_owned(), StatusCode::from_u16(refusal).unwrap()));
+  }
+
+  /// From now on a request carrying the header `named` is answered `refusal`, whatever its bearer and path.
+  pub fn refuse_carrying(&self, named: &'static str, refusal: u16) {
+    *self.shared.refuses.lock().unwrap() = Some((named, StatusCode::from_u16(refusal).unwrap()));
   }
 
   /// The bearers of every request sent, in order, none for a request without one.

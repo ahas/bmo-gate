@@ -2,7 +2,8 @@
 //! token, a path built out of segments, a call waited for until it is answered or its connection is refused or
 //! broken, a call asked again for as long as the unit gives it no answer, and an answer read as the call's shape or
 //! as the unit's refusal. A call refused 401 or 403 under the gate's key is asked once more under the unit's old
-//! token where one is named.
+//! token where one is named; a unit that takes the key in `Caller-Key` beside its token is asked once more under the
+//! token alone.
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -74,7 +75,8 @@ impl Peer {
   }
 
   /// The same peer, every call also naming the gate's own key in `Caller-Key`, so the unit knows which unit calls
-  /// it where the bearer is another's, as the account service's is. An empty key is none.
+  /// it where the bearer is another's, as the account service's is. A call the unit refuses 401 or 403 with the key
+  /// is asked once more without it, under the token alone. An empty key is none.
   #[must_use]
   pub fn keyed(self, key: Option<&str>) -> Self {
     Self {
@@ -207,6 +209,7 @@ pub struct Caller {
   client: Client,
   peer: Peer,
   unit: &'static str,
+  key_only: bool,
 }
 
 impl Caller {
@@ -216,7 +219,22 @@ impl Caller {
     let client = bmo_app_transport::apply(Client::builder(), peer.base.as_str())
       .build()
       .expect("a client with no TLS always builds");
-    Self { client, peer, unit }
+    Self {
+      client,
+      peer,
+      unit,
+      key_only: false,
+    }
+  }
+
+  /// The same calls, none asked once more without the key `Caller-Key` carries: for a call that means nothing
+  /// without the key, whose refusal is the one to hand on.
+  #[must_use]
+  pub fn key_only(&self) -> Self {
+    Self {
+      key_only: true,
+      ..self.clone()
+    }
   }
 
   /// The address of a path of the unit's, built from its segments, each encoded as a segment.
@@ -231,32 +249,34 @@ impl Caller {
     url
   }
 
-  /// Whether the calls present a token.
-  pub fn holds_token(&self) -> bool {
-    self.peer.token.is_some()
+  /// Whether the calls present a credential: a bearer, or the gate's key in `Caller-Key`.
+  pub fn holds_credential(&self) -> bool {
+    self.peer.token.is_some() || self.peer.key.is_some()
   }
 
   fn request(&self, method: Method, segments: &[&str]) -> RequestBuilder {
-    let request = self.client.request(method, self.url(segments));
-
-    match &self.peer.key {
-      Some(key) => request.header(CALLER_KEY, key),
-      None => request,
-    }
+    self.client.request(method, self.url(segments))
   }
 
-  /// A request sent under the peer's token and waited for until the unit answers or the connection is refused or
-  /// broken. Where the unit refuses the token and an old one is named, the same request once more under the old
-  /// token, whose answer stands; said once for the unit, with neither token in it.
+  /// A request sent under the peer's credentials and waited for until the unit answers or the connection is refused
+  /// or broken. Where the unit refuses them and an old token is named, the same request once more under the old
+  /// token; where it refuses a key named in `Caller-Key`, once more under the token alone. The second answer stands;
+  /// said once for the unit, with no credential in it.
   async fn send(&self, call: &'static str, request: RequestBuilder) -> Answer<Response> {
+    // The copy sent again carries no key in `Caller-Key`, so a unit that refuses the key judges the token alone.
     let again = request.try_clone();
+    let request = match &self.peer.key {
+      Some(key) => request.header(CALLER_KEY, key),
+      None => request,
+    };
+    let beside_key = self.peer.token.as_ref().filter(|_| self.peer.key.is_some() && !self.key_only);
     let request = match &self.peer.token {
       Some(token) => request.bearer_auth(token),
       None => request,
     };
     let response = request.send().await.map_err(|why| self.unreachable(call, why))?;
 
-    match (again, &self.peer.old_token) {
+    match (again, self.peer.old_token.as_ref().or(beside_key)) {
       (Some(again), Some(old)) if refuses_credential(response.status()) => {
         if !self.peer.retried.swap(true, Ordering::Relaxed) {
           eprintln!("{} refused the gate's key and was asked again under the old token", self.unit);

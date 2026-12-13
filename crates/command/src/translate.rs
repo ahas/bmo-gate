@@ -1,13 +1,13 @@
 //! `bmo translate` (`docs/boundary-api.md`, 「The unit command」): the gate's translator asked for one text in
-//! one language, at the service's own address and token, and the first reading printed.
+//! one language, at the service's own address under the gate's key, and the first reading printed.
 
 use std::io::Read;
 use std::path::Path;
 
+use bmo_gate_client::TranslationAsk;
 use gate_server::settings::Settings;
-use serde::{Deserialize, Serialize};
 
-use crate::{Answered, Fault};
+use crate::{Answered, Fault, credentials};
 
 #[derive(clap::Args, Debug)]
 pub struct TranslateArgs {
@@ -17,22 +17,6 @@ pub struct TranslateArgs {
   /// The words; read from standard input where none are given.
   #[arg(long)]
   pub text: Option<String>,
-}
-
-#[derive(Serialize)]
-struct Ask {
-  language: String,
-  originals: Vec<String>,
-}
-
-#[derive(Deserialize)]
-struct AnsweredReadings {
-  readings: Vec<Reading>,
-}
-
-#[derive(Deserialize)]
-struct Reading {
-  text: String,
 }
 
 /// One text translated into the language named.
@@ -50,35 +34,16 @@ pub async fn translate(path: &Path, args: TranslateArgs) -> Answered {
   };
   let settings =
     Settings::read(path).map_err(|why| Fault::failed(format!("the settings do not stand: {why}")))?;
-  let token = settings
-    .token(&settings.token_file)
-    .map_err(|why| Fault::failed(format!("the service's token: {why}")))?
-    .ok_or_else(|| Fault::failed(format!("{} holds no token", settings.token_file)))?;
-  let url = format!("{}/translations", settings.address.trim_end_matches('/'));
-  // The road is the base's: the gate's socket beside its port where one answers here.
-  let answer = bmo_app_transport::apply(reqwest::Client::builder(), &url)
-    .build()
-    .expect("a client with no TLS always builds")
-    .post(&url)
-    .bearer_auth(token)
-    .json(&Ask {
-      language: args.language,
-      originals: vec![text],
-    })
-    .send()
+  let ask = TranslationAsk {
+    language: args.language,
+    originals: vec![text],
+    note: None,
+  };
+  let ask = &ask;
+  let read = credentials(&settings)?
+    .call(&settings.address, |client| async move { client.translate(ask).await })
     .await
-    .map_err(|why| Fault::failed(format!("{url} does not answer: {why}")))?;
-
-  if !answer.status().is_success() {
-    let said = answer.text().await.unwrap_or_default();
-
-    return Err(Fault::failed(format!("{url} answered with {said}")));
-  }
-
-  let read: AnsweredReadings = answer
-    .json()
-    .await
-    .map_err(|why| Fault::failed(format!("{url} answered no readings: {why}")))?;
+    .map_err(|why| Fault::failed(format!("{}: {why}", settings.address)))?;
 
   Ok(vec![read.readings.into_iter().next().map(|one| one.text).unwrap_or_default()])
 }

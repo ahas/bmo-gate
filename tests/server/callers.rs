@@ -30,7 +30,8 @@ const OWN_KEY: &str = "gate-own-key";
 const RECEIVER_KEY: &str = "receiver-key";
 const WEB_KEY: &str = "web-key";
 const AGENCY_KEY: &str = "agency-key";
-const TESTBED_KEY: &str = "testbed-key";
+const EYE_KEY: &str = "eye-key";
+const SONG_KEY: &str = "song-key";
 const NOBODY_KEY: &str = "nobody-key";
 
 /// A declaration the account service was handed, with the key it came under.
@@ -119,7 +120,8 @@ impl Accounts {
       (RECEIVER_KEY, "receiver"),
       (WEB_KEY, "web"),
       (AGENCY_KEY, "agency"),
-      (TESTBED_KEY, "testbed"),
+      (EYE_KEY, "eye"),
+      (SONG_KEY, "song"),
       (NOBODY_KEY, "unit-a"),
     ] {
       accounts.keys.lock().unwrap().insert(key.to_owned(), namespace.to_owned());
@@ -201,8 +203,21 @@ async fn a_unit_reaches_what_its_declared_relations_cover_and_no_more() {
     async move { ground.call_with(Some(key), method, path, Some(json!({}))).await.0 }
   };
 
-  assert_eq!(call(TESTBED_KEY, Method::GET, "/health").await, StatusCode::OK);
-  assert_eq!(call(TESTBED_KEY, Method::GET, "/gates").await, StatusCode::FORBIDDEN, "health alone");
+  assert_eq!(call(OWN_KEY, Method::GET, "/health").await, StatusCode::OK);
+  assert_eq!(
+    call(OWN_KEY, Method::GET, "/gates").await,
+    StatusCode::FORBIDDEN,
+    "the gate's own commands reach health and the translator"
+  );
+
+  for key in [OWN_KEY, EYE_KEY, SONG_KEY] {
+    let status = call(key, Method::POST, "/translations").await;
+
+    assert!(![StatusCode::FORBIDDEN, StatusCode::UNAUTHORIZED].contains(&status), "{key}: {status}");
+    assert_eq!(call(key, Method::GET, "/judgements?roomId=1").await, StatusCode::FORBIDDEN, "{key}");
+  }
+
+  assert_eq!(call(AGENCY_KEY, Method::POST, "/room-moves").await, StatusCode::FORBIDDEN);
 
   assert_eq!(
     call(WEB_KEY, Method::GET, "/gates").await,
@@ -467,4 +482,18 @@ async fn a_unit_is_called_under_the_gate_s_key_then_its_token_where_it_holds_one
 
   bare.get::<Value>("a read", &["x"], &[]).await.unwrap();
   assert_eq!(tokenless.bearers(), [Some("the-gate-key".to_owned())]);
+}
+
+#[test]
+fn a_settings_file_saying_nothing_of_keyed_takes_the_key_at_the_platform_s_own_gateway() {
+  let gateway = |rest: &str| {
+    toml::from_str::<gate_server::settings::Gateway>(&format!("address = \"http://127.0.0.1:5\"\n{rest}"))
+      .unwrap()
+      .takes_key()
+  };
+
+  assert!(gateway("key_file = \"llm-gateway.key\""));
+  assert!(!gateway("key_file = \"llm-gateway.key\"\nkeyed = false"));
+  assert!(!gateway("key_file = \"another.key\""));
+  assert!(gateway("key_file = \"another.key\"\nkeyed = true"));
 }
