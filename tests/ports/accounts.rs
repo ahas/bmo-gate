@@ -9,6 +9,7 @@ use gate_ports::{Peer, PortError};
 use serde_json::json;
 
 use super::peer;
+use crate::support::closed::closed;
 use crate::support::stub::Stub;
 
 fn unit(id: i64, name: &str) -> OrgUnit {
@@ -189,11 +190,7 @@ async fn console_reads_a_layer_only_where_the_service_with_its_token_says_so() {
 async fn console_reads_no_layer_where_the_service_fails_to_answer() {
   let stub = Stub::start().await;
   let refusing = Judged::new(PlatformMode::Console, Some(HttpAccounts::new(peer(&stub, "t"))));
-  let closed = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-  let address = format!("http://{}", closed.local_addr().unwrap());
-
-  drop(closed);
-
+  let (_held, address) = closed("127.0.0.1:0");
   let silent = Judged::new(
     PlatformMode::Console,
     Some(HttpAccounts::new(Peer::new(&address, Some("t".into())).unwrap())),

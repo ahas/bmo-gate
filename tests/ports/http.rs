@@ -8,6 +8,7 @@ use gate_ports::{Peer, PortError};
 use serde_json::{Value, json};
 
 use super::peer;
+use crate::support::closed::closed;
 use crate::support::stub::Stub;
 
 #[test]
@@ -88,11 +89,7 @@ async fn a_body_that_reads_as_neither_shape_is_malformed() {
 
 #[tokio::test]
 async fn a_refused_connection_ends_the_call_and_is_offered_no_more() {
-  // A port nothing listens on: bound, its address read, and let go.
-  let address = {
-    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-    format!("http://{}", listener.local_addr().unwrap())
-  };
+  let (_held, address) = closed("127.0.0.1:0");
   let peer = Peer::new(&address, None).unwrap();
 
   let failed = Caller::new("a unit", peer).get::<Value>("a read", &["x"], &[]).await.unwrap_err();

@@ -5,6 +5,7 @@ use axum::http::Method;
 use gate_translate_tool::{ADDRESS, ENTRY, TOKEN, TOKEN_FILE, answer};
 use serde_json::{Value, json};
 
+use crate::support::closed::closed;
 use crate::support::stub::Stub;
 
 fn call(arguments: Value, variables: Value) -> String {
@@ -142,9 +143,7 @@ async fn a_record_naming_no_gate_is_answered_its_reason() {
 
 #[tokio::test]
 async fn a_gate_that_cannot_be_reached_is_answered_its_reason() {
-  let listener = std::net::TcpListener::bind("[::1]:0").unwrap();
-  let address = format!("http://{}", listener.local_addr().unwrap());
-  drop(listener);
+  let (_held, address) = closed("[::1]:0");
 
   let asked = call(
     json!({ "language": "en", "texts": ["one"] }),
