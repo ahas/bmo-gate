@@ -156,3 +156,17 @@ why = "The song service and its scripts have a style put into English."
 # no relation: no call asks as `system:root` for `gate/stream:events`: the console reads the stream under its key, on
 #   the `service:web` line, or under the gate's token until the item that removes it.
 # no relation: the job service's todo tool reads the kept translations under agency's key, judged by the `service:agency` line.
+
+# --- #4926
+
+[[relation]]
+subject = "service:research"
+relation = "editor"
+object = "gate/translation:*"
+why = "Research has a text in another script read into English before a model takes it."
+
+[[relation]]
+subject = "service:voice"
+relation = "editor"
+object = "gate/translation:*"
+why = "The voice has a delivery instruction put into English."

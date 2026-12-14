@@ -32,6 +32,8 @@ const WEB_KEY: &str = "web-key";
 const AGENCY_KEY: &str = "agency-key";
 const EYE_KEY: &str = "eye-key";
 const SONG_KEY: &str = "song-key";
+const RESEARCH_KEY: &str = "research-key";
+const VOICE_KEY: &str = "voice-key";
 const NOBODY_KEY: &str = "nobody-key";
 
 /// A declaration the account service was handed, with the key it came under.
@@ -122,6 +124,8 @@ impl Accounts {
       (AGENCY_KEY, "agency"),
       (EYE_KEY, "eye"),
       (SONG_KEY, "song"),
+      (RESEARCH_KEY, "research"),
+      (VOICE_KEY, "voice"),
       (NOBODY_KEY, "unit-a"),
     ] {
       accounts.keys.lock().unwrap().insert(key.to_owned(), namespace.to_owned());
@@ -210,7 +214,7 @@ async fn a_unit_reaches_what_its_declared_relations_cover_and_no_more() {
     "the gate's own commands reach health and the translator"
   );
 
-  for key in [OWN_KEY, EYE_KEY, SONG_KEY] {
+  for key in [OWN_KEY, EYE_KEY, SONG_KEY, RESEARCH_KEY, VOICE_KEY] {
     let status = call(key, Method::POST, "/translations").await;
 
     assert!(![StatusCode::FORBIDDEN, StatusCode::UNAUTHORIZED].contains(&status), "{key}: {status}");
