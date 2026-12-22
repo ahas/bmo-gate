@@ -288,9 +288,9 @@ folder with its own `tool.toml`, placed with the tool host and registered as the
 ### What a placed tool reads of its record
 
 Of the session record a call is handed (the tool host's `docs/api.md`, 「The session record」) the tool reads
-`ownerAccount`, sent as `Acting-Account`, its `variables`, and for the reference tools its `labels.place`. A call goes under agency's key, the file
-`env/identity/agency.token` of the data root `BMO_DATA_DIR` names, and once more under the gate's token where the
-gate refuses the key 401 or 403. Each variable below is read from them, or from the call's environment where they
+`ownerAccount`, sent as `Acting-Account`, its `variables`, and for the reference tools its `labels.place`. A call
+goes under agency's key, the file `env/identity/agency.token` of the data root `BMO_DATA_DIR` names, and once more
+under the gate's token where the gate refuses the key 401 or 403. Each variable below is read from them, or from the call's environment where they
 name none, which the host lays from its `--pass-env` and the record's `variablesFile`:
 
 | Variable | Meaning |

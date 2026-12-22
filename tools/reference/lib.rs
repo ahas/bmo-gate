@@ -76,11 +76,7 @@ pub async fn answer(asked: &str, environment: impl Fn(&str) -> Option<String>) -
   let session = variable(SESSION);
   // A send made in no room records room 0.
   let room_of = |named: Option<i64>| {
-    named.or_else(|| {
-      variable(ROOM)
-        .and_then(|room| room.trim().parse().ok())
-        .filter(|room| *room != 0)
-    })
+    named.or_else(|| variable(ROOM).and_then(|room| room.trim().parse().ok()).filter(|room| *room != 0))
   };
   // Another room than the turn's own, or any room on a turn in none.
   let elsewhere = |named: Option<i64>| named.is_some() && named != room_of(None);
