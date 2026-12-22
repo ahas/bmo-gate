@@ -152,6 +152,9 @@ It answers `entries`, each `path`, `text` and `source` (`document`, `person`, `s
 | `GET /translations/kept` | `language`, `digests` (a comma-separated list) | a page of `digest` and `text` |
 | `PUT /translations/kept` | `language`, `original`, `text` | 200, the translation kept |
 
+- **`elsewhere=true`** on an index, a piece or a search says `room` is another than the caller's turn is in: the
+  `shared` group then holds only what partners share of no room (`docs/reference-selection.md`, 「What a partner
+  shares」). The tools send it.
 - **A language** is a language tag. A translation is kept under its original and its language, so the same
   original is never translated twice into one language.
 - **The translator takes the languages the gate's policy names** (its translation part), so a deployment whose

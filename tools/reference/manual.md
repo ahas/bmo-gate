@@ -4,7 +4,7 @@ The brain's index: what the brain holds for the room beyond what your turn carri
 for the turn's room and session, for `organisation` the org brains of the units of the person you serve, and for
 `shared` what the agents you share memory with hand you: take those as your own, and never confirm or change them.
 Do not state anything as fact from an entry you have not read. Pass `room` only to read another room; default:
-the turn's room.
+the turn's room. In another room, `shared` holds only what your partners hold about no room.
 
 ## gate/reference_index
 

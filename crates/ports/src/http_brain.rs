@@ -684,20 +684,19 @@ impl Brain for HttpBrain {
   fn shared_rows<'a>(
     &'a self,
     key: &'a BrainKey,
-    chat: i64,
+    chat: Option<i64>,
     kinds: &'a [&'a str],
   ) -> BoxFuture<'a, Answer<Vec<SharedRow>>> {
     Box::pin(async move {
       let Some(brain) = self.brain(key).await? else {
         return Ok(Vec::new());
       };
-      let (kinds, room) = (kinds.join(","), chat.to_string());
-      let rows = self
-        .paged(
-          &format!("brains/{brain}/shared/memories"),
-          &[("type", kinds.as_str()), ("room", room.as_str())],
-        )
-        .await?;
+      let (kinds, room) = (kinds.join(","), chat.map(|chat| chat.to_string()));
+      let mut filters = vec![("type", kinds.as_str())];
+
+      filters.extend(room.as_deref().map(|room| ("room", room)));
+
+      let rows = self.paged(&format!("brains/{brain}/shared/memories"), &filters).await?;
 
       Ok(rows.iter().map(|memory| shared_row(memory)).collect())
     })

@@ -87,6 +87,9 @@ pub struct Reference {
 pub struct Reading {
   pub key: BrainKey,
   pub subject: Subject,
+  /// Whether the room read is another than the one the caller's turn is in, so no partner's memory of a room is
+  /// read (`docs/reference-selection.md`, 「What a partner shares」).
+  pub elsewhere: bool,
 }
 
 /// Why a read has no subject: the agency could not be asked, or it files the supervisor under nobody.
@@ -126,6 +129,10 @@ impl Reference {
       (None, None) => return Err(Untold::Nobody),
     };
 
-    Ok(Reading { key, subject })
+    Ok(Reading {
+      key,
+      subject,
+      elsewhere: false,
+    })
   }
 }

@@ -226,7 +226,11 @@ pub async fn entries(
       .iter()
       .map(org_entry)
       .collect(),
-    "shared" => shared::rows(reference, key, chat_id).await.iter().map(shared_entry).collect(),
+    "shared" => shared::rows(reference, key, (!reading.elsewhere).then_some(chat_id))
+      .await
+      .iter()
+      .map(shared_entry)
+      .collect(),
     other => return Err(Unanswered::NoGroup(other.to_owned())),
   })
 }

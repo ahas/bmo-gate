@@ -143,7 +143,10 @@ pub async fn index(
   State(app): State<Arc<App>>,
   Query(asked): Query<ReferenceIndexQuery>,
 ) -> Answered<Json<ReferenceIndex>> {
-  let reading = reading(&app, &asked.agent).await?;
+  let mut reading = reading(&app, &asked.agent).await?;
+
+  reading.elsewhere = asked.elsewhere;
+
   let session = asked.session.as_deref().filter(|session| !session.trim().is_empty());
   let audience = asked.audience.map(audience_of);
   let groups =
@@ -170,7 +173,10 @@ pub async fn piece(
   Path(slug): Path<String>,
   Query(asked): Query<ReferencePieceQuery>,
 ) -> Answered<Json<ReferencePiece>> {
-  let reading = reading(&app, &asked.agent).await?;
+  let mut reading = reading(&app, &asked.agent).await?;
+
+  reading.elsewhere = asked.elsewhere;
+
   let session = asked.session.as_deref().filter(|session| !session.trim().is_empty());
   let audience = asked.audience.map(audience_of);
   let piece =
@@ -205,7 +211,10 @@ pub async fn search(
       ));
     }
   };
-  let reading = reading(&app, &asked.agent).await?;
+  let mut reading = reading(&app, &asked.agent).await?;
+
+  reading.elsewhere = asked.elsewhere;
+
   let audience = asked.audience.map(audience_of);
   let found = gate_index::search(&app.reference, &reading, asked.room, &asked.q, limit, audience)
     .await

@@ -133,11 +133,12 @@ pub async fn sheet_entries(
   join_all(reads).await.into_iter().flatten().collect()
 }
 
-/// The memories of the indexed types each partner shares in the room, partner by partner.
-pub async fn rows(reference: &Reference, key: &BrainKey, chat_id: i64) -> Vec<PartnerMemory> {
+/// The memories of the indexed types each partner shares in the room, or of no room where none is given, partner by
+/// partner.
+pub async fn rows(reference: &Reference, key: &BrainKey, room: Option<i64>) -> Vec<PartnerMemory> {
   let partners = partners(reference, key).await;
   let reads = partners.iter().map(|(from, partner)| async move {
-    within("a partner's memories", reference.brain.shared_rows(partner, chat_id, &INDEXED))
+    within("a partner's memories", reference.brain.shared_rows(partner, room, &INDEXED))
       .await
       .into_iter()
       .map(|memory| PartnerMemory {

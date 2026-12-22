@@ -6,7 +6,7 @@ use gate_ports::agency::Partner;
 use gate_ports::audience::Audience;
 use gate_ports::brain::{BrainKey, SharedRow, Sheet};
 use gate_reference::Reading;
-use gate_reference::index::{entries, piece};
+use gate_reference::index::{entries, piece, search};
 use gate_reference::road::{Turn, handed};
 
 use super::{Ground, ground};
@@ -112,4 +112,33 @@ async fn the_named_partners_alone_are_read_and_one_that_fails_takes_nothing_else
     ["rooms/7/people/5/sheet.md", "rooms/7/people/5/shared/partner-b.md"]
   );
   assert_eq!(shared_group(&ground).await, ["shared/partner-b/2"]);
+}
+
+#[tokio::test]
+async fn a_read_of_another_room_asks_partners_for_nothing_of_any_room() {
+  let ground = ground("shared-elsewhere", |_| None).await;
+
+  furnish(&ground, true);
+
+  let mut reading = ground.reference.reading("the-chat-agent").await.unwrap();
+
+  reading.elsewhere = true;
+  entries(&ground.reference, &reading, 7, "shared", None).await.unwrap();
+  piece(&ground.reference, &reading, 7, "shared", "shared-1", None, None).await.unwrap();
+  search(&ground.reference, &reading, 7, "deploys", 8, None).await.unwrap();
+
+  let asked = ground.brain.shared_rooms_asked.lock().unwrap().clone();
+
+  assert!(!asked.is_empty() && asked.iter().all(Option::is_none), "{asked:?}");
+}
+
+#[tokio::test]
+async fn shares_the_agency_cannot_answer_leave_the_agents_own_reference_whole() {
+  let ground = ground("shared-agency-down", |_| None).await;
+
+  furnish(&ground, true);
+  *ground.agency.shares_down.lock().unwrap() = true;
+
+  assert_eq!(sheet_paths(&ground).await, ["rooms/7/people/5/sheet.md"]);
+  assert!(shared_group(&ground).await.is_empty());
 }

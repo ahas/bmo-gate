@@ -2099,6 +2099,15 @@
             }
           },
           {
+            "description": "Whether `room` is another than the room the caller's turn is in: what partners share of a room is then left\nout, and only what they share of no room is read.",
+            "in": "query",
+            "name": "elsewhere",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
             "in": "query",
             "name": "room",
             "required": true,
@@ -2171,6 +2180,15 @@
             "required": false,
             "schema": {
               "$ref": "#/components/schemas/Audience"
+            }
+          },
+          {
+            "description": "Whether `room` is another than the room the caller's turn is in: what partners share of a room is then left\nout, and only what they share of no room is read.",
+            "in": "query",
+            "name": "elsewhere",
+            "required": false,
+            "schema": {
+              "type": "boolean"
             }
           },
           {
@@ -2247,6 +2265,15 @@
             "required": false,
             "schema": {
               "$ref": "#/components/schemas/Audience"
+            }
+          },
+          {
+            "description": "Whether `room` is another than the room the caller's turn is in: what partners share of a room is then left\nout, and only what they share of no room is read.",
+            "in": "query",
+            "name": "elsewhere",
+            "required": false,
+            "schema": {
+              "type": "boolean"
             }
           },
           {

@@ -826,7 +826,7 @@ async fn another_agents_memory_is_read_through_the_shared_route_in_the_room_alon
 
   assert!(lines.contains("- [#7 since 1970-01-01] Call back tomorrow."), "{lines}");
 
-  brain.shared_rows(&chat_agent(), 7, &["check", "state"]).await.unwrap();
+  brain.shared_rows(&chat_agent(), Some(7), &["check", "state"]).await.unwrap();
 
   let seen = stub.seen();
   let asked: Vec<&str> = seen
@@ -841,4 +841,10 @@ async fn another_agents_memory_is_read_through_the_shared_route_in_the_room_alon
   assert_eq!(asked.len(), 3);
   assert!(asked.iter().all(|query| query.contains("room=7")), "{asked:?}");
   assert!(asked[..2].iter().all(|query| query.contains("subjectId=4")), "{asked:?}");
+
+  brain.shared_rows(&chat_agent(), None, &["check"]).await.unwrap();
+
+  let last = stub.seen().pop().unwrap().query.unwrap_or_default();
+
+  assert!(!last.contains("room="), "{last}");
 }

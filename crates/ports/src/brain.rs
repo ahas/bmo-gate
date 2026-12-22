@@ -269,11 +269,11 @@ pub trait Brain: Send + Sync {
     lines: usize,
   ) -> BoxFuture<'a, Answer<String>>;
 
-  /// The memories of these types another agent's brain shares in the room.
+  /// The memories of these types another agent's brain shares in the room, or of no room where none is given.
   fn shared_rows<'a>(
     &'a self,
     key: &'a BrainKey,
-    chat: i64,
+    chat: Option<i64>,
     kinds: &'a [&'a str],
   ) -> BoxFuture<'a, Answer<Vec<SharedRow>>>;
 

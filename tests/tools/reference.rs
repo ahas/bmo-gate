@@ -98,3 +98,33 @@ async fn a_call_whose_record_names_no_agent_or_no_room_is_refused() {
   assert!(gate.seen().is_empty(), "nothing went to the gate");
   assert!(answer(&call("gate/other", json!({}), json!({})), nothing).await.is_err());
 }
+
+#[tokio::test]
+async fn a_call_for_another_room_than_the_turns_says_so_to_the_gate() {
+  let gate = Stub::start().await;
+
+  gate.answer(Method::GET, "/reference/index", 200, json!({ "groups": [] }));
+
+  for (room, arguments) in [
+    (Some("-500"), json!({})),
+    (Some("-500"), json!({ "room": -500 })),
+    (Some("-500"), json!({ "room": -600 })),
+    (None, json!({ "room": -600 })),
+  ] {
+    let mut variables = json!({ ADDRESS: gate.address, TOKEN: "a-token", AGENT: "agent-a" });
+
+    if let Some(room) = room {
+      variables[ROOM] = json!(room);
+    }
+
+    answer(&call(INDEX, arguments, variables), nothing).await.unwrap();
+  }
+
+  let elsewhere: Vec<bool> = gate
+    .seen()
+    .into_iter()
+    .map(|seen| seen.query.unwrap_or_default().contains("elsewhere=true"))
+    .collect();
+
+  assert_eq!(elsewhere, [false, false, true, true]);
+}

@@ -144,6 +144,9 @@ is written or counted in the partner's brain.
 - **In the index,** the `shared` group: each partner's shared `knowledge`, `situation`, `check` and `state` memories
   in the room, each slug `shared-<memory id>`, path `shared/<partner>/<memory id>`, what it holds the partner's name
   and the first line of its words. Facts and tips stand in no index and reach the agent through recall.
+- **A partner's memory of a room is read in that room alone.** A tool call naming another room than its turn's own,
+  or any room on a turn in none, says so (`elsewhere`), and the `shared` group, its pieces and a search over it
+  then read what partners share of no room.
 - **A failure takes only the shared part:** an answer that does not come in two seconds, a refusal or a missing
   route hands nothing of that partner, and the agent's own reference stands whole.
 

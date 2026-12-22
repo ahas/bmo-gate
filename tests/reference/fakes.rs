@@ -81,6 +81,8 @@ pub struct FakeBrain {
   pub shared_sheets: Mutex<HashMap<(BrainKey, i64), String>>,
   /// The memories each brain shares.
   pub shared_rows: Mutex<HashMap<BrainKey, Vec<SharedRow>>>,
+  /// The room of each read of shared memories.
+  pub shared_rooms_asked: Mutex<Vec<Option<i64>>>,
   /// The brains whose shared reading fails.
   pub shared_down: Mutex<Vec<BrainKey>>,
   /// The org brains it keeps, by the company's and the unit's numbers.
@@ -322,13 +324,15 @@ impl Brain for FakeBrain {
   fn shared_rows<'a>(
     &'a self,
     key: &'a BrainKey,
-    _chat: i64,
+    chat: Option<i64>,
     _kinds: &'a [&'a str],
   ) -> BoxFuture<'a, Answer<Vec<SharedRow>>> {
     Box::pin(async move {
       if self.shared_down.lock().unwrap().contains(key) {
         return shared_refused();
       }
+
+      self.shared_rooms_asked.lock().unwrap().push(chat);
 
       Ok(self.shared_rows.lock().unwrap().get(key).cloned().unwrap_or_default())
     })

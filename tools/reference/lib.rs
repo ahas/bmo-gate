@@ -76,6 +76,8 @@ pub async fn answer(asked: &str, environment: impl Fn(&str) -> Option<String>) -
   let session = variable(SESSION);
   let room_of =
     |named: Option<i64>| named.or_else(|| variable(ROOM).and_then(|room| room.trim().parse().ok()));
+  // Another room than the turn's own, or any room on a turn in none.
+  let elsewhere = |named: Option<i64>| named.is_some() && named != room_of(None);
   let no_room = || refusal(format!("The call names no room, and the record names none in {ROOM}."));
 
   let answered: Result<Value, ClientFailure> = match entry.as_str() {
@@ -91,6 +93,7 @@ pub async fn answer(asked: &str, environment: impl Fn(&str) -> Option<String>) -
         session,
         agent,
         audience: None,
+        elsewhere: elsewhere(given.room),
       };
       let query = &query;
 
@@ -112,6 +115,7 @@ pub async fn answer(asked: &str, environment: impl Fn(&str) -> Option<String>) -
         session,
         agent,
         audience: None,
+        elsewhere: elsewhere(given.room),
       };
       let (slug, query) = (given.slug.as_str(), &query);
 
@@ -133,6 +137,7 @@ pub async fn answer(asked: &str, environment: impl Fn(&str) -> Option<String>) -
         limit: given.limit,
         agent,
         audience: None,
+        elsewhere: elsewhere(given.room),
       };
       let query = &query;
 

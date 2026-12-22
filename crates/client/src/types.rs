@@ -375,6 +375,10 @@ pub struct ReferenceIndexQuery {
   /// Whom the room's org memories are read for; where absent, the room's, as the receiver answers it.
   #[serde(default, skip_serializing_if = "Option::is_none")]
   pub audience: Option<Audience>,
+  /// Whether `room` is another than the room the caller's turn is in: what partners share of a room is then left
+  /// out, and only what they share of no room is read.
+  #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+  pub elsewhere: bool,
 }
 
 /// One entry of the index: its slug, what it holds and when it is read, null where its title says not.
@@ -421,6 +425,10 @@ pub struct ReferencePieceQuery {
   /// Whom the room's org memories are read for; where absent, the room's, as the receiver answers it.
   #[serde(default, skip_serializing_if = "Option::is_none")]
   pub audience: Option<Audience>,
+  /// Whether `room` is another than the room the caller's turn is in: what partners share of a room is then left
+  /// out, and only what they share of no room is read.
+  #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+  pub elsewhere: bool,
 }
 
 /// One piece read whole.
@@ -447,6 +455,10 @@ pub struct ReferenceSearchQuery {
   /// Whom the room's org memories are read for; where absent, the room's, as the receiver answers it.
   #[serde(default, skip_serializing_if = "Option::is_none")]
   pub audience: Option<Audience>,
+  /// Whether `room` is another than the room the caller's turn is in: what partners share of a room is then left
+  /// out, and only what they share of no room is read.
+  #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+  pub elsewhere: bool,
 }
 
 /// One entry a search found, with its group.
