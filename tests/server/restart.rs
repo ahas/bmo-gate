@@ -93,7 +93,7 @@ struct Deployment {
   scratch: Scratch,
   folder: tempfile::TempDir,
   listen: String,
-  _units: [Stub; 3],
+  _units: [Stub; 2],
 }
 
 impl Deployment {
@@ -101,21 +101,19 @@ impl Deployment {
     let scratch = Scratch::new().await;
     let folder = tempfile::tempdir().unwrap();
     let env = folder.path().join("env");
-    let units = [Stub::start().await, Stub::start().await, Stub::start().await];
+    let units = [Stub::start().await, Stub::start().await];
     let listen = {
       let free = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
       free.local_addr().unwrap().to_string()
     };
 
     std::fs::create_dir_all(&env).unwrap();
-    std::fs::create_dir_all(folder.path().join("sessions")).unwrap();
 
     for (name, token) in [
       ("gate.token", TOKEN),
       ("agency.token", "the-agency-token"),
       ("brain.token", "the-brain-token"),
       ("receiver.token", "the-receiver-token"),
-      ("gateway.key", "the-gateway-key"),
     ] {
       std::fs::write(env.join(name), token).unwrap();
     }
@@ -128,7 +126,7 @@ database = "{database}"
 data_root = "{root}"
 chat_agent = "the-chat-agent"
 run_agent = "the-run-agent"
-session_folder = "{sessions}"
+session_folder = "/a/session/folder"
 
 [agency]
 address = "{agency}"
@@ -143,16 +141,14 @@ address = "{receiver}"
 token_file = "receiver.token"
 
 [gateway]
-address = "{gateway}"
+address = "http://127.0.0.1:1"
 key_file = "gateway.key"
 "#,
       database = scratch.address(),
       root = folder.path().display(),
-      sessions = folder.path().join("sessions").display(),
       agency = agency.address(),
       brain = units[0].address,
       receiver = units[1].address,
-      gateway = units[2].address,
     );
 
     std::fs::write(folder.path().join("settings.toml"), settings).unwrap();

@@ -14,8 +14,8 @@ enter, the address is all it answers.
 The gate is the gate stage of a turn. The receiver builds a turn's envelope; the gate hands the turn what
 attaches with no pick and serves the brain's index the agent reads the rest through; the agency carries the
 turn; the brain serves the rows. Beside a turn the gate translates for the units that ask, and it records every
-judgement it is told and the road each conversational turn walked. The gate order holds no gate: the agent formats its own reply
-and keeps its own session (`docs/gates.md`).
+judgement it is told and the road each conversational turn walked. The gate order holds no gate: the agent
+formats its own reply and keeps its own session (`docs/gates.md`).
 
 ## Configuration
 
@@ -71,8 +71,8 @@ No address, port, host, path or name of a deployment is written in the code; eve
   in console mode with an account service named, and again until the account service answers; a refusal is said once and
   the service goes on.
 - **The gate calls under its key.** The brain, the agency and the receiver are called with it as the bearer, the
-  account service with it beside its token as `Caller-Key`; where
-  the gate holds none, or judges no permissions, every unit is called on its token as before. A call one of the three
+  account service with it beside its token as `Caller-Key`; where the gate holds none, or judges no permissions,
+  every unit is called on its token as before. A call one of the three
   refuses 401 or 403 under the key is made once more under the token the settings name for the unit, and one the
   account service refuses so is made once more under its token without `Caller-Key`; the second answer stands, and
   with no token named the first. A stream of events is opened again the same way. The declaration is not asked again,

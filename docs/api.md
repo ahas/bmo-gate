@@ -33,12 +33,12 @@ written for one caller.
 | Route | Request | Answer |
 |---|---|---|
 | `GET /gates` | | a page of the gate order, each `gateName`, `part` (`pre`, `post` or `apart`), `step`, `condition` or null, `switchable` and `answerTokens`; the order holds no gate, so the page is empty |
-| `GET /options/{gateName}` | | 404 `no-gate` |
-| `POST /options/{gateName}` | `enabled` | 404 `no-gate` |
-| `POST /options/{gateName}/agents/{agentName}` | as `POST /options/{gateName}` | 404 `no-gate` |
+| `GET /options/{gateName}` | | `switchable`, `enabled`, `effective` (`thinking`, `answerTokens`) and `defaults` |
+| `POST /options/{gateName}` | `enabled` | `gateName` and `options` (`provider`, `model`, `setAt`) |
+| `POST /options/{gateName}/agents/{agentName}` | as `POST /options/{gateName}` | as `POST /options/{gateName}` |
 | `POST /options/copied` | `agentName` (the companion), `fromAgentName` (the chat agent) | 204 |
 
-- **No gate stands in the order,** so no gate has options to read or change.
+- **No gate stands in the order,** so every `{gateName}` is 404 `no-gate`.
 - **Copying options** writes the `fromAgentName` agent's rows under `agentName` as they stand. An agent with no
   rows copies nothing and is no refusal.
 
@@ -201,16 +201,17 @@ It answers `entries`, each `path`, `text` and `source` (`document`, `person`, `s
 ## Runs
 
 `POST /stages/{gateName}/runs` takes `prompt`, `system?`, `roomId?`, `messageId?`, `agentName?`, `thinking?`,
-`alongside?` and `tenant?`. No gate stands, so every name is 404 `no-gate`.
+`alongside?` and `tenant?`. It answers `answer` (the gate's text, or null) and `ms`. No gate stands, so every name is
+404 `no-gate`.
 
 ## Trials
 
 | Route | Request | Answer |
 |---|---|---|
 | `GET /trials` | `gateName`, `after` or `before`, `limit`; oldest first | a page of the trials kept; with a `gateName`, 404 `no-gate` |
-| `POST /trials` | `gateName`, `prompt`, `userName` | 404 `no-gate` |
+| `POST /trials` | `gateName`, `prompt`, `userName` | 201, the trial |
 
-A trial is `id`, `gateName`, `userName`, `prompt`, `answer` or null, `ms` and `createdAt`.
+A trial is `id`, `gateName`, `userName`, `prompt`, `answer` or null, `ms` and `createdAt`. No gate stands, so every `POST /trials` is 404 `no-gate`.
 
 ## Documents
 

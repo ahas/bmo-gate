@@ -38,10 +38,7 @@ pub async fn change_for(
   not_gate(&gate_name)
 }
 
-pub async fn copy(
-  State(app): State<Arc<App>>,
-  Body(copied): Body<OptionsCopied>,
-) -> Answered<StatusCode> {
+pub async fn copy(State(app): State<Arc<App>>, Body(copied): Body<OptionsCopied>) -> Answered<StatusCode> {
   gate_store::options::copy(&app.stages.db, &copied.agent_name, &copied.from_agent_name, now())
     .await
     .map_err(Refused::database)?;

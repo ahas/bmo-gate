@@ -30,7 +30,11 @@ use crate::support::stub::Stub;
 // The service's routes and watches over the agency standing in at `agency` over HTTP, and over `receiver`.
 fn app_on(ground: &super::Ground, agency: &str, receiver: Arc<dyn Receiver>) -> Arc<App> {
   let peer = Peer::new(agency, Some("the-agency-token".to_owned())).unwrap();
-  let stages = Arc::new(Stages::new(ground.scratch.db().clone(), Arc::new(HttpAgency::new(peer)), Reading::default()));
+  let stages = Arc::new(Stages::new(
+    ground.scratch.db().clone(),
+    Arc::new(HttpAgency::new(peer)),
+    Reading::default(),
+  ));
 
   Arc::new(App {
     stages: stages.clone(),

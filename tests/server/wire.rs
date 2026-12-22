@@ -153,9 +153,14 @@ async fn no_gate_stands_and_no_run_of_one_is_served() {
   for (status, body) in [
     ground.get("/options/output-format").await,
     ground.post("/options/output-format", json!({ "enabled": false })).await,
-    ground.post("/options/output-format/agents/a-companion", json!({ "enabled": false })).await,
     ground
-      .post("/trials", json!({ "gateName": "output-format", "prompt": "Read this.", "userName": "tester" }))
+      .post("/options/output-format/agents/a-companion", json!({ "enabled": false }))
+      .await,
+    ground
+      .post(
+        "/trials",
+        json!({ "gateName": "output-format", "prompt": "Read this.", "userName": "tester" }),
+      )
       .await,
     ground.get("/trials?gateName=output-format").await,
   ] {
