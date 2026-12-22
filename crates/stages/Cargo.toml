@@ -18,7 +18,6 @@ gate-words.workspace = true
 # mdast reads them: pulldown-cmark's events carry no paragraph inside a tight list's item.
 markdown.workspace = true
 regex.workspace = true
-reqwest.workspace = true
 sea-orm.workspace = true
 serde.workspace = true
 serde_json.workspace = true

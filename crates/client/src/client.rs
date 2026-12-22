@@ -1,11 +1,8 @@
-//! The client: one call for every route the gate serves, through the contract's own types.
+//! The client: the calls made on the gate's routes, through the contract's own types.
 
-use futures_util::{Stream, StreamExt};
-use reqwest::header::{ACCEPT, AUTHORIZATION};
+use reqwest::header::AUTHORIZATION;
 use reqwest::{Method, RequestBuilder, Response};
-use serde::Serialize;
 use serde::de::DeserializeOwned;
-use sse_stream::SseStream;
 use url::Url;
 
 use crate::types::*;
@@ -32,17 +29,6 @@ pub enum ClientFailure {
 }
 
 impl ClientFailure {
-  /// The code the gate refused with, where it answered one.
-  pub fn code(&self) -> Option<&str> {
-    match self {
-      Self::Answered {
-        answer: Some(answer),
-        ..
-      } => Some(&answer.code),
-      _ => None,
-    }
-  }
-
   /// The status the gate answered with, where it answered.
   pub fn status(&self) -> Option<u16> {
     match self {
@@ -135,31 +121,6 @@ impl GateClient {
     answer(self.get(&["gates"])).await
   }
 
-  /// One gate's options.
-  pub async fn gate_options(&self, gate_name: &str) -> Result<GateOptions, ClientFailure> {
-    answer(self.get(&["options", gate_name])).await
-  }
-
-  /// Copy the chat agent's rows under a companion's name.
-  pub async fn copy_options(&self, copied: &OptionsCopied) -> Result<(), ClientFailure> {
-    empty(self.post(&["options", "copied"]).json(copied)).await
-  }
-
-  /// A page of judgements, newest first.
-  pub async fn judgements(&self, query: &JudgementQuery) -> Result<Page<Judgement>, ClientFailure> {
-    answer(self.get(&["judgements"]).query(query)).await
-  }
-
-  /// Put a round's judgements under the message that answered it.
-  pub async fn attach_judgements(&self, attach: &AttachJudgements) -> Result<(), ClientFailure> {
-    empty(self.post(&["judgements", "attached"]).json(attach)).await
-  }
-
-  /// Move a room whose number changed.
-  pub async fn move_room(&self, moving: &RoomMove) -> Result<RoomMoved, ClientFailure> {
-    answer(self.post(&["room-moves"]).json(moving)).await
-  }
-
   /// The pieces a turn is handed.
   pub async fn reference(&self, ask: &ReferenceAsk) -> Result<ReferenceAnswer, ClientFailure> {
     answer(self.post(&["reference", "selected"]).json(ask)).await
@@ -194,59 +155,6 @@ impl GateClient {
   pub async fn translate(&self, ask: &TranslationAsk) -> Result<Readings, ClientFailure> {
     answer(self.post(&["translations"]).json(ask)).await
   }
-
-  /// One run of one gate.
-  pub async fn run_stage(&self, gate_name: &str, ask: &StageRunAsk) -> Result<StageRun, ClientFailure> {
-    answer(self.post(&["stages", gate_name, "runs"]).json(ask)).await
-  }
-
-  /// The markup one part of a reply goes out as.
-  /// A page of trials, oldest first.
-  pub async fn trials(&self, query: &TrialQuery) -> Result<Page<Trial>, ClientFailure> {
-    answer(self.get(&["trials"]).query(query)).await
-  }
-
-  /// Where a document's translation stands.
-  pub async fn document_translation_state(
-    &self,
-    query: &DocumentStateQuery,
-  ) -> Result<DocumentTranslationState, ClientFailure> {
-    answer(self.get(&["documents", "translations", "state"]).query(query)).await
-  }
-
-  /// A document's translated parts.
-  pub async fn document_translation_parts(
-    &self,
-    query: &DocumentPartsQuery,
-  ) -> Result<Page<DocumentPart>, ClientFailure> {
-    answer(self.get(&["documents", "translations", "parts"]).query(query)).await
-  }
-
-  /// The event stream as it comes, from the event `after` names or from now.
-  pub async fn events(
-    &self,
-    after: Option<i64>,
-  ) -> Result<impl Stream<Item = Result<Event, ClientFailure>> + Send + 'static, ClientFailure> {
-    let mut request = self
-      .get(&["events"])
-      .header(ACCEPT, "text/event-stream")
-      .query(&[("after", after.unwrap_or_default())]);
-    if let Some(after) = after {
-      request = request.header("Last-Event-ID", after.to_string());
-    }
-    let response = request.send().await.map_err(|error| ClientFailure::Unreachable(error.to_string()))?;
-    let response = checked(response).await?;
-    let stream = SseStream::from_bytes_stream(response.bytes_stream()).filter_map(|event| async move {
-      match event {
-        Err(error) => Some(Err(ClientFailure::Unreadable(error.to_string()))),
-        // A comment line keeps the stream open and carries no event.
-        Ok(event) => event.data.map(|data| {
-          serde_json::from_str::<Event>(&data).map_err(|error| ClientFailure::Unreadable(error.to_string()))
-        }),
-      }
-    });
-    Ok(stream)
-  }
 }
 
 async fn checked(response: Response) -> Result<Response, ClientFailure> {
@@ -268,15 +176,4 @@ async fn answer<T: DeserializeOwned>(request: RequestBuilder) -> Result<T, Clien
   let response = request.send().await.map_err(|error| ClientFailure::Unreachable(error.to_string()))?;
   let response = checked(response).await?;
   response.json::<T>().await.map_err(|error| ClientFailure::Unreadable(error.to_string()))
-}
-
-async fn empty(request: RequestBuilder) -> Result<(), ClientFailure> {
-  let response = request.send().await.map_err(|error| ClientFailure::Unreachable(error.to_string()))?;
-  checked(response).await?;
-  Ok(())
-}
-
-/// A body written as JSON without a type of its own, for a call whose body is built by the caller.
-pub fn json<T: Serialize>(value: &T) -> Result<serde_json::Value, ClientFailure> {
-  serde_json::to_value(value).map_err(|error| ClientFailure::Unreadable(error.to_string()))
 }

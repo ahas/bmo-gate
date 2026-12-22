@@ -46,8 +46,7 @@ reqwest = { version = "0.13.5", features = ["json", "query", "stream"] }
 sea-orm = { version = "1.1.17", default-features = false, features = ["macros", "runtime-tokio-rustls", "sqlx-postgres"] }
 sea-orm-migration = { version = "1.1.17", default-features = false, features = ["runtime-tokio-rustls", "sqlx-postgres"] }
 serde = { version = "1.0.219", features = ["derive"] }
-# The old archive's floats are read back exactly, so the migration compares equal rather than one ULP apart.
-serde_json = { version = "1.0.140", features = ["float_roundtrip"] }
+serde_json = "1.0.140"
 sha2 = "0.10.9"
 sqlx = { version = "0.8.6", default-features = false, features = ["postgres", "runtime-tokio"] }
 sse-stream = "0.2.6"
@@ -55,8 +54,6 @@ tempfile = "3.20.0"
 thiserror = "2.0.21"
 tokio = { version = "1.53.3", features = ["fs", "io-std", "io-util", "macros", "net", "process", "rt", "rt-multi-thread", "signal", "sync", "test-util", "time"] }
 toml = { version = "0.8.23", default-features = false, features = ["parse"] }
-unicode-normalization = "0.1.25"
-unicode-segmentation = "1.12.0"
 url = "2.5.8"
 
 [package]
@@ -108,7 +105,6 @@ gate-store.workspace = true
 # The translator's tool, its call answered against a stand-in gate.
 gate-reference-tool.workspace = true
 gate-translate-tool.workspace = true
-gate-words.workspace = true
 http-body-util.workspace = true
 hyper.workspace = true
 hyper-util.workspace = true

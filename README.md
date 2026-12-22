@@ -23,9 +23,8 @@ Every other unit is reached through standard APIs alone, and of other repositori
 | Folder | What it holds |
 |---|---|
 | `crates/` | The Rust crates the root package is built from: the contract and its client, the store, the codes, the ports to the other units, the policy, the words, the markup, the runs, the translation stages, the reference road, the service's routes and the unit command |
-| `deploy/` | The service unit the testbed's deployment keeps on the operations machine, `bmo-gate-server.service`, and the units marked `retire` that the deployment stops, disables and unlinks |
+| `deploy/` | The service unit the testbed's deployment keeps on the operations machine, `bmo-gate-server.service` |
 | `docs/` | The documents, which come before the code: start with `docs/layout.md`, and read `docs/api.md` for the public API and `docs/openapi.json` for its machine form |
-| `package/` | The TypeScript client generated from `docs/openapi.json` |
 | `runtime/` | The GGUF engine's unit templates and node setup (`docs/gguf-llm.md`) |
 | `src/` | The root package: the version, the `gate-server` binary and the `bmo-gate` unit command |
 | `tests/` | Every test of the repository |

@@ -8,7 +8,7 @@ use std::sync::LazyLock;
 
 use regex::Regex;
 
-use crate::js::{SPACE, chars, is_space, text};
+use crate::js::{SPACE, is_space, text};
 
 // Korean letters: jamo, compatibility jamo, and the syllables with their extensions.
 const HANGUL: &str =
@@ -19,8 +19,6 @@ static BARE: LazyLock<Regex> = LazyLock::new(|| {
 });
 static SENTENCE_LETTER: LazyLock<Regex> =
   LazyLock::new(|| Regex::new(&format!(r#"[{SPACE}<>"'`{HANGUL}]"#)).expect("a sentence's letter"));
-static GLUED: LazyLock<Regex> =
-  LazyLock::new(|| Regex::new(&format!(r"^[)\]}}.,;:!?]*[{HANGUL}]")).expect("a glued letter"));
 static TRAILING: LazyLock<Regex> = LazyLock::new(|| {
   Regex::new("[.,;:!?'\"\u{2026}\u{3002}\u{3001}\u{300d}\u{300f}\u{300b}\u{ff09}]+$")
     .expect("trailing marks")
@@ -122,12 +120,6 @@ pub fn bare_address_at(text: &[char], at: usize) -> Option<String> {
   (!url.is_empty() && is_web_address(&url)).then_some(url)
 }
 
-/// Whether the sentence runs on with no space after the address that ends at `end`: a Korean letter straight
-/// after it, or after the closing brackets and punctuation it left behind.
-pub fn glued_after_address(text: &[char], end: usize) -> bool {
-  GLUED.is_match(&self::text(&text[end.min(text.len())..]))
-}
-
 /// Where a web address stands in a text, end exclusive.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct FoundAddress {
@@ -180,9 +172,4 @@ pub fn web_addresses(text: &[char]) -> Vec<FoundAddress> {
   }
 
   found
-}
-
-/// The addresses a text names, read off its characters.
-pub fn web_addresses_in(text: &str) -> Vec<FoundAddress> {
-  web_addresses(&chars(text))
 }

@@ -10,6 +10,5 @@
   "tests/server/restart.rs": 1,
   "tests/server/work.rs": 1,
   "tests/stages/markdown.rs": 4,
-  "tests/stages/records.rs": 1,
-  "tests/store/import.rs": 1
+  "tests/stages/records.rs": 1
 }

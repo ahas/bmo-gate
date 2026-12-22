@@ -157,10 +157,3 @@ export function sshNodeCalls(runner: NodeRunner, target: Extract<NodeConnection,
 export function connectionCalls(connection: NodeConnection, runner: NodeRunner, console: string): NodeCalls {
   return connection.kind === "console" ? nodeCalls(runner, console, connection.agent) : sshNodeCalls(runner, connection);
 }
-
-/** The node reached by its registered name, or why it could not be. */
-export async function reachNode(name: string, runner: NodeRunner, console: string, command?: readonly string[]): Promise<NodeCalls | string> {
-  const connection = await readConnection(name, runner, command);
-
-  return typeof connection === "string" ? connection : connectionCalls(connection, runner, console);
-}

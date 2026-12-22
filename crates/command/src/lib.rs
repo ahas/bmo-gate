@@ -1,5 +1,5 @@
 //! The gate's unit command, `bmo-gate` (`docs/boundary-api.md`, 「The unit command」): the nouns it declares when
-//! asked `nouns` — none — and its own `health`, `records` and `import`, each answering in English. A run reads the
+//! asked `nouns` — none — and its own `health` and `records`, each answering in English. A run reads the
 //! settings the service reads, and with them the gate's own database and data root.
 
 pub mod health;
@@ -78,7 +78,7 @@ fn credentials(settings: &Settings) -> Result<Credentials, Fault> {
 
 /// The command's words: `nouns`, or one of its own.
 #[derive(Parser, Debug)]
-#[command(name = "bmo-gate", version = VERSION, about = "The gate's health, records and archive import")]
+#[command(name = "bmo-gate", version = VERSION, about = "The gate's health and records")]
 pub struct Cli {
   #[command(subcommand)]
   pub noun: Noun,
@@ -94,23 +94,6 @@ pub enum Noun {
   Translate(translate::TranslateArgs),
   /// Every row of one of the gate's own tables, one JSON object a line, and no noun.
   Records(records::RecordsArgs),
-  /// Moves the old archive's gate tables from the item's export into this store (TODO #1923), and no noun.
-  #[command(disable_help_flag = true)]
-  Import(ImportArgs),
-}
-
-/// What `import` is given.
-#[derive(clap::Args, Debug)]
-pub struct ImportArgs {
-  /// The export directory the item's export hand wrote.
-  #[arg(long)]
-  pub export: PathBuf,
-  /// The PostgreSQL address of this store.
-  #[arg(long)]
-  pub database: String,
-  /// Reads the export and reports what it would write, writing nothing.
-  #[arg(long)]
-  pub dry_run: bool,
 }
 
 /// The settings file this run reads.
@@ -142,26 +125,6 @@ pub async fn dispatch(noun: Noun) -> Answered {
     Noun::Health => health::health(&settings_path()).await,
     Noun::Translate(args) => translate::translate(&settings_path(), args).await,
     Noun::Records(args) => records::records(args).await,
-    Noun::Import(args) => moved(args).await,
-  }
-}
-
-/// The old archive's gate tables moved into this store: the report printed, and a failure where the
-/// count-and-sample compare found one.
-async fn moved(args: ImportArgs) -> Answered {
-  match gate_store::import::run(&args.database, &args.export, args.dry_run).await {
-    Ok(report) => {
-      let lines = report.lines();
-      if report.sample.failures.is_empty() {
-        Ok(lines)
-      } else {
-        Err(Fault::Failed {
-          lines,
-          said: format!("{} rows failed to compare", report.sample.failures.len()),
-        })
-      }
-    }
-    Err(said) => Err(Fault::failed(said)),
   }
 }
 

@@ -1,4 +1,4 @@
-//! The gate's contract in Rust (`docs/api.md`): every body and answer as a type, every route a unit calls as a call,
+//! The gate's contract in Rust (`docs/api.md`): every body and answer as a type, each call made on its routes,
 //! and the OpenAPI document generated from those types. The server answers in these types, so the document, the server and the client never drift apart.
 
 pub mod client;

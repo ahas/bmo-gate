@@ -15,7 +15,7 @@ fn an_address_ends_where_the_sentence_takes_over() {
 
 #[test]
 fn a_link_and_a_bare_address_are_found_in_order() {
-  let found = web_addresses_in("see [docs](https://a.example/x) and https://b.example/y.");
+  let found = web_addresses(&chars("see [docs](https://a.example/x) and https://b.example/y."));
 
   assert_eq!(
     found.iter().map(|one| one.url.as_str()).collect::<Vec<_>>(),

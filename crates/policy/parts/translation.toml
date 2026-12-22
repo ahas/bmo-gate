@@ -1,5 +1,4 @@
-# The translator's languages and how its readings weigh a text (docs/api.md, 「Translations」; docs/boundary-api.md,
-# 「For bmo-job」).
+# The translator's languages and how its readings weigh a text (docs/api.md, 「Translations」).
 
 # The language a worker reads, which the worker instructions put a text into: the worker's reader reads into it.
 worker_language = "en"

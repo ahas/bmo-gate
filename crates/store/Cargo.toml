@@ -8,7 +8,6 @@ publish = false
 
 [dependencies]
 async-trait.workspace = true
-# The export the import reads: one JSON object a row.
 serde_json.workspace = true
 sea-orm.workspace = true
 sea-orm-migration.workspace = true

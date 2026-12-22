@@ -1,4 +1,4 @@
-//! The translator's readings (`docs/boundary-api.md`, 「For bmo-job」): a text read in a language its reader takes,
+//! The translator's readings (`docs/api.md`, 「Translations」): a text read in a language its reader takes,
 //! its parts in another language alone put into it by the agency's translation line (`docs/boundary-api.md`, 「The
 //! translation line」), no more out at once across every reading standing than the translation policy's bound
 //! (`docs/api.md`, 「Translations」), each part standing beside
@@ -369,7 +369,7 @@ async fn part_into(
   ask: &Ask,
 ) -> Option<String> {
   match reader {
-    Reader::Record => match record.korean_part(part, None).await {
+    Reader::Record => match record.korean_part(part).await {
       Ok(text) => Some(text),
       Err(fault) => {
         record.log.push(format!("a part stays in its original: {fault}"));

@@ -285,7 +285,6 @@ dependencies = [
  "gate-stages",
  "gate-store",
  "gate-translate-tool",
- "gate-words",
  "http-body-util",
  "hyper",
  "hyper-util",
@@ -308,13 +307,11 @@ name = "bmo-gate-client"
 version = "0.0.0"
 dependencies = [
  "bmo-app-transport",
- "futures-util",
  "gate-codes",
  "reqwest",
  "schemars",
  "serde",
  "serde_json",
- "sse-stream",
  "thiserror",
  "url",
 ]
@@ -838,17 +835,14 @@ dependencies = [
  "gate-server",
  "gate-store",
  "sea-orm",
- "tokio",
 ]
 
 [[package]]
 name = "gate-markup"
 version = "0.0.0"
 dependencies = [
- "gate-policy",
  "pulldown-cmark",
  "regex",
- "unicode-segmentation",
  "url",
 ]
 
@@ -879,17 +873,13 @@ name = "gate-reference"
 version = "0.0.0"
 dependencies = [
  "chrono",
- "futures-util",
  "gate-markup",
  "gate-policy",
  "gate-ports",
  "gate-runs",
  "gate-stages",
- "gate-words",
  "regex",
- "sea-orm",
  "serde",
- "serde_json",
  "tokio",
 ]
 
@@ -937,10 +927,8 @@ dependencies = [
  "gate-stages",
  "gate-store",
  "sea-orm",
- "sea-orm-migration",
  "serde",
  "serde_json",
- "sha2",
  "tokio",
  "toml",
 ]
@@ -958,7 +946,6 @@ dependencies = [
  "gate-words",
  "markdown",
  "regex",
- "reqwest",
  "sea-orm",
  "serde",
  "serde_json",
@@ -3152,12 +3139,6 @@ name = "unicode-properties"
 version = "0.1.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7df058c713841ad818f1dc5d3fd88063241cc61f49f5fbea4b951e8cf5a8d71d"
-
-[[package]]
-name = "unicode-segmentation"
-version = "1.13.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c6f5d3c3b1bf09027a88a6bc961fc00497d651009560b5463668dc81b0fa87a8"
 
 [[package]]
 name = "unicode-xid"

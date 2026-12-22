@@ -23,9 +23,8 @@
 | フォルダ | 内容 |
 |---|---|
 | `crates/` | ルートパッケージを構成する Rust クレート:契約とそのクライアント、ストア、コード、他ユニットへのポート、ポリシー、語、マークアップ、実行、翻訳ステージ、参照の経路、サービスのルート、ユニットコマンド |
-| `deploy/` | テストベッドのデプロイが運用マシン上で維持するサービスユニット `bmo-gate-server.service` と、デプロイが停止・無効化・リンク解除する `retire` 指定のユニット |
+| `deploy/` | テストベッドのデプロイが運用マシン上で維持するサービスユニット `bmo-gate-server.service` |
 | `docs/` | コードに先立つドキュメント。まず `docs/layout.md` を読み、公開 API は `docs/api.md`、その機械可読形式は `docs/openapi.json` を参照してください |
-| `package/` | `docs/openapi.json` から生成した TypeScript クライアント |
 | `runtime/` | GGUF エンジンのユニットテンプレートとノードのセットアップ(`docs/gguf-llm.md`) |
 | `src/` | ルートパッケージ:バージョン、`gate-server` バイナリ、`bmo-gate` ユニットコマンド |
 | `tests/` | リポジトリのすべてのテスト |

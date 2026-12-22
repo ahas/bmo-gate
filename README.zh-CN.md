@@ -19,9 +19,8 @@
 | 目录 | 内容 |
 |---|---|
 | `crates/` | 构成根包的 Rust crate:契约及其客户端、存储、错误码、通往其他单元的端口、策略、词语、标记、运行、翻译阶段、参考资料路径、服务路由以及单元命令 |
-| `deploy/` | 测试台的部署在运维机器上维护的服务单元 `bmo-gate-server.service`,以及标记为 `retire`、由部署停止、禁用并取消链接的单元 |
+| `deploy/` | 测试台的部署在运维机器上维护的服务单元 `bmo-gate-server.service` |
 | `docs/` | 先于代码的文档:从 `docs/layout.md` 读起,公开 API 见 `docs/api.md`,其机器可读形式见 `docs/openapi.json` |
-| `package/` | 由 `docs/openapi.json` 生成的 TypeScript 客户端 |
 | `runtime/` | GGUF 引擎的单元模板和节点配置(`docs/gguf-llm.md`) |
 | `src/` | 根包:版本、`gate-server` 二进制和 `bmo-gate` 单元命令 |
 | `tests/` | 仓库的全部测试 |

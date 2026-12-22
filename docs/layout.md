@@ -12,7 +12,6 @@ the judgements and road records the gate keeps.
 | `runtime/` | The GGUF engine's unit templates and node setup (`docs/gguf-llm.md`) |
 | `training/` | The tooling the deployment runs on the operations machine: a Bun project of its own, which places a GGUF model on a node (`docs/gguf-llm.md`) |
 | `deploy/` | The service unit the testbed's deployment keeps |
-| `package/` | The TypeScript client generated from `docs/openapi.json`, which any TypeScript caller uses |
 | `docs/` | The documents, which come before the code |
 | `tools/` | The tools a tool host places: the translator's tool and the brain's index tool, each a folder with its manifest, its schemas, its manual and its executable's crate (`docs/api.md`, 「The tools a tool host places」) |
 | `tests/` | Every test of the repository, whatever its language |
@@ -53,16 +52,15 @@ The testbed deploys the repository as `testbed.toml` declares it (the testbed's 
 `docs/deploy.md`).
 
 - **The deploy tree is the gate's own,** `~/.local/share/bmo-gate/deploy`, a release of the whole commit with the
-  two binaries in its `bin/`: `gate-server` and `bmo-gate`. The runtime data root is the shared one,
+  four binaries in its `bin/`: `gate-server`, `bmo-gate`,
+  `gate-translate-tool` and `gate-reference-tool`. The runtime data root is the shared one,
   `~/.local/share/bmo/data`.
 - **Two files each release links to the data root's `env/`:** its `settings.toml`, the service's settings
   (`docs/boundary-api.md`, 「Configuration」), to `env/gate.toml`, and the tooling's
   `training/tooling/tooling.toml` (`docs/training.md`, 「The tooling and its settings」) to `env/gate-tooling.toml`.
   The tooling's packages are installed in the build tree and written into the release, which carries them built.
 - **The unit is `deploy/`'s:** `bmo-gate-server.service`, the service, is the one the deployment waits on,
-  through `bmo-gate health`. Four units stand marked `retire` — `bmo-laya-relay.service`, `bmo-gate.service`,
-  `bmo-gate-judge.service` and `bmo-gate-train.service` — which the deployment stops, disables and unlinks once
-  the service is up; a later commit removes their files.
+  through `bmo-gate health`.
 - **The unit command stands beside `bmo`:** before the release is put live, `bmo-gate` is stood in the folder
   holding `bmo`, the first folder `bmo` looks for unit commands in (`docs/boundary-api.md`, 「The unit command」). It
   is a script that runs the deploy tree's own link, which stands across releases, and names the settings that tree

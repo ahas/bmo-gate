@@ -4,8 +4,7 @@
 //! A rendering whose numbered or bulleted lines ran together, which handed a paragraph back in English, changed a
 //! fenced block or used a term the owner banned is asked for again; one still wrong after the last ask leaves the
 //! part in its original, and a banned term that stays is said in the log. A rendering that passed every check is
-//! kept under the English part and what it was told it is, and read back before the line is asked, so the same
-//! English is rendered once.
+//! kept under the English part and read back before the line is asked, so the same English is rendered once.
 
 use std::collections::HashSet;
 use std::sync::{Arc, LazyLock};
@@ -19,12 +18,11 @@ use regex::Regex;
 
 use crate::Stages;
 use crate::document_translation::{Kept, Outcome, translate_part};
-use crate::markdown::{TRANSLATION_PART_TOKENS, shown_part, translation_parts};
 use crate::markdown_shape::{list_shape, prose_blocks};
 use crate::translator::{Ask, Purpose, keep_under, recalled_under};
 
-// The documents a part's rendering is kept under, each named also for what the part was told it is.
-const KEPT_KOREAN: &str = "record-ko";
+// The documents a part's rendering is kept under.
+const KEPT_KOREAN: &str = "record-ko:text";
 
 // What is wrong with a part's rendering: numbered or bulleted lines run together, a paragraph of the English handed
 // back as it came, a fenced block not handed back byte for byte in its place, or a term the owner bans.
@@ -43,21 +41,6 @@ static PLAIN_WORD: LazyLock<Regex> =
 /// came is a rendering of it, not English left behind.
 pub fn plain_words(block: &str) -> usize {
   block.split_whitespace().filter(|token| PLAIN_WORD.is_match(token)).count()
-}
-
-// A one-line text's rendering as it stands: its first line alone, with no full stop the English does not end on.
-fn one_line(part: &str, korean: &str, line: Option<&str>) -> String {
-  if line.is_none() {
-    return korean.to_owned();
-  }
-
-  let first = korean.trim().lines().next().unwrap_or_default().trim_end();
-
-  if part.trim_end().ends_with('.') {
-    first.to_owned()
-  } else {
-    first.trim_end_matches('.').to_owned()
-  }
 }
 
 // The note a part is asked for again under: the last answer, and each thing wrong with it.
@@ -91,13 +74,6 @@ fn correction(korean: &str, faults: &PartFaults) -> String {
 
   lines.push("Translate the part again, whole.".to_owned());
   lines.join("\n")
-}
-
-// The note a one-line text is asked under: one short line, with no full stop the English does not have.
-fn line_note(line: &str) -> String {
-  format!(
-    "This text is the item's {line}: answer one short line in the plain written style, with no full stop the English does not have."
-  )
 }
 
 /// One record's reading under way: the glossary the rendering is held to, the English test, what each part is asked
@@ -135,14 +111,12 @@ impl<'a> Record<'a> {
     }
   }
 
-  /// One part into the owner's language, or what kept it from coming back. `line` names what a one-line text is
-  /// — a title, a state line — whose rendering is kept apart and ends on no full stop the English does not end on.
-  /// A dash the line left between words is set right as every notice's is.
-  pub async fn korean_part(&mut self, part: &str, line: Option<&str>) -> Result<String, String> {
+  /// One part into the owner's language, or what kept it from coming back. A dash the line left between words is
+  /// set right as every notice's is.
+  pub async fn korean_part(&mut self, part: &str) -> Result<String, String> {
     let stages = self.stages;
-    let shelf = format!("{KEPT_KOREAN}:{}", line.unwrap_or("text").replace(' ', "-"));
 
-    if let Some(kept) = recalled_under(stages, &shelf, &TRANSLATION.owner_language, part).await
+    if let Some(kept) = recalled_under(stages, KEPT_KOREAN, &TRANSLATION.owner_language, part).await
       && banned_terms_in(&kept, &self.glossary).is_empty()
     {
       return Ok(kept);
@@ -150,8 +124,7 @@ impl<'a> Record<'a> {
 
     let attempts = TRANSLATION.record_attempts.max(1);
     let ask = Arc::clone(&self.ask);
-    let own = line.map(line_note);
-    let mut note = own.clone();
+    let mut note = None;
     let mut attempt = 1;
 
     loop {
@@ -165,7 +138,7 @@ impl<'a> Record<'a> {
       )
       .await;
       let korean = match outcome {
-        Outcome::Translated(text) => one_line(part, &without_dashes(&text, false), line),
+        Outcome::Translated(text) => without_dashes(&text),
         Outcome::Mismatch(lost) => return Err(lost.to_string()),
         Outcome::Unanswered => return Err("the translation line did not answer".to_owned()),
       };
@@ -173,7 +146,7 @@ impl<'a> Record<'a> {
       let whole = !faults.lists_lost && faults.left_english.is_empty() && !faults.fences_changed;
 
       if whole && faults.banned.is_empty() {
-        if let Err(why) = keep_under(stages, &shelf, &TRANSLATION.owner_language, part, &korean).await {
+        if let Err(why) = keep_under(stages, KEPT_KOREAN, &TRANSLATION.owner_language, part, &korean).await {
           self.log.push(format!("a part's rendering could not be kept: {why}"));
         }
 
@@ -201,32 +174,8 @@ impl<'a> Record<'a> {
         ));
       }
 
-      let wrong = correction(&korean, &faults);
-
-      note = Some(own.as_ref().map_or_else(|| wrong.clone(), |own| format!("{own}\n\n{wrong}")));
+      note = Some(correction(&korean, &faults));
       attempt += 1;
     }
-  }
-
-  /// A whole English text into the owner's language, or what kept one of its parts from coming back: the text cut
-  /// the way a document is, a part not in English staying as it was written.
-  pub async fn korean_of_record(&mut self, text: &str, line: Option<&str>) -> Result<String, String> {
-    let mut joined = String::new();
-
-    for part in translation_parts(text, TRANSLATION_PART_TOKENS) {
-      if !self.english.written(&part) {
-        joined.push_str(&part);
-        continue;
-      }
-
-      let korean = self.korean_part(&part, line).await?;
-      // The gate trims what it hands back, so a part keeps the blank lines it opened and closed on.
-      let opening: String = part.chars().take_while(|char| char.is_whitespace()).collect();
-
-      joined.push_str(&opening);
-      joined.push_str(&shown_part(&part, korean.trim_start()));
-    }
-
-    Ok(joined)
   }
 }

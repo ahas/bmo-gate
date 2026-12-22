@@ -163,8 +163,6 @@ why = "The paint tool has a draw's texts put into English before a model reads t
 #   the `service:web` line, or under the gate's token until the item that removes it.
 # no relation: the job service's todo tool reads the kept translations under agency's key, judged by the `service:agency` line.
 
-# --- #4926
-
 [[relation]]
 subject = "service:research"
 relation = "editor"

@@ -1,9 +1,8 @@
-//! The gate's store (`docs/boundary-api.md`, 「What the gate owns」): its eleven tables in a database of its
+//! The gate's store (`docs/boundary-api.md`, 「What the gate owns」): its seven tables in a database of its
 //! own, the migrations that make them, the entities its code reads and writes them through, and the
 //! connection every reader opens.
 
 pub mod entity;
-pub mod import;
 pub mod migration;
 
 use std::str::FromStr;

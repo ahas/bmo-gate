@@ -7,8 +7,6 @@ license.workspace = true
 publish = false
 
 [dependencies]
-gate-policy.workspace = true
 pulldown-cmark.workspace = true
 regex.workspace = true
-unicode-segmentation.workspace = true
 url.workspace = true

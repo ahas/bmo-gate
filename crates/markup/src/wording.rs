@@ -1,7 +1,6 @@
 //! The words the owner banned (`WORDING.md`), read out of the document and found in a text: the net every
 //! writer of the system's own words is held to, outside the spans a text quotes.
 
-use std::path::Path;
 use std::sync::LazyLock;
 
 use regex::Regex;
@@ -26,37 +25,11 @@ pub struct BannedTerm {
   pub keeps: Vec<String>,
 }
 
-/// A use of a banned term the document allows in one file, on the line holding the excerpt.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct AllowedUse {
-  pub lang: String,
-  pub term: String,
-  pub path: String,
-  pub excerpt: String,
-}
-
-/// The document's lists: the banned terms and the uses it allows.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct Glossary {
-  pub banned: Vec<BannedTerm>,
-  pub allowed: Vec<AllowedUse>,
-}
-
-/// One line of a text using a banned term: its number, counted from one, the line and the term.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct WordingHit {
-  pub line: usize,
-  pub text: String,
-  pub term: BannedTerm,
-}
-
 /// The document the banned words are read out of, at the source root.
-pub const WORDING_DOCUMENT: &str = "WORDING.md";
+const WORDING_DOCUMENT: &str = "WORDING.md";
 
 static BANNED_LINE: LazyLock<Regex> =
   LazyLock::new(|| Regex::new(r"^- ([a-z]{2,3}) · (.+?) → (.+?)(?: — (.*))?$").unwrap());
-static ALLOWED_LINE: LazyLock<Regex> =
-  LazyLock::new(|| Regex::new(r"^- ([a-z]{2,3}) · (.+?) · (\S+) · (.+) — .+$").unwrap());
 static OWN_SENSE_LINE: LazyLock<Regex> =
   LazyLock::new(|| Regex::new(r"^- ([a-z]{2,3}) · (.+?) · (.+?) — .+$").unwrap());
 
@@ -84,13 +57,7 @@ pub fn line_language(line: &str) -> &'static str {
 /// in, or a phrase of a word's own sense that names no banned term or does not hold it, is a fault in
 /// the document.
 pub fn parse_glossary(text: &str) -> Result<Vec<BannedTerm>, String> {
-  parse_wording(text).map(|glossary| glossary.banned)
-}
-
-/// The document's lists out of its own sections, held to the rules `parse_glossary` holds them to.
-pub fn parse_wording(text: &str) -> Result<Glossary, String> {
   let mut banned: Vec<BannedTerm> = Vec::new();
-  let mut allowed: Vec<AllowedUse> = Vec::new();
   let mut section = "";
   let checked = |lang: &str, line: &str| -> Result<String, String> {
     if KNOWN_LANGUAGES.contains(&lang) {
@@ -116,15 +83,6 @@ pub fn parse_wording(text: &str) -> Result<Glossary, String> {
           keeps: Vec::new(),
         });
       }
-    } else if section == "Allowed uses" {
-      if let Some(found) = ALLOWED_LINE.captures(line) {
-        allowed.push(AllowedUse {
-          lang: checked(&found[1], line)?,
-          term: found[2].to_owned(),
-          path: found[3].to_owned(),
-          excerpt: found[4].to_owned(),
-        });
-      }
     } else if section == "Uses in the word's own sense"
       && let Some(found) = OWN_SENSE_LINE.captures(line)
     {
@@ -143,16 +101,7 @@ pub fn parse_wording(text: &str) -> Result<Glossary, String> {
     }
   }
 
-  Ok(Glossary { banned, allowed })
-}
-
-/// The banned terms as the document at the source root lists them, or none where it cannot be read: a
-/// report is not held to a document nobody can read.
-pub fn read_glossary(source: &Path) -> Vec<BannedTerm> {
-  std::fs::read_to_string(source.join(WORDING_DOCUMENT))
-    .ok()
-    .and_then(|text| parse_glossary(&text).ok())
-    .unwrap_or_default()
+  Ok(banned)
 }
 
 fn hangul_syllable(c: char) -> bool {
@@ -215,90 +164,4 @@ pub fn banned_terms_line(terms: &[BannedTerm]) -> String {
     .map(|term| format!("\"{}\" → {}", term.term, term.instead))
     .collect::<Vec<_>>()
     .join("; ")
-}
-
-/// Every use of a banned term in a text, a line at a time and on the lines of the term's own language,
-/// quoted spans and all: what a file of the repository is held to.
-pub fn find_banned(text: &str, banned: &[BannedTerm]) -> Vec<WordingHit> {
-  let mut hits = Vec::new();
-
-  for (index, line) in text.split('\n').enumerate() {
-    let lang = line_language(line);
-
-    for term in banned.iter().filter(|term| term.lang == lang && used_in(line, term)) {
-      hits.push(WordingHit {
-        line: index + 1,
-        text: line.to_owned(),
-        term: term.clone(),
-      });
-    }
-  }
-
-  hits
-}
-
-// A banned term's line in the list's own shape.
-fn banned_line(term: &BannedTerm) -> String {
-  let when = term.when.as_ref().map(|when| format!(" — {when}")).unwrap_or_default();
-
-  format!("- {} · {} → {}{when}", term.lang, term.term, term.instead)
-}
-
-/// The document with new banned lines written after the last entry of its list, and the entries written.
-/// A term the list already bans in that language is passed over rather than written twice, and a line that
-/// would not read back as the entry it was meant to be is refused, so nothing is written that the check
-/// would then read otherwise.
-pub fn add_banned_terms(text: &str, entries: &[BannedTerm]) -> Result<(String, Vec<BannedTerm>), String> {
-  let held = parse_glossary(text)?;
-  let mut added: Vec<BannedTerm> = Vec::new();
-
-  for entry in entries {
-    let known = |one: &BannedTerm| one.lang == entry.lang && one.term == entry.term;
-
-    if !held.iter().any(known) && !added.iter().any(known) {
-      added.push(entry.clone());
-    }
-  }
-
-  if added.is_empty() {
-    return Ok((text.to_owned(), added));
-  }
-
-  let lines: Vec<&str> = text.split('\n').collect();
-  let heading = lines
-    .iter()
-    .position(|line| *line == "## Banned terms")
-    .ok_or_else(|| format!("{WORDING_DOCUMENT}: there is no \"## Banned terms\" list to add to"))?;
-  let mut end = lines
-    .iter()
-    .skip(heading + 1)
-    .position(|line| line.starts_with("## "))
-    .map_or(lines.len(), |at| heading + 1 + at);
-
-  while end > heading + 1 && lines[end - 1].trim().is_empty() {
-    end -= 1;
-  }
-
-  let written: Vec<String> = added.iter().map(banned_line).collect();
-  let result = lines[..end]
-    .iter()
-    .map(|line| (*line).to_owned())
-    .chain(written)
-    .chain(lines[end..].iter().map(|line| (*line).to_owned()))
-    .collect::<Vec<_>>()
-    .join("\n");
-  let reread = parse_glossary(&result)?;
-
-  for entry in &added {
-    let back = reread.iter().find(|one| one.lang == entry.lang && one.term == entry.term);
-
-    if back.is_none_or(|back| back.instead != entry.instead || back.when != entry.when) {
-      return Err(format!(
-        "{WORDING_DOCUMENT}: the line for \"{}\" would not read back as written",
-        entry.term
-      ));
-    }
-  }
-
-  Ok((result, added))
 }

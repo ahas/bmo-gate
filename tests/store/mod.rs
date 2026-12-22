@@ -2,5 +2,4 @@
 //! suite's PostgreSQL server.
 
 mod entities;
-mod import;
 mod migration;

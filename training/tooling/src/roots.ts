@@ -1,5 +1,5 @@
 import { homedir } from "node:os";
-import { dirname, join, relative, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 
 import { optionalText, settingsPath, SettingsRefused } from "./settings";
 
@@ -14,22 +14,6 @@ export function sourceRoot(): string {
 /** The repository the tooling stands in, whose `runtime/` and `training/` folders hold what goes to a node. */
 export function repositoryRoot(): string {
   return dirname(dirname(sourceRoot()));
-}
-
-// Where a unit of this project is linked from: this directory in the repository's main worktree, the
-// base checkout, whichever checkout the command runs in. A support worktree is a job's, moved from
-// branch to branch, and a unit linked into it would run whatever that job left there. Outside a git
-// checkout it is this directory itself.
-export function unitRoot(from: string = sourceRoot()): string {
-  const ask = (args: string[]): string | null => {
-    const done = Bun.spawnSync(["git", ...args], { cwd: from, stdin: "ignore" });
-
-    return done.exitCode === 0 ? done.stdout.toString().trim() : null;
-  };
-  const common = ask(["rev-parse", "--path-format=absolute", "--git-common-dir"]);
-  const top = ask(["rev-parse", "--show-toplevel"]);
-
-  return common === null || top === null ? from : join(dirname(common), relative(top, from));
 }
 
 // The home directory as the environment names it now. A process that has moved its home since it
@@ -63,11 +47,4 @@ export function dataRoot(): string {
 // A place under the runtime data root, named part by part.
 export function dataPath(...parts: string[]): string {
   return join(dataRoot(), ...parts);
-}
-
-// A worker's workbench: what its runs keep across sessions — collected checkpoints among them.
-// Under the data root so no checkout holds it, since what sits untracked inside a checkout is one
-// `git clean` from gone.
-export function workbenchPath(worker: string): string {
-  return dataPath("workbench", worker);
 }

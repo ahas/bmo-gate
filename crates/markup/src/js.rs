@@ -44,11 +44,6 @@ pub fn units(text: &str) -> usize {
   text.encode_utf16().count()
 }
 
-/// Characters' length in UTF-16 units.
-pub fn units_of(characters: &[char]) -> usize {
-  characters.iter().map(|character| character.len_utf16()).sum()
-}
-
 /// The characters of a text, which every reading here walks by index.
 pub fn chars(text: &str) -> Vec<char> {
   text.chars().collect()
@@ -87,11 +82,6 @@ pub fn rfind(characters: &[char], needle: &[char], before: usize) -> Option<usiz
   (0..=before.min(characters.len() - needle.len()))
     .rev()
     .find(|&at| characters[at..at + needle.len()] == *needle)
-}
-
-/// A text's character index as a UTF-16 count, given the byte index a regular expression found.
-pub fn units_before(text: &str, byte: usize) -> usize {
-  units(&text[..byte])
 }
 
 // Wyhash's secret, as Zig's standard library writes it.

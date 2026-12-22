@@ -6,8 +6,7 @@
 //! keeps its dashes: a code block or span, a quoted line, a web address, a dash standing alone in a table
 //! cell or at either end of a paragraph.
 //!
-//! A chat answer's line break is a line of its own on the screen, so a sentence ends with its line. A
-//! document wrapped at a fixed width is read with each paragraph or list item as one piece.
+//! A line break is a line of its own on the screen, so a sentence ends with its line.
 
 use std::sync::LazyLock;
 
@@ -18,16 +17,6 @@ use crate::web_address::web_addresses;
 
 static FENCE: LazyLock<Regex> = LazyLock::new(|| Regex::new(&format!("^[{SPACE}]*```")).expect("a fence"));
 static QUOTE: LazyLock<Regex> = LazyLock::new(|| Regex::new(&format!("^[{SPACE}]*>")).expect("a quote"));
-// A line that opens a block of its own rather than running on from the one above it.
-static BLOCK_START: LazyLock<Regex> = LazyLock::new(|| {
-  Regex::new(&format!(
-    "^[{SPACE}]*(?:$|[-*+\u{2022}][{SPACE}]|[0-9]{{1,3}}[.)][{SPACE}]|[\u{2460}-\u{2473}]|#|\\||>|```)"
-  ))
-  .expect("a block's start")
-});
-// A block that is one line whatever follows it.
-static ONE_LINE_BLOCK: LazyLock<Regex> =
-  LazyLock::new(|| Regex::new(&format!("^[{SPACE}]*(?:#|\\|)")).expect("a one-line block"));
 // What may follow a sentence's closing mark: any footnote mark, emphasis, quote or bracket closing on it,
 // then a space or the text's end.
 static AFTER_SENTENCE: LazyLock<Regex> = LazyLock::new(|| {
@@ -349,37 +338,26 @@ fn piece_without_dashes(text: &str) -> String {
   written + &js::text(&piece[from.min(piece.len())..])
 }
 
-/// A text with every dash left between words replaced; `wrapped` reads a paragraph or a list item of a
-/// document wrapped at a fixed width as one piece, where a chat answer's every line is one.
-pub fn without_dashes(text: &str, wrapped: bool) -> String {
+/// A text with every dash left between words replaced, a line at a time.
+pub fn without_dashes(text: &str) -> String {
   if !any_dash(text) {
     return text.to_owned();
   }
 
-  let mut pieces: Vec<(Vec<&str>, bool)> = vec![];
   let mut fenced = false;
 
-  for line in text.split('\n') {
-    let fence = FENCE.is_match(line);
-    let prose = !fence && !fenced && !QUOTE.is_match(line) && !js::trim(line).is_empty();
+  text
+    .split('\n')
+    .map(|line| {
+      let fence = FENCE.is_match(line);
+      let prose = !fence && !fenced && !QUOTE.is_match(line) && !js::trim(line).is_empty();
 
-    if fence {
-      fenced = !fenced;
-    }
-
-    match pieces.last_mut() {
-      Some((lines, true))
-        if wrapped && prose && !BLOCK_START.is_match(line) && !ONE_LINE_BLOCK.is_match(lines[0]) =>
-      {
-        lines.push(line);
+      if fence {
+        fenced = !fenced;
       }
-      _ => pieces.push((vec![line], prose)),
-    }
-  }
 
-  pieces
-    .iter()
-    .map(|(lines, prose)| if *prose { piece_without_dashes(&lines.join("\n")) } else { lines.join("\n") })
+      if prose { piece_without_dashes(line) } else { line.to_owned() }
+    })
     .collect::<Vec<_>>()
     .join("\n")
 }

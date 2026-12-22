@@ -60,10 +60,6 @@ export function lastOf(reading: Reading, flag: string): string | undefined {
   return reading.given[flag]?.at(-1);
 }
 
-export function allOf(reading: Reading, flag: string): string[] {
-  return reading.given[flag] ?? [];
-}
-
 export function asked(reading: Reading, flag: string): boolean {
   return flag in reading.given;
 }

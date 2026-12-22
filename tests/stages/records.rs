@@ -100,7 +100,7 @@ async fn record_ground(test: &str, wording: Option<&str>) -> Ground {
 async fn render(ground: &Ground, ask: Ask, text: &str) -> (Result<String, String>, Vec<String>) {
   let english = ground.stages.reading.english();
   let mut record = Record::new(&ground.stages, ground.stages.reading.glossary(), &english, ask);
-  let read = record.korean_of_record(text, None).await;
+  let read = record.korean_part(text).await;
 
   (read, record.log)
 }
@@ -352,21 +352,4 @@ async fn a_rendering_that_keeps_the_fenced_quote_stands_at_the_first_ask() {
   assert!(written.contains(&format!("```text\n{quote}\n```")));
   assert_eq!(written, fences_kept(&report));
   assert_eq!(asked.lock().unwrap().len(), 1);
-}
-
-#[tokio::test]
-async fn a_one_line_text_is_asked_as_one_short_line_under_its_note() {
-  let ground = record_ground("title", None).await;
-  let (ask, asked) = gate(|part, _| Some(format!("{}.", rendered(part))));
-  let english = ground.stages.reading.english();
-  let mut record = Record::new(&ground.stages, ground.stages.reading.glossary(), &english, ask);
-  let read = record.korean_of_record("Moved the gate run", Some("title")).await;
-
-  assert_eq!(read, Ok(rendered("Moved the gate run")), "no full stop the English does not have");
-  assert!(
-    asked.lock().unwrap()[0]
-      .note
-      .as_deref()
-      .is_some_and(|note| note.contains("the item's title") && note.contains("one short line"))
-  );
 }

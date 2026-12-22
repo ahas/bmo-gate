@@ -1,5 +1,5 @@
-//! The translator's languages and how its readings weigh a text (`docs/api.md`, 「Translations」;
-//! `docs/boundary-api.md`, 「For bmo-job」): the language a worker reads and the owner's language, which two of
+//! The translator's languages and how its readings weigh a text (`docs/api.md`, 「Translations」):
+//! the language a worker reads and the owner's language, which two of
 //! its readers put a text into, the name each language the translator takes is asked for by, the scripts each other
 //! language a person reads the console in is written in, how many Latin letters a
 //! Hangul syllable is weighed against before a text counts as English, how many times a part put into the owner's
