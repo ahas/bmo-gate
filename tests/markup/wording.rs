@@ -27,12 +27,11 @@ fn a_banned_word_is_found_outside_quotes_where_it_stands_alone_and_not_in_its_ow
 
 const SAMPLE: &str = "# Wording\n\n## Banned terms\n\n- Each line is `<language code> · <banned term> → <what to write>`.\n- en · tool strip → toolbar\n- en · fixing → editing — when it means editing\n- en · slot → position\n\n## Uses in the word's own sense\n\n- Each line is `<language code> · <banned term> · <a phrase holding the term>`.\n- en · slot · slot machine — a machine\n- en · slot · coin slot — an opening\n";
 
-fn term(term: &str, instead: &str, when: Option<&str>) -> BannedTerm {
+fn term(term: &str, instead: &str) -> BannedTerm {
   BannedTerm {
     lang: "en".to_owned(),
     term: term.to_owned(),
     instead: instead.to_owned(),
-    when: when.map(str::to_owned),
     keeps: vec![],
   }
 }
@@ -40,18 +39,11 @@ fn term(term: &str, instead: &str, when: Option<&str>) -> BannedTerm {
 #[test]
 fn the_list_is_read_from_its_own_sections_and_the_explanation_bullets_are_not() {
   let glossary = parse_glossary(SAMPLE).unwrap();
-  let mut slot = term("slot", "position", None);
+  let mut slot = term("slot", "position");
 
   slot.keeps = vec!["slot machine".to_owned(), "coin slot".to_owned()];
 
-  assert_eq!(
-    glossary,
-    [
-      term("tool strip", "toolbar", None),
-      term("fixing", "editing", Some("when it means editing")),
-      slot
-    ]
-  );
+  assert_eq!(glossary, [term("tool strip", "toolbar"), term("fixing", "editing"), slot]);
 }
 
 #[test]

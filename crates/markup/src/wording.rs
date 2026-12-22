@@ -14,14 +14,12 @@ pub static QUOTED_SPAN: LazyLock<Regex> = LazyLock::new(|| {
     .expect("a quoted span")
 });
 
-/// A word the owner banned (`WORDING.md`), with what to write instead, when the entry applies where its
-/// line says so, and the phrases in which it keeps its own sense and passes.
+/// A word the owner banned (`WORDING.md`), with what to write instead and the phrases in which it keeps its own sense and passes.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct BannedTerm {
   pub lang: String,
   pub term: String,
   pub instead: String,
-  pub when: Option<String>,
   pub keeps: Vec<String>,
 }
 
@@ -29,7 +27,7 @@ pub struct BannedTerm {
 const WORDING_DOCUMENT: &str = "WORDING.md";
 
 static BANNED_LINE: LazyLock<Regex> =
-  LazyLock::new(|| Regex::new(r"^- ([a-z]{2,3}) · (.+?) → (.+?)(?: — (.*))?$").unwrap());
+  LazyLock::new(|| Regex::new(r"^- ([a-z]{2,3}) · (.+?) → (.+?)(?: — .*)?$").unwrap());
 static OWN_SENSE_LINE: LazyLock<Regex> =
   LazyLock::new(|| Regex::new(r"^- ([a-z]{2,3}) · (.+?) · (.+?) — .+$").unwrap());
 
@@ -79,7 +77,6 @@ pub fn parse_glossary(text: &str) -> Result<Vec<BannedTerm>, String> {
           lang: checked(&found[1], line)?,
           term: found[2].to_owned(),
           instead: found[3].to_owned(),
-          when: found.get(4).map(|when| when.as_str().to_owned()),
           keeps: Vec::new(),
         });
       }

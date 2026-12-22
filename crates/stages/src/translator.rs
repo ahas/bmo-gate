@@ -1,4 +1,4 @@
-//! The translator's readings (`docs/api.md`, 「Translations」): a text read in a language its reader takes,
+//! The translator's readings: a text read in a language its reader takes,
 //! its parts in another language alone put into it by the agency's translation line (`docs/boundary-api.md`, 「The
 //! translation line」), no more out at once across every reading standing than the translation policy's bound
 //! (`docs/api.md`, 「Translations」), each part standing beside
