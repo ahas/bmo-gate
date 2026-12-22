@@ -1,10 +1,10 @@
 import { join } from "node:path";
 
-import { nodeCalls } from "./node-calls";
+import { nodeCalls, twice } from "./node-calls";
 import { homeDir } from "./roots";
 import { settingWords } from "./settings";
 
-import type { NodeCalls, NodeRunner, RunResult } from "./node-calls";
+import type { NodeCalls, NodeRunner } from "./node-calls";
 
 // How this project reaches a node by its registered name (the node unit's docs/nodes.md, 「Registering and
 // changing a node」).
@@ -139,16 +139,12 @@ export function scpDownloadArgs(target: Extract<NodeConnection, { kind: "ssh" }>
 /** The three calls on an ssh node: a batch login for a command, a copy each way for a file. A copy
  * that failed is made once more, as a console node's transfer is. */
 export function sshNodeCalls(runner: NodeRunner, target: Extract<NodeConnection, { kind: "ssh" }>): NodeCalls {
-  const twice = async (argv: readonly string[]): Promise<RunResult> => {
-    const first = await runner(argv);
-
-    return first.code === 0 ? first : { ...await runner(argv), attempts: 2 };
-  };
+  const transfer = twice(runner);
 
   return {
     exec: (command) => runner(sshExecArgs(target, command)),
-    upload: (local, remote) => twice(scpUploadArgs(target, local, remote)),
-    download: (remote, local) => twice(scpDownloadArgs(target, remote, local)),
+    upload: (local, remote) => transfer(scpUploadArgs(target, local, remote)),
+    download: (remote, local) => transfer(scpDownloadArgs(target, remote, local)),
   };
 }
 

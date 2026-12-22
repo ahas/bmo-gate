@@ -6,22 +6,15 @@ pub mod health;
 pub mod records;
 pub mod translate;
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use bmo_gate_client::Credentials;
 use clap::{Parser, Subcommand};
 use gate_server::designed;
+use gate_server::routes::health::bmo_version;
 use gate_server::settings::Settings;
 use sea_orm::DatabaseConnection;
-
-/// The version `bmo-gate --version` prints: the set's version the build was made at, which the testbed
-/// hands the build as `BMO_VERSION`, else the manifest's placeholder (bmo-chat's `docs/conventions.md`,
-/// 「Versions」).
-pub const VERSION: &str = match option_env!("BMO_VERSION") {
-  Some(version) => version,
-  None => env!("CARGO_PKG_VERSION"),
-};
 
 /// The variable naming the settings file, and the file read where it names none, in the folder the command runs in.
 pub const SETTINGS_VARIABLE: &str = "BMO_GATE_SETTINGS";
@@ -78,7 +71,7 @@ fn credentials(settings: &Settings) -> Result<Credentials, Fault> {
 
 /// The command's words: `nouns`, or one of its own.
 #[derive(Parser, Debug)]
-#[command(name = "bmo-gate", version = VERSION, about = "The gate's health and records")]
+#[command(name = "bmo-gate", version = bmo_version(), about = "The gate's health and records")]
 pub struct Cli {
   #[command(subcommand)]
   pub noun: Noun,
@@ -104,9 +97,9 @@ pub fn settings_path() -> PathBuf {
   }
 }
 
-/// The settings this run reads, or why they do not stand.
-pub fn settings() -> Result<Settings, Fault> {
-  Settings::read(&settings_path()).map_err(|why| Fault::failed(format!("the settings do not stand: {why}")))
+/// The settings the file at `path` holds, or why they do not stand.
+pub fn settings(path: &Path) -> Result<Settings, Fault> {
+  Settings::read(path).map_err(|why| Fault::failed(format!("the settings do not stand: {why}")))
 }
 
 /// The gate's database as the settings name it, or the one `other` names in its place.

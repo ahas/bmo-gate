@@ -5,9 +5,8 @@ use std::io::Read;
 use std::path::Path;
 
 use bmo_gate_client::TranslationAsk;
-use gate_server::settings::Settings;
 
-use crate::{Answered, Fault, credentials};
+use crate::{Answered, Fault, credentials, settings};
 
 #[derive(clap::Args, Debug)]
 pub struct TranslateArgs {
@@ -32,8 +31,7 @@ pub async fn translate(path: &Path, args: TranslateArgs) -> Answered {
       read
     }
   };
-  let settings =
-    Settings::read(path).map_err(|why| Fault::failed(format!("the settings do not stand: {why}")))?;
+  let settings = settings(path)?;
   let ask = TranslationAsk {
     language: args.language,
     originals: vec![text],

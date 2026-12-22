@@ -40,7 +40,7 @@ pub async fn read(db: &DatabaseConnection, table: &str) -> Result<Vec<String>, F
 
 /// One run of `bmo-gate records`.
 pub async fn records(args: RecordsArgs) -> Answered {
-  let settings = crate::settings()?;
+  let settings = crate::settings(&crate::settings_path())?;
   let db = crate::database(&settings, args.db.as_deref()).await?;
 
   read(&db, &args.table).await

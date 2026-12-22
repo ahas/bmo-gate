@@ -4,14 +4,12 @@
 use std::path::Path;
 
 use bmo_gate_client::{Credentials, GateClient};
-use gate_server::settings::Settings;
 
-use crate::{Answered, Fault, credentials};
+use crate::{Answered, Fault, credentials, settings};
 
 /// Whether the service the settings at `path` name answers ready.
 pub async fn health(path: &Path) -> Answered {
-  let settings =
-    Settings::read(path).map_err(|why| Fault::failed(format!("the settings do not stand: {why}")))?;
+  let settings = settings(path)?;
   let gate = credentials(&settings)?;
   let ask = |client: GateClient| async move { client.health().await };
   let answered = match gate.call(&settings.address, ask).await {

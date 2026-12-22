@@ -1,0 +1,15 @@
+[package]
+name = "gate-tool-call"
+description = "What the gate's tools share: a call read from what the tool host hands it, the gate and the credentials it is put under, and the results answered back."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+path = "lib.rs"
+
+[dependencies]
+bmo-gate-client.workspace = true
+serde.workspace = true
+serde_json.workspace = true

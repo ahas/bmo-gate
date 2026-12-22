@@ -44,17 +44,22 @@ export interface NodeCalls {
   download: (remote: string, local: string) => Promise<RunResult>;
 }
 
-export function nodeCalls(runner: NodeRunner, console: string, agent: string): NodeCalls {
-  const twice = async (argv: readonly string[]): Promise<RunResult> => {
+/** The runner a transfer is made with: a call that failed is made once more. */
+export function twice(runner: NodeRunner): NodeRunner {
+  return async (argv) => {
     const first = await runner(argv);
 
     return first.code === 0 ? first : { ...await runner(argv), attempts: 2 };
   };
+}
+
+export function nodeCalls(runner: NodeRunner, console: string, agent: string): NodeCalls {
+  const transfer = twice(runner);
 
   return {
     exec: (command) => runner(consoleExecArgs(console, agent, command)),
-    upload: (local, remote) => twice(consoleUploadArgs(console, agent, local, remote)),
-    download: (remote, local) => twice(consoleDownloadArgs(console, agent, remote, local)),
+    upload: (local, remote) => transfer(consoleUploadArgs(console, agent, local, remote)),
+    download: (remote, local) => transfer(consoleDownloadArgs(console, agent, remote, local)),
   };
 }
 

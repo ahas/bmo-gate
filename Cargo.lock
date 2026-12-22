@@ -886,6 +886,7 @@ name = "gate-reference-tool"
 version = "0.0.0"
 dependencies = [
  "bmo-gate-client",
+ "gate-tool-call",
  "serde",
  "serde_json",
  "tokio",
@@ -945,10 +946,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "gate-tool-call"
+version = "0.0.0"
+dependencies = [
+ "bmo-gate-client",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "gate-translate-tool"
 version = "0.0.0"
 dependencies = [
  "bmo-gate-client",
+ "gate-tool-call",
  "serde",
  "serde_json",
  "tokio",
