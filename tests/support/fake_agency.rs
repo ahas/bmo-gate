@@ -6,7 +6,7 @@ use std::sync::Mutex;
 use futures_util::future::BoxFuture;
 use futures_util::stream::BoxStream;
 use gate_ports::PortError;
-use gate_ports::agency::{Agency, RoadEvent, Supervisor, TranslationAsk, TranslationRun};
+use gate_ports::agency::{Agency, Partner, RoadEvent, Supervisor, TranslationAsk, TranslationRun};
 use gate_ports::brain::Load;
 use gate_ports::http::Answer;
 
@@ -32,6 +32,10 @@ pub struct FakeAgency {
   /// A text longer than so many characters is refused as past the line's window.
   pub window_chars: Mutex<Option<usize>>,
   pub translations: Mutex<Vec<TranslationAsk>>,
+  /// Whose memory each supervisor reads; a supervisor it holds none of reads nobody's.
+  pub shares: Mutex<HashMap<String, Vec<Partner>>>,
+  /// Whether asking whose memory is read fails.
+  pub shares_down: Mutex<bool>,
 }
 
 impl FakeAgency {
@@ -76,6 +80,16 @@ impl Agency for FakeAgency {
         }),
         None => unanswered("translation run"),
       }
+    })
+  }
+
+  fn memory_shares<'a>(&'a self, name: &'a str) -> BoxFuture<'a, Answer<Vec<Partner>>> {
+    Box::pin(async move {
+      if *self.shares_down.lock().unwrap() {
+        return unanswered("memory shares");
+      }
+
+      Ok(self.shares.lock().unwrap().get(name).cloned().unwrap_or_default())
     })
   }
 

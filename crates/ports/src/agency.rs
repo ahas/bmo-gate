@@ -122,10 +122,29 @@ pub struct Supervisor {
   pub owner_unit: Option<i64>,
 }
 
+/// One supervisor whose memory another reads: its name, and the account its brain is filed under.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Partner {
+  pub name: String,
+  pub owner_account: i64,
+}
+
+#[derive(Deserialize)]
+struct MemoryShares {
+  #[serde(default)]
+  reads: Vec<Partner>,
+}
+
 /// Every call the gate makes on the agency.
 pub trait Agency: Send + Sync {
   /// One supervisor, or none where the agency holds no supervisor of the name.
   fn supervisor<'a>(&'a self, name: &'a str) -> BoxFuture<'a, Answer<Option<Supervisor>>>;
+
+  /// The supervisors whose memory the named one reads now; none where the agency holds no such route.
+  fn memory_shares<'a>(&'a self, _name: &'a str) -> BoxFuture<'a, Answer<Vec<Partner>>> {
+    Box::pin(async { Ok(vec![]) })
+  }
 
   /// The roads conversational turns walk: every one the agency keeps after the event `after` numbers, then the
   /// live ones; from the moment the stream opens where `after` is none.
@@ -194,6 +213,17 @@ impl Agency for HttpAgency {
         .caller
         .post_until_answered("translation run", &["translation-runs"], ask, self.patience)
         .await
+    })
+  }
+
+  fn memory_shares<'a>(&'a self, name: &'a str) -> BoxFuture<'a, Answer<Vec<Partner>>> {
+    Box::pin(async move {
+      let shares: Option<MemoryShares> = self
+        .caller
+        .get_or_nothing("memory shares", &["supervisors", name, "memory-shares"], &[])
+        .await?;
+
+      Ok(shares.map(|shares| shares.reads).unwrap_or_default())
     })
   }
 

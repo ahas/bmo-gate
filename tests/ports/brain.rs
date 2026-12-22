@@ -812,3 +812,33 @@ async fn an_org_brain_the_brain_no_longer_holds_is_let_go_and_found_afresh() {
   assert!(brain.org_topics(&[40], Audience::Internal).await.is_err());
   assert_eq!(brain.org_brain(1, 3).await.unwrap(), Some(41), "the unit's brain made again is found");
 }
+
+#[tokio::test]
+async fn another_agents_memory_is_read_through_the_shared_route_in_the_room_alone() {
+  let stub = Stub::start().await;
+  let brain = HttpBrain::new(peer(&stub, "t"));
+
+  stub.answer(Method::GET, "/brains", 200, brains());
+  stub.answer(Method::GET, "/brains/9/subjects", 200, page(vec![subject(4, "person", "31", None)]));
+  stub.answer(Method::GET, "/brains/9/shared/memories", 200, page(vec![written_promise()]));
+
+  let lines = brain.shared_sheet(&chat_agent(), 7, 31, 8).await.unwrap();
+
+  assert!(lines.contains("- [#7 since 1970-01-01] Call back tomorrow."), "{lines}");
+
+  brain.shared_rows(&chat_agent(), 7, &["check", "state"]).await.unwrap();
+
+  let seen = stub.seen();
+  let asked: Vec<&str> = seen
+    .iter()
+    .filter(|seen| seen.path.starts_with("/brains/9/") && seen.path != "/brains/9/subjects")
+    .map(|seen| {
+      assert_eq!(seen.path, "/brains/9/shared/memories");
+      seen.query.as_deref().unwrap_or_default()
+    })
+    .collect();
+
+  assert_eq!(asked.len(), 3);
+  assert!(asked.iter().all(|query| query.contains("room=7")), "{asked:?}");
+  assert!(asked[..2].iter().all(|query| query.contains("subjectId=4")), "{asked:?}");
+}

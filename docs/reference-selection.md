@@ -11,11 +11,12 @@ pieces themselves live in the brain, and the system documents among them are the
 ## Whose reference it is
 
 Every supervisor is filed under an account or under an organisation unit, each with a brain of its own, and a
-supervisor's reference never shows another supervisor's memories, rooms or people, of its own account or another.
+supervisor's reference shows another supervisor's memories and people only where the two are paired to share
+memory (「What a partner shares」), and never its rooms.
 
 - **A reference is one supervisor's, read from its own brain** and, beside it, from the org brains of the units it
-  stands under and from the platform's base (「What an organisation hands its members」); no other
-  brain is read. The supervisor is
+  stands under and from the platform's base (「What an organisation hands its members」), and what its partners'
+  brains share (「What a partner shares」); no other brain is read. The supervisor is
   the agent the caller
   names: the situation's agent on a chat turn, the envelope's `agent` on a turn with no situation, and `agent` on
   the index, a piece and a search. A turn with no situation is a supervisor's instruction outside any room, a
@@ -40,8 +41,8 @@ supervisor's reference never shows another supervisor's memories, rooms or peopl
   org brains among them, and its index answers no group at all; a piece of it is not found and a search finds
   nothing.
 - **The room narrows, never widens.** A room picks among the supervisor's own rows, those about that room or about
-  no room, and the people its own brain knows facts of; no room named brings in a row of another agent's brain. So a
-  supervisor reads its own rooms' memories and people alone. The org brains are read by the supervisor's subject
+  no room, and the people its own brain knows facts of; no room named brings in a row of another agent's brain that
+  is about another room. So a supervisor reads its own rooms' memories and people alone. The org brains are read by the supervisor's subject
   (「What an organisation hands its members」), never by the room, and hold no memory about a person.
 - **The system documents meant for every supervisor** are the shipped reference documents `docs/reference-index.md`
   lists, and no other. A note about the deployment's machines, its credentials or the owner's own work is never one
@@ -127,6 +128,25 @@ flowchart TD
   condition, and its path `organisation/<unit>/<memory id>`, `organisation/platform/<memory id>` for the base's. A piece is the memory's words under the name of the unit
   it is from, so the agent tells which unit said what where two disagree.
 
+## What a partner shares
+
+Two supervisors paired on the agency read, of each other's brains, what the brain's shared reading answers (the
+brain's `docs/design.md`, 「Shared reading」): nothing about another room. Nothing is merged or copied, and nothing
+is written or counted in the partner's brain.
+
+- **Whom it reads** is the agency's answer on every read, the `reads` of the supervisor's memory shares
+  (`docs/boundary-api.md`, 「bmo-agency」), each partner's brain the one filed under its owner's account and its name.
+  An agent keeping no brain of its own reads no partner.
+- **On a turn,** for each speaker and each partner, one entry under
+  `rooms/<room>/people/<user id>/shared/<partner>.md`: a head line saying whose memory it is, then what the partner
+  knows of the person there, every name and the eight most important facts in the shape of a sheet, held to the
+  ceiling of a speaker's own head. A partner that knows nothing of the person has none.
+- **In the index,** the `shared` group: each partner's shared `knowledge`, `situation`, `check` and `state` memories
+  in the room, each slug `shared-<memory id>`, path `shared/<partner>/<memory id>`, what it holds the partner's name
+  and the first line of its words. Facts and tips stand in no index and reach the agent through recall.
+- **A failure takes only the shared part:** an answer that does not come in two seconds, a refusal or a missing
+  route hands nothing of that partner, and the agent's own reference stands whole.
+
 ## What a turn is given
 
 - **The head of the standing sheet of everyone who spoke this turn,** what the brain knows of that person in
@@ -153,11 +173,13 @@ flowchart TD
   no brain, nothing stands, the brain cannot be read, or no line fits its ceiling. A service's usage skill is one
   of these rows: the line carried into the turn says when to reach for the whole of it, and the whole stands in
   the same brain under the same key, which the agent reads with its own memory tools.
+- **What its partners know of each speaker** (「What a partner shares」).
 - **Nothing else.** No situation rule, no knowledge, no lore, no other person's sheet and no undue memory attaches
   to a turn: each stands in the index, for the agent to read where the turn needs it. What a room holds for its
   turns is the brain's, kept as the room's own rows and reached through that index.
 - **Every turn is one designated agent's,** the agent its situation names, else its `agent`, and everything is
-  read from that agent's own brain and the org brains of the subject it stands under (「Whose reference it is」). An agent
+  read from that agent's own brain, the org brains of the subject it stands under and what its partners share (「Whose
+  reference it is」). An agent
   keeping no brain is given no sheet and no memory, never the chat agent's.
 - **The sheet's head is every name line first, then the eight most important fact lines,** the policy's count,
   as the brain renders the person's subject with the room's subject as its room (the brain's `docs/design.md`,
@@ -188,12 +210,13 @@ flowchart TD
 | `GET /reference/pieces/{slug}` | `room`, `group`, `session?`, `agent`, `audience?` | `slug`, `group`, `path`, `text` |
 | `GET /reference/search` | `q`, `room`, `limit?`, `agent`, `audience?` | `entries`, each `slug`, `group`, `holds`, `readWhen` |
 
-- **Six groups, in this order:** `system-documents` (the lore of the agent's brain, in a room that reads it; the
+- **Seven groups, in this order:** `system-documents` (the lore of the agent's brain, in a room that reads it; the
   brain holds no row of a shipped reference document, so no index lists one), `situation-rules` (every rule the
   room's turns are read under that waits on a condition: the room's own rows and the global ones that reach it,
   each standing for its condition and what to do when it holds), `knowledge`, `people` (everyone
-  the brain knows facts of in the room), `room-memories` (the room's standing memories) and `organisation` (the org memories of the agent's subject beyond its org
-  sheet, read for the room's audience, 「What an organisation hands its members」). Every other group is the named
+  the brain knows facts of in the room), `room-memories` (the room's standing memories), `organisation` (the org memories of the agent's subject beyond its org
+  sheet, read for the room's audience, 「What an organisation hands its members」) and `shared` (「What a partner
+  shares」). Every other group is the named
   agent's own brain's (「Whose reference it is」), and the audience changes nothing of it; an agent keeping no brain is
   answered no group at all.
 - **An entry** is the row's `slug`, what it `holds`, when to read it, `readWhen`, and its `path`, the path a piece

@@ -9,7 +9,7 @@ use std::collections::BTreeMap;
 use serde::Deserialize;
 use serde_json::Value;
 
-use crate::brain::{Condition, Event, Fragment, HeldRow, MemoryRow, OrgMemory};
+use crate::brain::{Condition, Event, Fragment, HeldRow, MemoryRow, OrgMemory, SharedRow};
 
 /// A brain, as the brain lists it.
 #[derive(Clone, Debug, Default, Deserialize)]
@@ -181,6 +181,9 @@ pub fn brain_type(kind: &str) -> Option<(&'static str, &'static str)> {
 /// The brain's type of what is known about a person, one row a fact, which their sheet is rendered from.
 pub const FACT_TYPE: &str = "fact";
 
+/// The brain's type of a name a person is called by, which their sheet renders ahead of their facts.
+pub const NAME_TYPE: &str = "name";
+
 /// The fragment kind of a person the person-book search is offered.
 pub const PERSON_BOOK: &str = "person-book";
 
@@ -271,6 +274,38 @@ fn event_of(said: &str) -> Option<Event> {
       item: None,
     },
   })
+}
+
+/// A person's sheet lines in the shape the brain renders them (its `docs/design.md`, 「A person is a subject」),
+/// for rows read another way than its sheet route.
+pub fn sheet_text(names: &[Memory], facts: &[Memory]) -> String {
+  let day = |at: i64| {
+    chrono::DateTime::from_timestamp_millis(at)
+      .map(|at| at.format("%Y-%m-%d").to_string())
+      .unwrap_or_default()
+  };
+  let names = names.iter().map(|row| format!("- [#{} {NAME_TYPE}] {}", row.id, row.text.trim()));
+  let facts = facts
+    .iter()
+    .map(|row| format!("- [#{} since {}] {}", row.id, day(row.valid_from), row.text.trim()));
+
+  names.chain(facts).collect::<Vec<_>>().join("\n")
+}
+
+/// A memory another agent's brain shares, its words and its condition read as a memory row's.
+pub fn shared_row(memory: &Memory) -> SharedRow {
+  let row = memory_row(memory);
+
+  SharedRow {
+    id: memory.id,
+    text: row.action,
+    condition: memory
+      .recall_condition
+      .clone()
+      .or(Some(row.condition))
+      .filter(|when| !when.trim().is_empty()),
+    changed_at: memory.valid_from.max(memory.created_at),
+  }
 }
 
 /// A memory of the brain as the reference road's memory row.

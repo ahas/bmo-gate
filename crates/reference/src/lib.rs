@@ -11,6 +11,7 @@ pub mod index;
 pub mod memories;
 pub mod organisation;
 pub mod road;
+pub mod shared;
 pub mod situation;
 
 use std::path::PathBuf;

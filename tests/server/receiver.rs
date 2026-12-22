@@ -72,7 +72,8 @@ async fn the_index_counts_what_the_session_read_a_piece_records_its_read_and_a_s
       "knowledge",
       "people",
       "room-memories",
-      "organisation"
+      "organisation",
+      "shared"
     ]
   );
 

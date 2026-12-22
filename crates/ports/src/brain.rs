@@ -115,6 +115,16 @@ pub struct Sheet {
   pub text: String,
 }
 
+/// One memory of another agent's brain as its shared reading answers it: its number, its words, when it is needed
+/// and when it last changed.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SharedRow {
+  pub id: i64,
+  pub text: String,
+  pub condition: Option<String>,
+  pub changed_at: i64,
+}
+
 /// One document a session holds, by its path and version.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Load {
@@ -247,6 +257,25 @@ pub trait Brain: Send + Sync {
     people: &'a [i64],
     lines: Option<usize>,
   ) -> BoxFuture<'a, Answer<Vec<Sheet>>>;
+
+  /// The lines of one person's sheet as another agent's brain shares it in the room: every name, then the first
+  /// `lines` facts, the most important first; empty where it shares nothing of them (the brain's
+  /// `docs/design.md`, 「Shared reading」).
+  fn shared_sheet<'a>(
+    &'a self,
+    key: &'a BrainKey,
+    chat: i64,
+    person: i64,
+    lines: usize,
+  ) -> BoxFuture<'a, Answer<String>>;
+
+  /// The memories of these types another agent's brain shares in the room.
+  fn shared_rows<'a>(
+    &'a self,
+    key: &'a BrainKey,
+    chat: i64,
+    kinds: &'a [&'a str],
+  ) -> BoxFuture<'a, Answer<Vec<SharedRow>>>;
 
   /// The org brain of a unit of a company, by their numbers; none where the brain keeps none.
   fn org_brain(&self, company: i64, unit: i64) -> BoxFuture<'_, Answer<Option<i64>>>;

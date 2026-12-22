@@ -153,6 +153,8 @@ no room at all.
 | what stands for a person | `GET /org-topics` | `brainIds`, the org brains of the person's units, the farthest first; `audience`, `internal` or `external`, always named, the room's audience (`docs/reference-selection.md`, 「What an organisation hands its members」) | one item a topic: `topic`, `brainId`, the brain whose word on it holds, `locked`, and its `memories`, each `id`, `text`, `importance`, `locked`, `internalOnly` and `labels`; for `external`, a memory whose `internalOnly` is true or absent is left out |
 | a unit's org memories | `GET /brains/{brainId}/memories` | `status=active`, `excludeTypes=rumor,episode`, paged | `items`: every live org memory of the unit that is neither a proposal nor an episode, each `id`, `text`, `recallCondition`, `subjects` (a topic is a subject of type `topic`, its key the topic), `validFrom`, `labels` and `internalOnly`, a memory whose `internalOnly` is absent read as internal-only; no type is named, so the read records no use |
 | a person's sheet | `GET /brains/{brainId}/subjects/{subjectId}/sheet` | `roomId`, the room's subject, where the brain holds one; `limit`, the head's count of fact lines, for a speaker's head (`docs/reference-selection.md`, 「What a turn is given」), and none for a whole sheet | `text/plain`: one line a name first, `- [#<id> name] <text>`, those about the room ahead of those about no room, every name whatever the `limit`; then one line a fact, `- [#<id> since <date>] <text>`, the most important first; empty where the brain knows no name and no fact of the person there |
+| a partner's person | `GET /brains/{brainId}/shared/memories` | the partner's brain; `room`, `subjectId` the person's, `type=name` paged, and `type=fact`, `order=-importance`, `limit` the head's count | `items`, rendered by the gate in the shape of a sheet; the partner's sheet route is never read, since it holds a row to a room by its subjects alone |
+| a partner's index rows | `GET /brains/{brainId}/shared/memories` | `room`, `type=knowledge,situation,check,state`, paged | `items`: each `id`, its words and condition, `validFrom`, `createdAt` |
 | what a holder left | `GET /brains/{brainId}/memories` | `held=true`, `status=active,pending`, paged | `items`: every live row a service of the deployment left standing in that agent's own brain, each read for its `heldBy` (the holder's key), its `key` (the word the holder gave the row), its `id` and its `text`; the brain refuses to change or close such a row to anyone but the holder that left it (its `docs/design.md`, 「What a holder leaves」). No filter that records a use is named, so the read records none |
 
 The system's reference documents are held nowhere in the brain, so the brain answers no rows of them, and the
@@ -161,7 +163,7 @@ in a layer named `lore` or `lore/<section heading>` (the brain's `docs/design.md
 listed in a room that reads the lore and in no other. Each row is one entry: its slug is the part of its key
 after `lore/`, what it holds its `title` label, and its body its text. The rows stand in their layers' positions
 and, within a layer, in their own.
-A person is read through their sheet, never through a row: the brain holds no memory of type `sheet`, and
+A person of the agent's own brain is read through their sheet, never through a row: the brain holds no memory of type `sheet`, and
 the gate reads none. A speaker's head and a person's piece read from the index are both that person's sheet as
 the brain renders it with the turn's room as its room — their names, then their facts about no room and their
 facts about that room (the brain's `docs/design.md`, 「A person is a subject」) — held to the reference's ceiling
@@ -223,6 +225,7 @@ In the agency's conventions (its `docs/api.md`): camelCase, the gate's key, the 
 | Call | Route | What the gate needs it for |
 |---|---|---|
 | a supervisor's filing | `GET /supervisors/{supervisorName}` | `ownerAccount`, the id of the user whose account the supervisor is filed under, and `ownerUnit`, the organisation unit it stands under, one of the two for every row the agency holds; a name the agency holds no supervisor of is 404 `not-found`. The filing decides whose brain a reference is read from and whose organisation is read beside it (`docs/reference-selection.md`, 「Whose reference it is」); a row naming neither is nobody's, and the gate reads no brain for it |
+| whose memory a supervisor reads | `GET /supervisors/{supervisorName}/memory-shares` | `reads`, each `name` and `ownerAccount`: the partners read now (`docs/reference-selection.md`, 「What a partner shares」); a 404 is no partner |
 | a session's loads | `GET /session-loads/{sessionId}` | `documents`, each `path` and `version`: what the session was handed in full, which the index counts read |
 | a session's loads kept | `PUT /session-loads/{sessionId}` | `documents`, every load the session now holds, the piece just read added at its version |
 | a translation | `POST /translation-runs` | `purpose` (`document`, `worker` or `record`), `language` (the target's name as the policy names it), `text`, one part, and `note` where the gate has a word on that part: answered with `text`, the part translated whole, and the `provider` and `model` it went out on; 413 `too-large` for a part past the model's window (「The translation line」) |
@@ -316,6 +319,7 @@ The gate order holds no gate (`docs/gates.md`), and `GET /gates` answers it empt
 | what a turn is handed: the sheet's head and ceiling, the org sheet's ceiling, the holders' sheet ceiling, the due memories' count, the woken rows' and the turn's totals | the gate | its own policy file |
 | the memories entry's data lines | the gate | its own policy file |
 | the org sheet's lines and the organisation group's words | the gate | its own policy file |
+| a partner's head line and the shared group's words | the gate | its own policy file |
 | the prompt ceilings | the gate | its own policy file |
 | the translator's languages: the worker's, the owner's and each language's name | the gate | its own policy file |
 | filling a template's marks | none | the gate's own code |

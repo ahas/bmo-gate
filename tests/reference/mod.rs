@@ -7,6 +7,7 @@ mod index;
 mod memories;
 mod organisation;
 mod road;
+mod shared;
 mod situation;
 
 use std::sync::Arc;

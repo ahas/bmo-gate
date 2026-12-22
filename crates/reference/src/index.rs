@@ -1,5 +1,6 @@
 //! The brain's index as an agent reads it itself (`docs/reference-selection.md`, 「The index an agent reads」):
-//! six groups of entries from the agent's own brain and its subject's org brains (「Whose reference it is」), each
+//! seven groups of entries from the agent's own brain, its subject's org brains and what its partners' brains share
+//! (「Whose reference it is」), each
 //! entry what it holds and when it is read, the session's loads counted out of the unread, a piece read whole by its
 //! slug and recorded among the session's loads, and a search over every entry's words. An agent keeping no brain has
 //! no index. No model is asked.
@@ -16,16 +17,18 @@ use regex::Regex;
 use crate::fragments;
 use crate::organisation::{self, UnitMemory};
 use crate::road::{KNOWLEDGE, LORE, PERSON_BOOK, SYSTEM_DOCUMENT, held_sheet};
+use crate::shared::{self, PartnerMemory};
 use crate::{Reading, Reference, memories};
 
 /// The groups, in the order an index stands them in.
-pub const GROUPS: [&str; 6] = [
+pub const GROUPS: [&str; 7] = [
   "system-documents",
   "situation-rules",
   "knowledge",
   "people",
   "room-memories",
   "organisation",
+  "shared",
 ];
 
 /// How long ago a change still makes a group's hint, in milliseconds: three days.
@@ -166,8 +169,19 @@ fn org_entry(row: &UnitMemory) -> IndexEntry {
   }
 }
 
-/// One group's entries in the room for the supervisor `reading` names: its own brain's rows, and for `organisation`
-/// those of its subject's org brains, in the order the brain gives them. `audience` is whom the org brains are read
+fn shared_entry(row: &PartnerMemory) -> IndexEntry {
+  IndexEntry {
+    slug: row.slug(),
+    holds: row.holds(),
+    read_when: row.memory.condition.clone(),
+    path: row.path(),
+    changed_at: Some(row.memory.changed_at),
+    body: Body::Text(row.piece()),
+  }
+}
+
+/// One group's entries in the room for the supervisor `reading` names: its own brain's rows, for `organisation`
+/// those of its subject's org brains and for `shared` those its partners share, in the order the brain gives them. `audience` is whom the org brains are read
 /// for, none to read the room's.
 pub async fn entries(
   reference: &Reference,
@@ -212,6 +226,7 @@ pub async fn entries(
       .iter()
       .map(org_entry)
       .collect(),
+    "shared" => shared::rows(reference, key, chat_id).await.iter().map(shared_entry).collect(),
     other => return Err(Unanswered::NoGroup(other.to_owned())),
   })
 }

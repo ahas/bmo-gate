@@ -8,6 +8,7 @@ pub mod holders;
 pub mod memories;
 pub mod organisation;
 pub mod reference;
+pub mod shared;
 pub mod translation;
 
 /// A line of the policy with each `{name}` it holds filled in, every one at once so a value that itself

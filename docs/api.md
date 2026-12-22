@@ -131,7 +131,7 @@ It answers `entries`, each `path`, `text` and `source` (`document`, `person`, `s
 
 - **The index, a piece and a search** are the brain's reference as the agent reads it itself, with no model
   (`docs/reference-selection.md`, 「The index an agent reads」). `group` is `system-documents`, `situation-rules`,
-  `knowledge`, `people`, `room-memories` or `organisation`; any other is 400 `bad-request`, as is a `limit` outside
+  `knowledge`, `people`, `room-memories`, `organisation` or `shared`; any other is 400 `bad-request`, as is a `limit` outside
   1 to 24, an empty `q`, a blank `agent` or an `audience` other than `internal` or `external`. Each is read from the
   named agent's own brain, found by the account it is filed under or, for a supervisor filed under an organisation
   unit, by its name alone, and the `organisation` group from the org brains of the units its subject stands in

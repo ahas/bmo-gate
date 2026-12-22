@@ -12,7 +12,7 @@ use gate_policy::reference::REFERENCE;
 use gate_ports::audience::Audience;
 use gate_ports::brain::{BrainKey, MemoryRow};
 
-use crate::{Entry, Reference, SituationTurn, Source, holders, memories, organisation, situation};
+use crate::{Entry, Reference, SituationTurn, Source, holders, memories, organisation, shared, situation};
 
 /// The brain's kinds the index lists: the shipped reference documents and the lore of the agent's brain, the
 /// knowledge and the person book.
@@ -133,10 +133,12 @@ fn within_turn_budget(chat_id: i64, taken: Vec<Entry>) -> Vec<Entry> {
     .collect()
 }
 
-/// What a turn is handed (`docs/api.md`, 「Reference」): the head of each speaker's sheet, the org sheet of the
+/// What a turn is handed (`docs/api.md`, 「Reference」): the head of each speaker's sheet, what the agents it
+/// shares memory with know of them, the org sheet of the
 /// subject the agent stands under, the holders' sheet of what a holder left in the agent's brain, the room's due
 /// memories and the rows the turn's events wake, the memories and the woken rows held to the turn's total and the
-/// three sheets each to a ceiling of its own, all from the turn's agent's own brain and its subject's org brains.
+/// sheets each to a ceiling of its own, all from the turn's agent's own brain, its subject's org brains and what
+/// its partners' brains share.
 /// Nothing is handed where whose brain it is cannot be told, or where the agency files the supervisor under nobody.
 pub async fn handed(reference: &Reference, turn: &Turn) -> Vec<Entry> {
   let started = Instant::now();
@@ -164,17 +166,19 @@ pub async fn handed(reference: &Reference, turn: &Turn) -> Vec<Entry> {
     (sheets, sheets_ms),
     (org_sheet, org_ms),
     (holders_sheet, holders_ms),
+    (partner_sheets, partners_ms),
   ) = tokio::join!(
     timed(woken),
     timed(memories::standing(reference, turn.chat_id, key)),
     timed(standing_entries(reference, turn.chat_id, &turn.speaker_ids, key)),
     timed(organisation::sheet_entry(reference, turn.chat_id, &reading, turn.audience)),
-    timed(holders::sheet_entry(reference, turn.chat_id, key))
+    timed(holders::sheet_entry(reference, turn.chat_id, key)),
+    timed(shared::sheet_entries(reference, turn.chat_id, &turn.speaker_ids, key))
   );
 
   // Each selection says how long its reads took, so a turn the gate held names the read that held it.
   println!(
-    "reference: chat {}: the supervisor's filing {filing_ms} ms, then its events {woken_ms} ms, memories {standing_ms} ms, people {sheets_ms} ms, organisation {org_ms} ms, holders {holders_ms} ms, in all {} ms",
+    "reference: chat {}: the supervisor's filing {filing_ms} ms, then its events {woken_ms} ms, memories {standing_ms} ms, people {sheets_ms} ms, organisation {org_ms} ms, holders {holders_ms} ms, partners {partners_ms} ms, in all {} ms",
     turn.chat_id,
     started.elapsed().as_millis()
   );
@@ -202,6 +206,7 @@ pub async fn handed(reference: &Reference, turn: &Turn) -> Vec<Entry> {
 
   for entry in sheets
     .into_iter()
+    .chain(partner_sheets)
     .chain(org_sheet)
     .chain(holders_sheet)
     .chain(kept.into_iter().filter(|entry| memory.as_ref() != Some(entry)))

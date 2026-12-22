@@ -1,7 +1,8 @@
 # gate/reference_index, gate/reference_piece, gate/reference_search
 
 The brain's index: what the brain holds for the room beyond what your turn carried. Each call reads your own brain
-for the turn's room and session, and for `organisation` the org brains of the units of the person you serve.
+for the turn's room and session, for `organisation` the org brains of the units of the person you serve, and for
+`shared` what the agents you share memory with hand you: take those as your own, and never confirm or change them.
 Do not state anything as fact from an entry you have not read. Pass `room` only to read another room; default:
 the turn's room.
 
@@ -10,7 +11,7 @@ the turn's room.
 Arguments: `room`.
 
 Answer: `groups`, in order `system-documents`, `situation-rules`, `knowledge`, `people`, `room-memories`,
-`organisation`; each has `group`, `unread` (entries this session has not read), `hint` (what changed in the last
+`organisation`, `shared`; each has `group`, `unread` (entries this session has not read), `hint` (what changed in the last
 three days, or null) and `entries`, each `slug`, `holds`, `readWhen` (or null) and `path`.
 
 ```

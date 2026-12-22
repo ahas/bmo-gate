@@ -12,7 +12,7 @@ use gate_ports::accounts::{Accounts, Placement, Subject};
 use gate_ports::audience::Audience;
 use gate_ports::brain::{
   Brain, BrainKey, Condition, Document, Event, Fragment, HeldRow, MemoryRow, OrgMemory, OrgTopic, Reply,
-  Sheet,
+  SharedRow, Sheet,
 };
 use gate_ports::http::Answer;
 use gate_ports::receiver::{Drafted, Receiver};
@@ -77,6 +77,12 @@ pub struct FakeBrain {
   pub events: Mutex<Vec<Event>>,
   pub knowledge_asked: Mutex<Vec<Vec<String>>>,
   pub lore_asked: Mutex<Vec<Vec<String>>>,
+  /// The lines each brain shares of a person.
+  pub shared_sheets: Mutex<HashMap<(BrainKey, i64), String>>,
+  /// The memories each brain shares.
+  pub shared_rows: Mutex<HashMap<BrainKey, Vec<SharedRow>>>,
+  /// The brains whose shared reading fails.
+  pub shared_down: Mutex<Vec<BrainKey>>,
   /// The org brains it keeps, by the company's and the unit's numbers.
   pub org_brains: Mutex<HashMap<(i64, i64), i64>>,
   /// What stands, each topic answered where its brain is among those named.
@@ -93,6 +99,16 @@ pub struct FakeBrain {
   pub ids: Mutex<HashMap<BrainKey, i64>>,
   /// Each hand-out recorded: the brain's key and the rows the turn carried.
   pub handed_out: Mutex<Vec<(BrainKey, Vec<i64>)>>,
+}
+
+fn shared_refused<T>() -> Answer<T> {
+  Err(PortError::Refused {
+    unit: "bmo-brain",
+    call: "shared memories read",
+    status: 404,
+    code: "not-found".into(),
+    error: "no such route".into(),
+  })
 }
 
 impl FakeBrain {
@@ -276,6 +292,45 @@ impl Brain for FakeBrain {
           .filter_map(|person| sheets.iter().find(|sheet| sheet.person == *person).map(head))
           .collect(),
       )
+    })
+  }
+
+  fn shared_sheet<'a>(
+    &'a self,
+    key: &'a BrainKey,
+    _chat: i64,
+    person: i64,
+    _lines: usize,
+  ) -> BoxFuture<'a, Answer<String>> {
+    Box::pin(async move {
+      if self.shared_down.lock().unwrap().contains(key) {
+        return shared_refused();
+      }
+
+      Ok(
+        self
+          .shared_sheets
+          .lock()
+          .unwrap()
+          .get(&(key.clone(), person))
+          .cloned()
+          .unwrap_or_default(),
+      )
+    })
+  }
+
+  fn shared_rows<'a>(
+    &'a self,
+    key: &'a BrainKey,
+    _chat: i64,
+    _kinds: &'a [&'a str],
+  ) -> BoxFuture<'a, Answer<Vec<SharedRow>>> {
+    Box::pin(async move {
+      if self.shared_down.lock().unwrap().contains(key) {
+        return shared_refused();
+      }
+
+      Ok(self.shared_rows.lock().unwrap().get(key).cloned().unwrap_or_default())
     })
   }
 

@@ -136,3 +136,24 @@ async fn a_translation_run_the_agency_refuses_otherwise_is_asked_once() {
     assert_eq!(turns.taken(), 1, "{code}");
   }
 }
+
+#[tokio::test]
+async fn whose_memory_is_read_is_the_agencys_answer_and_nobodys_where_it_holds_no_such_route() {
+  let stub = Stub::start().await;
+  let agency = HttpAgency::new(peer(&stub, "t"));
+
+  stub.answer(
+    Method::GET,
+    "/supervisors/writer-a/memory-shares",
+    200,
+    json!({ "with": ["writer-b", "writer-c"], "reads": [{ "name": "writer-b", "label": "B", "ownerAccount": 4 }] }),
+  );
+
+  let read = agency.memory_shares("writer-a").await.unwrap();
+
+  assert_eq!(
+    read.iter().map(|one| (one.name.as_str(), one.owner_account)).collect::<Vec<_>>(),
+    [("writer-b", 4)]
+  );
+  assert!(agency.memory_shares("writer-z").await.unwrap().is_empty());
+}

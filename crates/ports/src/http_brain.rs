@@ -13,13 +13,11 @@ use crate::PortError;
 use crate::audience::Audience;
 use crate::brain::{
   Brain, BrainKey, Condition, Document, Event, Fragment, HeldRow, MemoryRow, OrgMemory, OrgTopic, Reply,
-  Sheet,
-};
+  Sheet, SharedRow};
 use crate::brain_rows::{
   BrainMember, FACT_TYPE, LORE_TYPE, Layer, Memory, Page, STANDING_TYPES, Subject, Tally, TopicItem,
   brain_type, conditions, fragment_row, held_row, in_room, label, lore_rows, lore_slug, memory_row,
-  org_memory, path_of, person_row, sheet_path, slug_of, standing, woken_by,
-};
+  org_memory, path_of, person_row, sheet_path, slug_of, standing, woken_by, NAME_TYPE, room_of, shared_row, sheet_text};
 use crate::http::{Answer, Caller, Peer};
 
 /// The rows one page of the brain's memories may hold, which is the ceiling its route takes.
@@ -247,8 +245,11 @@ impl HttpBrain {
   // The active memories of a brain the filters name, read in pages of the size the route takes, each after the
   // last id read, so a read holding more than one page is read whole.
   async fn memories(&self, brain: i64, filters: &[(&str, &str)]) -> Answer<Vec<Memory>> {
+    self.paged(&format!("brains/{brain}/memories"), filters).await
+  }
+
+  async fn paged(&self, path: &str, filters: &[(&str, &str)]) -> Answer<Vec<Memory>> {
     let mut all: Vec<Memory> = Vec::new();
-    let path = format!("brains/{brain}/memories");
     let limit = PAGE_ROWS.to_string();
     let mut after: Option<i64> = None;
 
@@ -262,7 +263,7 @@ impl HttpBrain {
         query.push(("after", after));
       }
 
-      let page: Page<Memory> = self.get("memories read", &path, &query).await?;
+      let page: Page<Memory> = self.get("memories read", path, &query).await?;
       let last = page.items.last().map(|row| row.id);
       let more = page.more;
 
@@ -646,6 +647,59 @@ impl Brain for HttpBrain {
       }
 
       Ok(sheets)
+    })
+  }
+
+  fn shared_sheet<'a>(
+    &'a self,
+    key: &'a BrainKey,
+    chat: i64,
+    person: i64,
+    lines: usize,
+  ) -> BoxFuture<'a, Answer<String>> {
+    Box::pin(async move {
+      let Some(brain) = self.brain(key).await? else {
+        return Ok(String::new());
+      };
+      let Some(subject) = self.subject(brain, "person", &person.to_string()).await? else {
+        return Ok(String::new());
+      };
+      let path = format!("brains/{brain}/shared/memories");
+      let (subject, room, limit) = (subject.to_string(), chat.to_string(), lines.to_string());
+      let about = [("subjectId", subject.as_str()), ("room", room.as_str())];
+      let mut names = self.paged(&path, &[("type", NAME_TYPE), about[0], about[1]]).await?;
+      let mut query = vec![("type", FACT_TYPE), ("order", "-importance"), ("limit", limit.as_str())];
+
+      query.extend(about);
+
+      let facts: Page<Memory> = self.get("shared facts read", &path, &query).await?;
+
+      // A name about this room stands ahead of those about no room, as on the brain's own sheet.
+      names.sort_by_key(|name| room_of(name).is_none());
+
+      Ok(sheet_text(&names, &facts.items))
+    })
+  }
+
+  fn shared_rows<'a>(
+    &'a self,
+    key: &'a BrainKey,
+    chat: i64,
+    kinds: &'a [&'a str],
+  ) -> BoxFuture<'a, Answer<Vec<SharedRow>>> {
+    Box::pin(async move {
+      let Some(brain) = self.brain(key).await? else {
+        return Ok(Vec::new());
+      };
+      let (kinds, room) = (kinds.join(","), chat.to_string());
+      let rows = self
+        .paged(
+          &format!("brains/{brain}/shared/memories"),
+          &[("type", kinds.as_str()), ("room", room.as_str())],
+        )
+        .await?;
+
+      Ok(rows.iter().map(|memory| shared_row(memory)).collect())
     })
   }
 
