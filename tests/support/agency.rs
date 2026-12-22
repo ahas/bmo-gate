@@ -27,8 +27,8 @@ use tokio::task::{JoinHandle, JoinSet};
 /// How the stand-in answers one translation run.
 #[derive(Clone, Debug)]
 pub enum Run {
-  /// Held, unanswered, until the test lets it go, then answered with the text.
-  Held(String),
+  /// Held, unanswered.
+  Held,
   /// Refused with a status and a code.
   Refused(u16, &'static str),
   /// Answered with the text.
@@ -46,7 +46,6 @@ struct Kept {
   /// Every translation run asked, its body.
   asked: Mutex<Vec<Value>>,
   heard: Notify,
-  released: Notify,
   live: Mutex<Option<broadcast::Sender<(i64, Value)>>>,
 }
 
@@ -111,10 +110,7 @@ async fn translation_run(State(kept): State<Arc<Kept>>, body: axum::Json<Value>)
   };
 
   match step {
-    Some(Run::Held(text)) => {
-      kept.released.notified().await;
-      answered(text)
-    }
+    Some(Run::Held) => std::future::pending().await,
     Some(Run::Refused(status, code)) => (
       StatusCode::from_u16(status).unwrap(),
       axum::Json(json!({ "code": code, "error": "refused by the stand-in" })),
@@ -223,11 +219,6 @@ impl StandInAgency {
   /// Ends once a translation run is asked after the last one this waited for.
   pub async fn heard(&self) {
     self.kept.heard.notified().await;
-  }
-
-  /// A held run let go.
-  pub fn release(&self) {
-    self.kept.released.notify_one();
   }
 }
 

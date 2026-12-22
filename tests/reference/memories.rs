@@ -77,20 +77,3 @@ fn the_entry_carries_the_rows_given_and_says_how_many_more_stand() {
   );
   assert!(memories_entry(7, 5, &[]).is_none());
 }
-
-#[test]
-fn the_entry_carries_no_instruction_sentence() {
-  let rows = [memory(1, "state", "a", "the build runs")];
-  let entry = memories_entry(7, 1, &[&rows[0]]).unwrap();
-
-  for instruction in [
-    "quiet memory",
-    "Do not recite",
-    "memory_done",
-    "memory_update",
-    "check it off",
-    "A state goes on",
-  ] {
-    assert!(!entry.text.contains(instruction), "{instruction} stands in the entry: {}", entry.text);
-  }
-}

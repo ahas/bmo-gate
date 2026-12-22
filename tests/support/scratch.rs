@@ -7,8 +7,8 @@
 use std::str::FromStr;
 use std::sync::atomic::{AtomicU32, Ordering};
 
-use sea_orm::{ConnectionTrait, DatabaseConnection, DbBackend, Statement, Value};
-use sqlx::postgres::{PgConnectOptions, PgConnection};
+use sea_orm::{ConnectionTrait, DatabaseConnection, DbBackend, SqlxPostgresConnector, Statement, Value};
+use sqlx::postgres::{PgConnectOptions, PgConnection, PgPoolOptions};
 use sqlx::{Connection as _, Executor};
 
 /// What a template's name begins with, followed by the process that made it.
@@ -18,6 +18,8 @@ const COPY: &str = "bmo_gate_test_copy_";
 /// The names a checkout behind this module still makes its templates and copies under, which the sweep drops as it
 /// drops its own.
 const FORMER: [&str; 2] = ["gate_rs_tmpl_", "gate_rs_copy_"];
+/// The database an unread scratch names, which is never made.
+const UNREAD: &str = "bmo_gate_test_unread";
 /// How many times a drop ends the database's sessions and tries again before it gives up.
 const DROP_ATTEMPTS: usize = 3;
 
@@ -216,6 +218,17 @@ impl Scratch {
     Self::made("template0").await
   }
 
+  /// No database at all: a connection that would open at its first statement, to a database nobody makes, for a
+  /// test whose every answer comes before the store is read.
+  pub fn unread() -> Scratch {
+    let pool = PgPoolOptions::new().connect_lazy_with(test_options().database(UNREAD));
+
+    Scratch {
+      database: String::new(),
+      db: SqlxPostgresConnector::from_sqlx_postgres_pool(pool),
+    }
+  }
+
   async fn made(template: &str) -> Scratch {
     swept().await;
 
@@ -283,6 +296,11 @@ impl Scratch {
 impl Drop for Scratch {
   fn drop(&mut self) {
     let database = std::mem::take(&mut self.database);
+
+    if database.is_empty() {
+      return;
+    }
+
     let dropped = on_own_runtime(async move {
       let mut admin = server().await.map_err(|error| error.to_string())?;
       let dropped = drop_database(&mut admin, &database)

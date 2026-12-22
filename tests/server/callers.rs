@@ -19,7 +19,8 @@ use gate_server::callers::{Callers, needs};
 use gate_server::designed::{self, NAMESPACE};
 use serde_json::{Value, json};
 
-use super::{Ground, ground_judging, refused};
+use super::{Ground, ground_over, refused};
+use crate::support::scratch::Scratch;
 use crate::support::stub::Stub;
 
 /// The token the account service takes of the gate.
@@ -147,15 +148,20 @@ impl Accounts {
 
 /// The ground whose callers present the gate's token or a key the stood-in account service judges.
 async fn judged(test: &str) -> (Ground, Accounts, String) {
+  judged_over(Scratch::new().await, test).await
+}
+
+/// The same ground on the store given.
+async fn judged_over(scratch: Scratch, test: &str) -> (Ground, Accounts, String) {
   let (accounts, address) = Accounts::start().await;
   let callers = Callers::judged_by(Accounts::client(&address, Some(OWN_KEY)));
 
-  (ground_judging(test, super::TOKEN, callers).await, accounts, address)
+  (ground_over(scratch, test, super::TOKEN, callers).await, accounts, address)
 }
 
 #[tokio::test]
 async fn a_key_the_account_service_does_not_know_is_refused_and_a_bearer_of_none_is_unauthorized() {
-  let (ground, _accounts, _) = judged("callers-unknown").await;
+  let (ground, _accounts, _) = judged_over(Scratch::unread(), "callers-unknown").await;
 
   let (status, body) = ground.call_with(Some("no-key-of_a_unit"), Method::GET, "/gates", None).await;
 
@@ -176,7 +182,7 @@ async fn a_key_the_account_service_does_not_know_is_refused_and_a_bearer_of_none
 
 #[tokio::test]
 async fn a_key_holding_nothing_is_refused_on_every_class_of_route() {
-  let (ground, _accounts, _) = judged("callers-nothing").await;
+  let (ground, _accounts, _) = judged_over(Scratch::unread(), "callers-nothing").await;
 
   for (method, path) in [
     (Method::GET, "/health"),
@@ -290,7 +296,7 @@ async fn a_key_naming_a_person_is_judged_to_act_for_them_and_the_token_is_not() 
 
 #[tokio::test]
 async fn a_key_is_not_allowed_while_the_account_service_cannot_be_asked_and_the_token_still_passes() {
-  let (ground, accounts, _) = judged("callers-down").await;
+  let (ground, accounts, _) = judged_over(Scratch::unread(), "callers-down").await;
 
   *accounts.down.lock().unwrap() = true;
 
@@ -306,7 +312,7 @@ async fn a_key_is_not_allowed_while_the_account_service_cannot_be_asked_and_the_
 
 #[tokio::test]
 async fn where_no_account_service_judges_keys_a_bearer_that_is_no_token_is_unauthorized() {
-  let ground = ground_judging("callers-none", super::TOKEN, Callers::none()).await;
+  let ground = ground_over(Scratch::unread(), "callers-none", super::TOKEN, Callers::none()).await;
   let (status, body) = ground.call_with(Some(WEB_KEY), Method::GET, "/gates", None).await;
 
   assert_eq!(status, StatusCode::UNAUTHORIZED, "{body}");

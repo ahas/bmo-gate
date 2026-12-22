@@ -3,41 +3,25 @@
 //! and the token where the key is refused or cannot be judged.
 
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex};
 
-use axum::Json;
-use axum::Router;
-use axum::http::{HeaderMap, Method, StatusCode};
-use axum::routing::get;
+use axum::http::Method;
 use gate_command::health::health;
 use gate_command::translate::{TranslateArgs, translate};
 use gate_command::{Fault, ended};
-use serde_json::{Value, json};
+use serde_json::json;
 
 use crate::support::stub::Stub;
 
 const TOKEN: &str = "health-token";
 
-// A stand-in answering `/health` as the service does, ready or not, behind the token.
-async fn serve(ready: bool) -> String {
-  let app = Router::new().route(
-    "/health",
-    get(move |headers: HeaderMap| async move {
-      let given = headers.get("authorization").and_then(|value| value.to_str().ok());
+// A stand-in answering `/health` to `admitted` alone, ready or not, any other bearer `refusal`.
+async fn serve(admitted: &str, refusal: u16, ready: bool) -> Stub {
+  let stub = Stub::start().await;
 
-      if given != Some(&format!("Bearer {TOKEN}")) {
-        return Err(StatusCode::UNAUTHORIZED);
-      }
+  stub.admit_only(admitted, refusal);
+  stub.answer(Method::GET, "/health", 200, json!({ "version": "9.9.9", "ready": ready }));
 
-      Ok::<Json<Value>, StatusCode>(Json(json!({ "version": "9.9.9", "ready": ready })))
-    }),
-  );
-  let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("a loopback port");
-  let address = format!("http://{}", listener.local_addr().expect("its address"));
-
-  tokio::spawn(async move { axum::serve(listener, app).await });
-
-  address
+  stub
 }
 
 // The service's settings, every unit it calls at the same stand-in, with its token under the data root's `env/`.
@@ -64,9 +48,9 @@ fn settings(root: &Path, address: &str, token: &str) -> PathBuf {
 #[tokio::test]
 async fn a_ready_service_ends_zero() {
   let root = tempfile::tempdir().expect("a scratch folder");
-  let address = serve(true).await;
+  let stub = serve(TOKEN, 401, true).await;
 
-  let (lines, said, code) = ended(health(&settings(root.path(), &address, TOKEN)).await);
+  let (lines, said, code) = ended(health(&settings(root.path(), &stub.address, TOKEN)).await);
 
   assert_eq!((lines, said, code), (vec!["ready, version 9.9.9".to_owned()], None, 0));
 }
@@ -74,9 +58,9 @@ async fn a_ready_service_ends_zero() {
 #[tokio::test]
 async fn a_service_not_ready_ends_one_saying_so() {
   let root = tempfile::tempdir().expect("a scratch folder");
-  let address = serve(false).await;
+  let stub = serve(TOKEN, 401, false).await;
 
-  let (_, said, code) = ended(health(&settings(root.path(), &address, TOKEN)).await);
+  let (_, said, code) = ended(health(&settings(root.path(), &stub.address, TOKEN)).await);
 
   assert_eq!(code, 1);
   assert!(said.expect("a reason").contains("is not ready"));
@@ -85,43 +69,12 @@ async fn a_service_not_ready_ends_one_saying_so() {
 #[tokio::test]
 async fn a_wrong_token_ends_one_with_the_status() {
   let root = tempfile::tempdir().expect("a scratch folder");
-  let address = serve(true).await;
+  let stub = serve(TOKEN, 401, true).await;
 
-  let (_, said, code) = ended(health(&settings(root.path(), &address, "another")).await);
+  let (_, said, code) = ended(health(&settings(root.path(), &stub.address, "another")).await);
 
   assert_eq!(code, 1);
   assert!(said.expect("a reason").contains("401"));
-}
-
-// A stand-in answering `/health` to `admitted` alone, any other bearer `refusal`, keeping the bearers it was sent.
-async fn admitting(admitted: &'static str, refusal: u16) -> (String, Arc<Mutex<Vec<String>>>) {
-  let heard = Arc::new(Mutex::new(Vec::new()));
-  let keep = heard.clone();
-  let app = Router::new().route(
-    "/health",
-    get(move |headers: HeaderMap| async move {
-      let given = headers
-        .get("authorization")
-        .and_then(|value| value.to_str().ok())
-        .and_then(|value| value.strip_prefix("Bearer "))
-        .unwrap_or_default()
-        .to_owned();
-
-      keep.lock().unwrap().push(given.clone());
-
-      if given != admitted {
-        return Err(StatusCode::from_u16(refusal).unwrap());
-      }
-
-      Ok::<Json<Value>, StatusCode>(Json(json!({ "version": "9.9.9", "ready": true })))
-    }),
-  );
-  let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("a loopback port");
-  let address = format!("http://{}", listener.local_addr().expect("its address"));
-
-  tokio::spawn(async move { axum::serve(listener, app).await });
-
-  (address, heard)
 }
 
 fn keyed(root: &Path) {
@@ -132,28 +85,28 @@ fn keyed(root: &Path) {
 #[tokio::test]
 async fn the_gate_s_key_is_presented_first_and_alone_where_it_is_taken() {
   let root = tempfile::tempdir().expect("a scratch folder");
-  let (address, heard) = admitting("gate-key", 403).await;
+  let stub = serve("gate-key", 403, true).await;
 
   keyed(root.path());
 
-  let (_, said, code) = ended(health(&settings(root.path(), &address, TOKEN)).await);
+  let (_, said, code) = ended(health(&settings(root.path(), &stub.address, TOKEN)).await);
 
   assert_eq!((said, code), (None, 0));
-  assert_eq!(*heard.lock().unwrap(), ["gate-key"]);
+  assert_eq!(stub.bearers(), [Some("gate-key".to_owned())]);
 }
 
 #[tokio::test]
 async fn a_key_refused_or_not_judged_is_followed_by_the_token() {
   for refusal in [401, 403, 503] {
     let root = tempfile::tempdir().expect("a scratch folder");
-    let (address, heard) = admitting(TOKEN, refusal).await;
+    let stub = serve(TOKEN, refusal, true).await;
 
     keyed(root.path());
 
-    let (_, said, code) = ended(health(&settings(root.path(), &address, TOKEN)).await);
+    let (_, said, code) = ended(health(&settings(root.path(), &stub.address, TOKEN)).await);
 
     assert_eq!((said, code), (None, 0), "{refusal}");
-    assert_eq!(*heard.lock().unwrap(), ["gate-key", TOKEN], "{refusal}");
+    assert_eq!(stub.bearers(), [Some("gate-key".to_owned()), Some(TOKEN.to_owned())], "{refusal}");
   }
 }
 

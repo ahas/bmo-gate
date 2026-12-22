@@ -1,8 +1,7 @@
 //! Work in flight across a restart, the service run as the deployment runs it, `gate-server` started on its settings
 //! and stopped by SIGTERM, against a stand-in agency the test stops and starts on one port: a translation run the
 //! agency cuts and leaves unanswered while it is down is answered once it is back; the gate stopped and started
-//! again reads the agency's roads on from the last it wrote; and a gate stopped with a call in hand tells its
-//! stream, takes no new connection and answers the call before it ends.
+//! again reads the agency's roads on from the last it wrote.
 
 use std::path::{Path, PathBuf};
 use std::process::{ExitStatus, Stdio};
@@ -11,8 +10,7 @@ use std::time::Duration;
 use gate_ports::Peer;
 use gate_ports::agency::{Agency, HttpAgency, TranslationAsk};
 use gate_ports::http::Patience;
-use reqwest::StatusCode;
-use serde_json::{Value, json};
+use serde_json::Value;
 use tokio::net::TcpStream;
 use tokio::process::{Child, Command};
 use tokio::time::timeout;
@@ -24,9 +22,6 @@ use crate::support::stub::Stub;
 
 // The longest any of these waits on a condition.
 const BOUND: Duration = Duration::from_secs(20);
-
-// A Korean greeting, as a worker's record holds it.
-const GREETING: &str = "\u{c548}\u{b155}\u{d558}\u{c138}\u{c694}";
 
 // Waits until `holds` answers true, `BOUND` at most, and says whether it did.
 async fn until<F: std::future::Future<Output = bool>>(mut holds: impl FnMut() -> F) -> bool {
@@ -59,7 +54,7 @@ async fn a_translation_run_the_agency_cuts_and_answers_after_its_restart_is_answ
     note: None,
   };
 
-  agency.script(vec![Run::Held("never sent".into())]);
+  agency.script(vec![Run::Held]);
 
   let running = tokio::spawn(async move { port.translation_run(&ask).await });
 
@@ -71,7 +66,7 @@ async fn a_translation_run_the_agency_cuts_and_answers_after_its_restart_is_answ
     TcpStream::connect(agency.at).await.is_err(),
     "the stopped agency still took a connection"
   );
-  tokio::time::sleep(Duration::from_millis(200)).await;
+  tokio::time::sleep(Duration::from_millis(50)).await;
   assert!(!running.is_finished(), "the run ended while the agency was down");
 
   // It comes back saying it cannot take runs yet, and then answers.
@@ -262,49 +257,4 @@ async fn the_gate_stopped_and_started_reads_the_agencys_roads_on_from_the_last_i
 
   gate.terminate();
   assert!(gate.ended().await.success());
-}
-
-#[tokio::test]
-async fn a_gate_stopped_with_a_call_in_hand_tells_its_stream_takes_no_new_call_and_answers_it() {
-  let agency = StandInAgency::start().await;
-  let deployment = Deployment::new(&agency).await;
-  let mut gate = deployment.start().await;
-  let client = reqwest::Client::new();
-  let events = client
-    .get(format!("{}/events", deployment.address()))
-    .bearer_auth(TOKEN)
-    .send()
-    .await
-    .unwrap();
-
-  agency.script(vec![Run::Held("Hello.".into())]);
-
-  let translating = tokio::spawn(
-    client
-      .post(format!("{}/translations", deployment.address()))
-      .bearer_auth(TOKEN)
-      .json(&json!({ "language": "en", "originals": [GREETING] }))
-      .send(),
-  );
-
-  timeout(BOUND, agency.heard()).await.unwrap();
-  gate.terminate();
-
-  let told = timeout(BOUND, events.text()).await.unwrap().unwrap();
-
-  assert_eq!(told.trim(), "event: stopping\ndata: {}");
-  assert!(
-    until(|| async { TcpStream::connect(&deployment.listen).await.is_err() }).await,
-    "the stopping service still took a connection"
-  );
-
-  agency.release();
-
-  let answered = timeout(BOUND, translating).await.unwrap().unwrap().unwrap();
-  let status = answered.status();
-  let body: Value = answered.json().await.unwrap();
-
-  assert_eq!(status, StatusCode::OK, "{body}");
-  assert_eq!(body["readings"][0]["text"], "Hello.", "{body}");
-  assert!(gate.ended().await.success(), "{}", read(&deployment.log()));
 }

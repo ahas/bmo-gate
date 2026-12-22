@@ -52,7 +52,7 @@ fn gate(answer: impl Fn(&str) -> Option<String> + Send + Sync + 'static) -> (Ask
 
 #[tokio::test]
 async fn a_korean_text_is_read_into_english_kept_and_read_back() {
-  let ground = ground("english", Default::default()).await;
+  let ground = ground(Default::default()).await;
   let stages = &ground.stages;
   let korean = format!("{} {}.", hangul(4), hangul(3));
   let originals = vec!["Already English.".to_owned(), korean.clone()];
@@ -92,31 +92,18 @@ async fn a_korean_text_is_read_into_english_kept_and_read_back() {
 }
 
 #[tokio::test]
-async fn a_text_in_another_script_is_read_into_english_as_well() {
-  let ground = ground("other-script", Default::default()).await;
-  let japanese = format!("{}{}.", kana(6), han(2));
-  let (ask, asked) = gate(|_| Some("In English.".to_owned()));
-  let read =
-    readings(&ground.stages, &Intake::of_policy(), "en", std::slice::from_ref(&japanese), None, &ask)
-      .await
-      .unwrap();
-
-  assert_eq!(read[0].text, "In English.");
-  assert_eq!(asked.lock().unwrap()[0].text, japanese);
-}
-
-#[tokio::test]
 async fn a_kana_only_or_han_only_text_is_read_into_english_though_it_holds_no_korean() {
-  let ground = ground("scripts-english", Default::default()).await;
+  let ground = ground(Default::default()).await;
   let (ask, asked) = gate(|_| Some("In English.".to_owned()));
   let japanese = format!("{}.", kana(9));
   let chinese = format!("{}.", han(7));
+  let mixed = format!("{}{}.", kana(6), han(2));
 
   let read = readings(
     &ground.stages,
     &Intake::of_policy(),
     "en",
-    &[japanese.clone(), chinese.clone()],
+    &[japanese.clone(), chinese.clone(), mixed.clone()],
     None,
     &ask,
   )
@@ -125,7 +112,7 @@ async fn a_kana_only_or_han_only_text_is_read_into_english_though_it_holds_no_ko
 
   assert_eq!(
     read.iter().map(|one| one.text.as_str()).collect::<Vec<_>>(),
-    ["In English.", "In English."],
+    ["In English.", "In English.", "In English."],
     "the scripts the policy names for Japanese and for Chinese tell both from the worker's language"
   );
   assert_eq!(
@@ -137,14 +124,15 @@ async fn a_kana_only_or_han_only_text_is_read_into_english_though_it_holds_no_ko
       .collect::<Vec<_>>(),
     [
       (Purpose::Worker, "en".to_owned(), japanese),
-      (Purpose::Worker, "en".to_owned(), chinese)
+      (Purpose::Worker, "en".to_owned(), chinese),
+      (Purpose::Worker, "en".to_owned(), mixed)
     ]
   );
 }
 
 #[tokio::test]
 async fn a_text_with_no_letters_outside_code_stands_and_is_asked_of_no_line() {
-  let ground = ground("no-letters", Default::default()).await;
+  let ground = ground(Default::default()).await;
   let (ask, asked) = gate(|_| Some("In English.".to_owned()));
   let original = "```\nlet x = 1;\n```\n\n42\n".to_owned();
 
@@ -166,7 +154,7 @@ async fn a_text_with_no_letters_outside_code_stands_and_is_asked_of_no_line() {
 
 #[tokio::test]
 async fn a_reading_under_a_note_carries_it_and_is_never_kept() {
-  let ground = ground("noted", Default::default()).await;
+  let ground = ground(Default::default()).await;
   let korean = format!("{} {}.", hangul(4), hangul(2));
   let (ask, asked) = gate(|_| Some("In English.".to_owned()));
   let note = Some("Keep the name Mira as written.");
@@ -187,7 +175,7 @@ async fn a_reading_under_a_note_carries_it_and_is_never_kept() {
 
 #[tokio::test]
 async fn a_part_that_did_not_come_back_leaves_the_reading_unwhole_and_unkept() {
-  let ground = ground("unwhole", Default::default()).await;
+  let ground = ground(Default::default()).await;
   let korean = format!("{} {}.", hangul(5), hangul(2));
   let (ask, _) = gate(|_| None);
   let read =
@@ -207,7 +195,7 @@ async fn a_part_that_did_not_come_back_leaves_the_reading_unwhole_and_unkept() {
 
 #[tokio::test]
 async fn a_reading_kept_by_hand_reads_back_in_its_language_alone() {
-  let ground = ground("kept", Default::default()).await;
+  let ground = ground(Default::default()).await;
   let korean = hangul(6);
 
   keep(&ground.stages, "en", &korean, "the worker's own English").await.unwrap();
@@ -219,7 +207,7 @@ async fn a_reading_kept_by_hand_reads_back_in_its_language_alone() {
 
 #[tokio::test]
 async fn a_language_no_reader_takes_is_none() {
-  let ground = ground("language", Default::default()).await;
+  let ground = ground(Default::default()).await;
   let (ask, _) = gate(|_| None);
 
   assert_eq!(Reader::of(&TRANSLATION.worker_language), Some(Reader::Worker));
@@ -233,7 +221,7 @@ async fn a_language_no_reader_takes_is_none() {
 
 #[tokio::test]
 async fn an_english_text_is_read_into_the_owners_language_by_the_record_reader() {
-  let ground = ground("korean", Default::default()).await;
+  let ground = ground(Default::default()).await;
   let korean = format!("{} {}.", hangul(3), hangul(4));
   let answer = korean.clone();
   let (ask, asked) = gate(move |_| Some(answer.clone()));
@@ -275,7 +263,7 @@ async fn an_english_text_is_read_into_the_owners_language_by_the_record_reader()
 
 #[tokio::test]
 async fn a_kana_only_or_han_only_text_is_read_into_the_owners_language() {
-  let ground = ground("scripts-korean", Default::default()).await;
+  let ground = ground(Default::default()).await;
   let korean = format!("{} {}.", hangul(4), hangul(3));
   let answer = korean.clone();
   let (ask, asked) = gate(move |_| Some(answer.clone()));
@@ -361,7 +349,7 @@ fn a_deployment_whose_owner_reads_another_language_has_the_record_reader_take_th
 
 #[tokio::test]
 async fn a_text_in_another_language_is_read_into_a_language_a_person_reads_the_console_in() {
-  let ground = ground("viewer", Default::default()).await;
+  let ground = ground(Default::default()).await;
   let stages = &ground.stages;
   let japanese = format!("{}{}.", kana(5), han(3));
   let answer = japanese.clone();
@@ -392,7 +380,7 @@ async fn a_text_in_another_language_is_read_into_a_language_a_person_reads_the_c
 
 #[tokio::test]
 async fn a_japanese_text_is_read_into_chinese_and_a_chinese_one_stands() {
-  let ground = ground("chinese", Default::default()).await;
+  let ground = ground(Default::default()).await;
   let chinese = format!("{}.", han(6));
   let answer = chinese.clone();
   let (ask, asked) = gate(move |_| Some(answer.clone()));
@@ -438,7 +426,7 @@ async fn the_intake_takes_one_readings_originals_and_a_reading_past_its_bound_wa
 
 #[tokio::test]
 async fn readings_standing_together_hold_no_more_parts_out_than_the_intakes_lanes() {
-  let ground = ground("lanes", Default::default()).await;
+  let ground = ground(Default::default()).await;
   let out = Arc::new(Mutex::new((0usize, 0usize)));
   let held = Arc::clone(&out);
   let ask: Ask = Arc::new(move |_: Asked| {

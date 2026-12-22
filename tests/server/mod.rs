@@ -61,7 +61,16 @@ pub async fn ground_holding(test: &str, token: &str) -> Ground {
 
 /// The ground whose callers present `token`, or a key `callers` judges.
 pub async fn ground_judging(test: &str, token: &str, callers: Callers) -> Ground {
-  let scratch = Scratch::new().await;
+  ground_over(Scratch::new().await, test, token, callers).await
+}
+
+/// The ground of a test whose every answer comes before the store is read, with no database made for it.
+pub async fn ground_unread(test: &str) -> Ground {
+  ground_over(Scratch::unread(), test, TOKEN, Callers::none()).await
+}
+
+/// The ground on the store given.
+pub async fn ground_over(scratch: Scratch, test: &str, token: &str, callers: Callers) -> Ground {
   let agency = Arc::new(FakeAgency::default());
   agency
     .supervisors

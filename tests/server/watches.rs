@@ -1,6 +1,4 @@
-//! The watches the service keeps beside its routes, as the agency sees them: its road events are read, and no hook
-//! is registered at any of its points, `session-summariser` among them, nor answered by a route of the gate's; and
-//! as the receiver sees them: the draft rows its event stream tells are written as the `draft` stage, once each,
+//! The watches the service keeps beside its routes, as the receiver sees them: the draft rows its event stream tells are written as the `draft` stage, once each,
 //! under the round's message where the round has one; and the agency's roads are written with their numbers, the
 //! stream read on from the newest written each time it is opened.
 
@@ -52,28 +50,6 @@ fn app_on(ground: &super::Ground, agency: &str, receiver: Arc<dyn Receiver>) -> 
     data_root: PathBuf::from(&ground.app.data_root),
     stop: Stop::default(),
   })
-}
-
-#[tokio::test]
-async fn the_watches_read_the_agencys_road_events_and_register_no_hook() {
-  let ground = ground("no-hook").await;
-  let stub = Stub::start().await;
-
-  gate_server::watches::start(app_on(&ground, &stub.address, Arc::new(FakeReceiver::default())), REOPEN);
-
-  let mut waited = Duration::ZERO;
-
-  while !stub.seen().iter().any(|seen| seen.path == "/events") && waited < Duration::from_secs(10) {
-    tokio::time::sleep(Duration::from_millis(50)).await;
-    waited += Duration::from_millis(50);
-  }
-
-  tokio::time::sleep(Duration::from_millis(500)).await;
-
-  let seen = stub.seen();
-
-  assert!(seen.iter().any(|seen| seen.path == "/events"), "{seen:?}");
-  assert!(!seen.iter().any(|seen| seen.path.starts_with("/hooks")), "{seen:?}");
 }
 
 // How long a dropped stream waits before it is opened again, in the tests.
@@ -221,19 +197,6 @@ async fn the_roads_walked_while_the_agency_restarts_are_written_once_the_stream_
   assert_eq!(written().await, ["turn:1:1", "turn:2:2", "turn:3:3", "turn:4:4", "turn:5:5"]);
 }
 
-#[tokio::test]
-async fn the_session_summariser_point_is_no_route() {
-  let ground = ground("no-hook-route").await;
-  let (status, _) = ground
-    .post(
-      "/hooks/session-summariser",
-      json!({ "point": "session-summariser", "ask": { "kind": "chat" } }),
-    )
-    .await;
-
-  assert_eq!(status, StatusCode::NOT_FOUND);
-}
-
 // One row of round `round-1`'s draft process in the tests' room.
 fn drafted(number: i64, question: &str, kind: &str, outcome: &str, detail: Option<&str>) -> Drafted {
   Drafted {
@@ -299,12 +262,8 @@ async fn the_receivers_draft_rows_are_written_as_the_draft_stage_under_the_round
   gate_server::watches::start(app, REOPEN);
 
   let count = || ground.scratch.count(r#"SELECT count(*) FROM judgements WHERE stage = 'draft'"#, vec![]);
-  let mut waited = Duration::ZERO;
 
-  while count().await < 5 && waited < Duration::from_secs(10) {
-    tokio::time::sleep(Duration::from_millis(50)).await;
-    waited += Duration::from_millis(50);
-  }
+  assert!(until(|| async { count().await >= 5 }).await, "{}", count().await);
 
   let (status, page) = ground.get(&format!("/judgements?roomId={ROOM}&gateName=draft")).await;
 

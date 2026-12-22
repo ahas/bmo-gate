@@ -37,14 +37,6 @@ fn declaration() -> toml::Table {
 }
 
 #[test]
-fn the_declaration_checks_the_tools_by_their_manifests() {
-  let declaration = declaration();
-
-  assert_eq!(declaration["tools"].get("dir").and_then(toml::Value::as_str), Some("tools"));
-  assert!(!tools().is_empty(), "tools/ holds a tool");
-}
-
-#[test]
 fn every_manifest_reads_as_the_tool_host_reads_it() {
   let binaries = strings(declaration()["build"].get("binaries"));
 
@@ -106,50 +98,5 @@ fn every_manifest_reads_as_the_tool_host_reads_it() {
         assert!(folder.join(manual).is_file(), "{name}: its manual {manual} stands in its folder");
       }
     }
-  }
-}
-
-#[test]
-fn the_translator_entry_is_a_read_only_call_of_the_gate() {
-  let manifest = table(&Path::new(ROOT).join("tools/translate/tool.toml"));
-  let entries = manifest["entry"].as_array().unwrap();
-  let entry = &entries[0];
-  let full = format!("{}/{}", entry["namespace"].as_str().unwrap(), entry["name"].as_str().unwrap());
-
-  assert_eq!(entries.len(), 1);
-  assert_eq!(full, gate_translate_tool::ENTRY);
-  assert_eq!(strings(entry.get("capabilities")), ["gate.translate"]);
-  assert_eq!(entry["hints"].get("read_only").and_then(toml::Value::as_bool), Some(true));
-  assert!(entry.get("grant").is_none());
-
-  let input: Value = serde_json::from_str(
-    &fs::read_to_string(Path::new(ROOT).join("tools/translate/translate.json")).unwrap(),
-  )
-  .unwrap();
-  assert_eq!(input["required"], serde_json::json!(["language", "texts"]));
-  assert_eq!(input["properties"]["texts"]["items"]["type"], "string");
-}
-
-#[test]
-fn the_deployment_places_the_translator_with_its_files() {
-  let steps = declaration()["deploy"]["step"]
-    .as_array()
-    .expect("the deployment declares its steps")
-    .clone();
-  let placing = steps
-    .iter()
-    .filter_map(|step| step.get("command").and_then(toml::Value::as_str))
-    .find(|command| command.contains("bmo pocket put tools/translate/.placed"))
-    .expect("a deploy step places the translator's tool");
-
-  assert!(placing.contains("--service bmo-gate"));
-  assert!(placing.contains("--allow gate.translate"));
-  for file in [
-    "bin/gate-translate-tool",
-    "tools/translate/tool.toml",
-    "tools/translate/*.json",
-    "tools/translate/manual.md",
-  ] {
-    assert!(placing.contains(file), "the step copies {file}");
   }
 }

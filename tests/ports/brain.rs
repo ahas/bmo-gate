@@ -137,9 +137,8 @@ fn layer(id: i64, name: &str, position: i64) -> Value {
   json!({ "id": id, "brainId": 9, "name": name, "description": name, "position": position, "createdAt": 9 })
 }
 
-fn served(stub: &Stub, kind: &str, items: Vec<Value>) {
+fn served(stub: &Stub, items: Vec<Value>) {
   stub.answer(Method::GET, "/brains/9/memories", 200, page(items));
-  let _ = kind;
 }
 
 #[tokio::test]
@@ -149,7 +148,7 @@ async fn the_memory_reads_find_the_agents_brain_and_map_its_standing_types() {
 
   stub.answer(Method::GET, "/brains", 200, brains());
   // Every standing type is asked for; the stub answers the same page for each.
-  served(&stub, "promise", vec![moved_state(), written_situation(), elsewhere()]);
+  served(&stub, vec![moved_state(), written_situation(), elsewhere()]);
 
   let standing = brain.standing(&chat_agent(), 7).await.unwrap();
   let conditions = brain.conditions(&chat_agent(), 7).await.unwrap();
@@ -198,7 +197,7 @@ async fn the_standing_rows_are_scanned_without_a_use_and_the_rows_carried_are_ha
   let brain = HttpBrain::new(peer(&stub, "t"));
 
   stub.answer(Method::GET, "/brains", 200, brains());
-  served(&stub, "promise", vec![written_promise()]);
+  served(&stub, vec![written_promise()]);
   stub.answer(Method::POST, "/brains/9/hits", 201, json!({ "recordedCount": 2 }));
 
   brain.standing(&chat_agent(), 7).await.unwrap();
@@ -365,7 +364,7 @@ async fn a_row_the_agent_wrote_stands_by_its_text_and_an_errand_stands_once_its_
   let brain = HttpBrain::new(peer(&stub, "t"));
 
   stub.answer(Method::GET, "/brains", 200, brains());
-  served(&stub, "promise", vec![written_promise(), errand(8, false), errand(9, true)]);
+  served(&stub, vec![written_promise(), errand(8, false), errand(9, true)]);
 
   let standing = brain.standing(&chat_agent(), 7).await.unwrap();
   let ids: Vec<i64> = standing.iter().map(|row| row.id).collect();
@@ -388,7 +387,7 @@ async fn the_fragment_reads_ask_the_brain_by_type() {
   let brain = HttpBrain::new(peer(&stub, "t"));
 
   stub.answer(Method::GET, "/brains", 200, brains());
-  served(&stub, "knowledge", vec![chunk()]);
+  served(&stub, vec![chunk()]);
 
   let offered = brain.offered(&chat_agent(), 7, &["library-knowledge".to_owned()]).await.unwrap();
 
@@ -434,7 +433,7 @@ async fn the_document_read_filters_the_knowledge_by_its_slug() {
   let brain = HttpBrain::new(peer(&stub, "t"));
 
   stub.answer(Method::GET, "/brains", 200, brains());
-  served(&stub, "knowledge", vec![knowledge_piece()]);
+  served(&stub, vec![knowledge_piece()]);
 
   let read = brain.knowledge(&chat_agent(), 7, &["tomatoes".to_owned()]).await.unwrap();
   let Reply::Answered(documents) = read else { panic!("answered") };
@@ -462,7 +461,6 @@ async fn the_lore_stands_in_its_layers_order_and_a_piece_is_read_by_its_slug() {
   );
   served(
     &stub,
-    "lore",
     vec![
       lore_piece(
         50,

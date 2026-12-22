@@ -21,8 +21,7 @@ pub struct Ground {
   pub stages: Arc<Stages>,
 }
 
-pub async fn ground(test: &str, reading: Reading) -> Ground {
-  let _ = test;
+pub async fn ground(reading: Reading) -> Ground {
   let scratch = Scratch::new().await;
   let agency = Arc::new(FakeAgency::default());
   let stages = Arc::new(Stages::new(scratch.db().clone(), agency.clone(), reading));

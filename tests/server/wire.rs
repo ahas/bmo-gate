@@ -5,11 +5,11 @@ use futures_util::StreamExt;
 use reqwest::StatusCode;
 use serde_json::json;
 
-use super::{ROOM, TOKEN, ground, ground_holding, refused};
+use super::{ROOM, TOKEN, ground, ground_holding, ground_unread, refused};
 
 #[tokio::test]
 async fn a_call_without_the_token_is_refused() {
-  let ground = ground("token").await;
+  let ground = ground_unread("token").await;
   let bare = ground.client.get(format!("{}/health", ground.address)).send().await.unwrap();
 
   assert_eq!(bare.status(), StatusCode::UNAUTHORIZED);
@@ -55,7 +55,7 @@ fn an_empty_configured_token_admits_no_one() {
 
 #[tokio::test]
 async fn a_route_that_is_not_there_is_refused() {
-  let ground = ground("absent").await;
+  let ground = ground_unread("absent").await;
 
   for (status, body) in [ground.get("/nowhere").await, ground.post("/health", json!({})).await] {
     assert_eq!(status, StatusCode::NOT_FOUND);
@@ -65,7 +65,7 @@ async fn a_route_that_is_not_there_is_refused() {
 
 #[tokio::test]
 async fn a_body_not_json_or_not_as_asked_is_refused() {
-  let ground = ground("body").await;
+  let ground = ground_unread("body").await;
   let response = ground
     .client
     .post(format!("{}/translations", ground.address))
@@ -135,7 +135,7 @@ async fn the_event_stream_tells_of_a_judgement_written() {
 
 #[tokio::test]
 async fn no_gate_stands_and_no_run_of_one_is_served() {
-  let ground = ground("voice").await;
+  let ground = ground_unread("voice").await;
   let (status, body) = ground.get("/gates").await;
 
   assert_eq!(status, StatusCode::OK);

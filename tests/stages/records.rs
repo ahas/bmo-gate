@@ -87,13 +87,10 @@ async fn record_ground(test: &str, wording: Option<&str>) -> Ground {
     file
   });
 
-  ground(
-    test,
-    Reading {
-      set_aside: vec![share_mark(2), share_mark(3)],
-      wording: file,
-    },
-  )
+  ground(Reading {
+    set_aside: vec![share_mark(2), share_mark(3)],
+    wording: file,
+  })
   .await
 }
 
