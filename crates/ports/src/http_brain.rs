@@ -13,11 +13,14 @@ use crate::PortError;
 use crate::audience::Audience;
 use crate::brain::{
   Brain, BrainKey, Condition, Document, Event, Fragment, HeldRow, MemoryRow, OrgMemory, OrgTopic, Reply,
-  Sheet, SharedRow};
+  SharedRow, Sheet,
+};
 use crate::brain_rows::{
-  BrainMember, FACT_TYPE, LORE_TYPE, Layer, Memory, Page, STANDING_TYPES, Subject, Tally, TopicItem,
-  brain_type, conditions, fragment_row, held_row, in_room, label, lore_rows, lore_slug, memory_row,
-  org_memory, path_of, person_row, sheet_path, slug_of, standing, woken_by, NAME_TYPE, room_of, shared_row, sheet_text};
+  BrainMember, FACT_TYPE, LORE_TYPE, Layer, Memory, NAME_TYPE, Page, STANDING_TYPES, Subject, Tally,
+  TopicItem, brain_type, conditions, fragment_row, held_row, in_room, label, lore_rows, lore_slug,
+  memory_row, org_memory, path_of, person_row, room_of, shared_row, sheet_path, sheet_text, slug_of,
+  standing, woken_by,
+};
 use crate::http::{Answer, Caller, Peer};
 
 /// The rows one page of the brain's memories may hold, which is the ceiling its route takes.
@@ -698,7 +701,7 @@ impl Brain for HttpBrain {
 
       let rows = self.paged(&format!("brains/{brain}/shared/memories"), &filters).await?;
 
-      Ok(rows.iter().map(|memory| shared_row(memory)).collect())
+      Ok(rows.iter().map(shared_row).collect())
     })
   }
 

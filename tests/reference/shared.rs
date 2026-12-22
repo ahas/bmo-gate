@@ -71,7 +71,7 @@ async fn shared_group(ground: &Ground) -> Vec<String> {
 
 #[tokio::test]
 async fn an_agent_paired_with_nobody_is_handed_nothing_of_another() {
-  let ground = ground("shared-none", |_| None).await;
+  let ground = ground("shared-none").await;
 
   furnish(&ground, false);
 
@@ -81,7 +81,7 @@ async fn an_agent_paired_with_nobody_is_handed_nothing_of_another() {
 
 #[tokio::test]
 async fn the_named_partners_alone_are_read_and_one_that_fails_takes_nothing_else_with_it() {
-  let ground = ground("shared-named", |_| None).await;
+  let ground = ground("shared-named").await;
 
   furnish(&ground, true);
 
@@ -116,7 +116,7 @@ async fn the_named_partners_alone_are_read_and_one_that_fails_takes_nothing_else
 
 #[tokio::test]
 async fn a_read_of_another_room_asks_partners_for_nothing_of_any_room() {
-  let ground = ground("shared-elsewhere", |_| None).await;
+  let ground = ground("shared-elsewhere").await;
 
   furnish(&ground, true);
 
@@ -134,7 +134,7 @@ async fn a_read_of_another_room_asks_partners_for_nothing_of_any_room() {
 
 #[tokio::test]
 async fn shares_the_agency_cannot_answer_leave_the_agents_own_reference_whole() {
-  let ground = ground("shared-agency-down", |_| None).await;
+  let ground = ground("shared-agency-down").await;
 
   furnish(&ground, true);
   *ground.agency.shares_down.lock().unwrap() = true;

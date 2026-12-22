@@ -8,6 +8,7 @@ publish = false
 
 [dependencies]
 chrono.workspace = true
+futures-util.workspace = true
 gate-markup.workspace = true
 gate-policy.workspace = true
 gate-ports.workspace = true

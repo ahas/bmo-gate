@@ -75,7 +75,7 @@ async fn within<T: Default>(what: &str, read: impl Future<Output = Result<T, Por
 // brain of its own.
 async fn partners(reference: &Reference, key: &BrainKey) -> Vec<(String, BrainKey)> {
   let partners =
-    within("whom memory is shared with", reference.stages.runs.agency.memory_shares(&key.agent)).await;
+    within("whom memory is shared with", reference.stages.agency.memory_shares(&key.agent)).await;
 
   if partners.is_empty() || !within("the agent's own brain", reference.brain.kept(key)).await {
     return vec![];
@@ -125,7 +125,6 @@ pub async fn sheet_entries(
         path: format!("rooms/{chat_id}/people/{person}/shared/{from}.md"),
         text,
         source: Source::Person,
-        fragment: None,
       })
     })
   });
