@@ -8,6 +8,28 @@ use sea_orm::ConnectionTrait;
 use crate::support::scratch::Scratch;
 
 #[tokio::test]
+async fn a_gate_option_names_its_agent_and_none_is_filled_in() {
+  let scratch = Scratch::new().await;
+
+  let nameless = scratch
+    .run(r#"INSERT INTO "gate_options" ("key", "set_at") VALUES ('a-gate', 1)"#, vec![])
+    .await;
+  assert!(nameless.is_err(), "a gate option with no agent was kept");
+
+  scratch
+    .run(
+      r#"INSERT INTO "gate_options" ("key", "agent", "set_at") VALUES ('a-gate', 'chat-agent', 1)"#,
+      vec![],
+    )
+    .await
+    .unwrap();
+  let kept = scratch
+    .count(r#"SELECT COUNT(*) FROM "gate_options" WHERE "agent" = 'chat-agent'"#, vec![])
+    .await;
+  assert_eq!(kept, 1);
+}
+
+#[tokio::test]
 async fn a_reference_verdict_stands_once_for_its_gate_turn_and_piece() {
   let scratch = Scratch::new().await;
   let insert = r#"INSERT INTO "reference_verdicts" ("stage", "chat_id", "message_id", "slug", "created_at")

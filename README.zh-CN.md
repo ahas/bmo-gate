@@ -21,7 +21,7 @@
 | `deploy/` | 测试台的部署在运维机器上维护的服务单元 `bmo-gate-server.service` |
 | `docs/` | 先于代码的文档:从 `docs/layout.md` 读起,公开 API 见 `docs/api.md`,其机器可读形式见 `docs/openapi.json` |
 | `runtime/` | GGUF 引擎的单元模板和节点配置(`docs/gguf-llm.md`) |
-| `src/` | 根包:版本、`gate-server` 二进制和 `bmo-gate` 单元命令 |
+| `src/` | 根包:`gate-server` 二进制和 `bmo-gate` 单元命令 |
 | `tests/` | 仓库的全部测试 |
 | `tools/` | 工具宿主放置的工具:翻译工具 `gate/translate`,以及大脑索引工具 `gate/reference_index`、`gate/reference_piece` 和 `gate/reference_search`,各自带有清单、模式、手册和可执行文件 |
 | `training/` | 部署在运维机器上运行的工具集:一个独立的 Bun 项目,用于把 GGUF 模型放置到节点上(`docs/gguf-llm.md`) |

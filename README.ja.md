@@ -25,7 +25,7 @@
 | `deploy/` | テストベッドのデプロイが運用マシン上で維持するサービスユニット `bmo-gate-server.service` |
 | `docs/` | コードに先立つドキュメント。まず `docs/layout.md` を読み、公開 API は `docs/api.md`、その機械可読形式は `docs/openapi.json` を参照してください |
 | `runtime/` | GGUF エンジンのユニットテンプレートとノードのセットアップ(`docs/gguf-llm.md`) |
-| `src/` | ルートパッケージ:バージョン、`gate-server` バイナリ、`bmo-gate` ユニットコマンド |
+| `src/` | ルートパッケージ:`gate-server` バイナリ、`bmo-gate` ユニットコマンド |
 | `tests/` | リポジトリのすべてのテスト |
 | `tools/` | ツールホストが配置するツール:翻訳ツール `gate/translate` と、ブレインのインデックスツール `gate/reference_index`、`gate/reference_piece`、`gate/reference_search`。それぞれマニフェスト、スキーマ、マニュアル、実行ファイルを持ちます |
 | `training/` | デプロイが運用マシン上で実行するツール群:独立した Bun プロジェクトで、GGUF モデルをノードに配置します(`docs/gguf-llm.md`) |
