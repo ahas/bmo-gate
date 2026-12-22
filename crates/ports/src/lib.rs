@@ -8,6 +8,7 @@ pub mod audience;
 pub mod brain;
 pub mod brain_rows;
 pub mod http;
+pub mod http_brain;
 pub mod receiver;
 
 pub use http::{Answer, Peer, PortError};

@@ -124,7 +124,6 @@ pub fn memories_entry(chat_id: i64, open: usize, carried: &[&MemoryRow]) -> Opti
     path: memory_path(chat_id),
     text: text.join("\n"),
     source: Source::Memory,
-    fragment: None,
   })
 }
 

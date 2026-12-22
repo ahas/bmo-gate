@@ -4,7 +4,8 @@
 
 use axum::http::Method;
 use gate_ports::audience::Audience;
-use gate_ports::brain::{Brain, BrainKey, Event, HttpBrain, Reply};
+use gate_ports::brain::{Brain, BrainKey, Event, Reply};
+use gate_ports::http_brain::HttpBrain;
 use serde_json::{Value, json};
 
 use super::peer;
@@ -159,7 +160,6 @@ async fn the_memory_reads_find_the_agents_brain_and_map_its_standing_types() {
   let woken = brain.woken(&chat_agent(), 7, &events).await.unwrap();
 
   // The moved row waits on an event, so it is woken rather than standing; the room 8 promise is not read here.
-  assert!(standing.iter().all(|row| row.chat_id == Some(7)), "{standing:?}");
   assert!(!standing.iter().any(|row| row.slug == "c" || row.slug == "memory-6"), "{standing:?}");
   assert_eq!(woken.len(), 1);
   assert_eq!(woken[0].slug, "c");
@@ -393,12 +393,8 @@ async fn the_fragment_reads_ask_the_brain_by_type() {
   let offered = brain.offered(&chat_agent(), 7, &["library-knowledge".to_owned()]).await.unwrap();
 
   assert_eq!(offered[0].slug, "quiet");
-  assert_eq!(offered[0].items, vec![12]);
-  assert_eq!(offered[0].hits, 3);
-  assert_eq!(offered[0].key, "3");
   assert_eq!(offered[0].kind, "library-knowledge");
   assert_eq!(offered[0].path, "knowledge/quiet.md");
-  assert_eq!(offered[0].chat_id, Some(7));
 
   let asked = stub.one("/brains/9/memories");
   let query = asked.query.as_deref().unwrap_or_default();
@@ -493,22 +489,18 @@ async fn the_lore_stands_in_its_layers_order_and_a_piece_is_read_by_its_slug() {
   );
 
   let offered = brain.offered(&chat_agent(), 7, &["lore".to_owned()]).await.unwrap();
-  let placed: Vec<(&str, Option<&str>, &str)> = offered
-    .iter()
-    .map(|row| (row.slug.as_str(), row.section.as_deref(), row.title.as_str()))
-    .collect();
+  let placed: Vec<(&str, &str)> =
+    offered.iter().map(|row| (row.slug.as_str(), row.title.as_str())).collect();
 
   assert_eq!(
     placed,
     [
-      ("weather", Some("lore"), "the weather"),
-      ("founding", Some("lore"), "how the town began"),
-      ("harbour", Some("lore/The town"), "the harbour"),
+      ("weather", "the weather"),
+      ("founding", "how the town began"),
+      ("harbour", "the harbour"),
     ]
   );
-  assert_eq!(offered[1].scope.as_deref(), Some("[old]"));
-  assert_eq!(offered[0].scope, None);
-  assert_eq!((offered[0].key.as_str(), offered[0].kind.as_str()), ("52", "lore"));
+  assert_eq!(offered[0].kind, "lore");
   assert_eq!(offered[0].path, "memories/52");
 
   let query = stub.one("/brains/9/memories").query.unwrap_or_default();

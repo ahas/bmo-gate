@@ -17,34 +17,16 @@ use gate_ports::brain::{
 use gate_ports::http::Answer;
 use gate_ports::receiver::{Drafted, Receiver};
 
-/// A fragment row of a kind, its slug and title, in the room or shared, owned by a person or nobody.
-pub fn fragment(kind: &str, slug: &str, title: &str, chat_id: Option<i64>, owner: Option<i64>) -> Fragment {
+/// A fragment row of a kind, its slug and title, owned by a person or nobody.
+pub fn fragment(kind: &str, slug: &str, title: &str, owner: Option<i64>) -> Fragment {
   Fragment {
-    key: format!("{kind}:{slug}"),
     kind: kind.into(),
-    chat_id,
     owner,
-    agent: "the-chat-agent".into(),
-    all_agents: false,
     slug: slug.into(),
     title: title.into(),
     path: format!("{kind}/{slug}.md"),
-    scope: None,
-    section: None,
-    position: 0,
-    active: true,
-    last_hit_at: None,
-    hits: 0,
-    set_by: None,
-    set_at: 1,
-    hand: None,
-    hand_at: None,
-    keywords: vec![],
-    items: vec![],
     written_on: None,
     confirmed_on: None,
-    status: "open".into(),
-    body_hash: None,
   }
 }
 
@@ -52,25 +34,13 @@ pub fn fragment(kind: &str, slug: &str, title: &str, chat_id: Option<i64>, owner
 pub fn memory(id: i64, kind: &str, slug: &str, action: &str) -> MemoryRow {
   MemoryRow {
     id,
-    agent: "the-chat-agent".into(),
     slug: slug.into(),
     kind: kind.into(),
-    chat_id: Some(7),
-    reach: "room".into(),
     condition: String::new(),
     action: action.into(),
     for_user: None,
-    message_id: None,
     todo_id: None,
-    set_by: None,
     set_at: 0,
-    active: true,
-    last_hit_at: None,
-    hits: 0,
-    done_at: None,
-    down_at: None,
-    candidate_why: None,
-    candidate_at: None,
     event: None,
     event_met_at: None,
     moved_at: None,

@@ -10,10 +10,10 @@ use std::sync::LazyLock;
 use gate_markup::js::bun_hash;
 use gate_ports::PortError;
 use gate_ports::audience::Audience;
-use gate_ports::brain::{Condition, Load, MemoryRow, Reply};
+use gate_ports::brain::{Condition, Fragment, Load, MemoryRow, Reply};
 use regex::Regex;
 
-use crate::fragments::{self, Fragment};
+use crate::fragments;
 use crate::organisation::{self, UnitMemory};
 use crate::road::{KNOWLEDGE, LORE, PERSON_BOOK, SYSTEM_DOCUMENT, held_sheet};
 use crate::{Reading, Reference, memories};

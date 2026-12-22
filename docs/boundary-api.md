@@ -141,10 +141,10 @@ no room at all.
 | standing rows | `GET /brains/{brainId}/memories` | `type` (each of `promise`, `check`, `followup`, `situation`, `state`), `status=active`, `limit` at the route's ceiling, `after` for each page after the first | `items`: the rows that wait on nothing, by their old `conditions` label or, for a `situation` the agent wrote, its own text, and the errands whose event has come, by their `event_met_at` label; a row's words are its old condition's action, else its text |
 | conditional rows | the standing rows | | their old `conditions` label, or a `situation`'s text as its condition |
 | rows the events wake | the standing rows | | the gate filters them by the events their `event` or `conditions` labels name |
-| fragments offered | `GET /brains/{brainId}/memories` | `type` (the brain's type for the reference kind asked: `knowledge` or `lore`), `status=active`, paged | `items`: the rows read in the room, each mapped to a fragment row whose key and version are the memory's id |
+| fragments offered | `GET /brains/{brainId}/memories` | `type` (the brain's type for the reference kind asked: `knowledge` or `lore`), `status=active`, paged | `items`: the rows read in the room, each mapped to a fragment row |
 | people offered | `GET /brains/{brainId}/tallies` | `type=fact`, `status=active`, `by=subject` | the subjects the brain's live facts are about, each `group` a subject's id; the index's `people` group lists one entry for each of them that is a person (below) |
 | people named | `GET /brains/{brainId}/subjects` | `ids`, those subjects' ids, comma-separated; `limit` at the route's ceiling | `items`: each `id`, `type`, `key` (a person's user id) and `name` |
-| lore sections | `GET /brains/{brainId}/layers` | `limit` at the route's ceiling, `after` the largest id read for each page after the first | `items`: the brain's layers, each `id`, `name` and `position`; a lore row's section is its layer |
+| lore layers | `GET /brains/{brainId}/layers` | `limit` at the route's ceiling, `after` the largest id read for each page after the first | `items`: the brain's layers, each `id` and `position`, which a lore row's place is read from |
 | knowledge read | `GET /brains/{brainId}/memories` | `type=knowledge`, `status=active`, paged | `items`, filtered by the slug asked |
 | lore read | `GET /brains/{brainId}/memories` | `type=lore`, `status=active`, paged | `items`, filtered by the slug asked; a piece's body is the row's text |
 | a subject found | `GET /brains/{brainId}/subjects` | `type` (`person` or `room`), `key` (the user's or the room's id), `limit=1` | `items`: the subject, or none where the brain holds none; one found is remembered, a room's until the room is moved (`docs/api.md`, 「Rooms」) |
@@ -159,9 +159,8 @@ The system's reference documents are held nowhere in the brain, so the brain ans
 shipped folder holds their bodies alone. The lore is the agent's brain's: memories of type `lore`, each
 in a layer named `lore` or `lore/<section heading>` (the brain's `docs/design.md`, 「Persona and lore」),
 listed in a room that reads the lore and in no other. Each row is one entry: its slug is the part of its key
-after `lore/`, what it holds its `title` label with its `scope` label where it carries one, its section its
-layer's name, and its body its text. The rows stand in their layers' positions and, within a layer, in their
-own.
+after `lore/`, what it holds its `title` label, and its body its text. The rows stand in their layers' positions
+and, within a layer, in their own.
 A person is read through their sheet, never through a row: the brain holds no memory of type `sheet`, and
 the gate reads none. A speaker's head and a person's piece read from the index are both that person's sheet as
 the brain renders it with the turn's room as its room — their names, then their facts about no room and their

@@ -154,8 +154,8 @@ impl Ground {
   /// The brain holding a room's knowledge: a deploy note and a note about the office cat, each with its body.
   pub fn furnish(&self) {
     self.brain.fragments.lock().unwrap().extend([
-      fragment("library-knowledge", "deploy-notes", "how a deploy goes", None, None),
-      fragment("library-knowledge", "kittens", "the office cat", None, None),
+      fragment("library-knowledge", "deploy-notes", "how a deploy goes", None),
+      fragment("library-knowledge", "kittens", "the office cat", None),
     ]);
     self
       .brain

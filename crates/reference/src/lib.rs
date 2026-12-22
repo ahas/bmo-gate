@@ -53,15 +53,12 @@ impl Source {
   }
 }
 
-/// One piece a turn is handed: where it was read from, its text and what sort of thing it is; and, kept to the
-/// road, the fragment row it was offered from where it was offered from one.
+/// One piece a turn is handed: where it was read from, its text and what sort of thing it is.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct Entry {
   pub path: String,
   pub text: String,
   pub source: Source,
-  #[serde(skip)]
-  pub fragment: Option<i64>,
 }
 
 /// One turn as the situation road reads it: the room, the agent whose turn it is, and the events it carries.

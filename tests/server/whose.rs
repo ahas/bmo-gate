@@ -33,15 +33,15 @@ fn furnished(ground: &Ground) {
   ground.brain.own.lock().unwrap().extend([
     (
       BrainKey::owned("u7", 7),
-      vec![fragment("library-knowledge", "u7-notes", "the first account's notes", None, None)],
+      vec![fragment("library-knowledge", "u7-notes", "the first account's notes", None)],
     ),
     (
       BrainKey::owned("u8", 8),
-      vec![fragment("library-knowledge", "u8-notes", "the second account's notes", None, None)],
+      vec![fragment("library-knowledge", "u8-notes", "the second account's notes", None)],
     ),
     (
       BrainKey::by_agent("the-chat-agent"),
-      vec![fragment("library-knowledge", "unit-notes", "the unit's notes", None, None)],
+      vec![fragment("library-knowledge", "unit-notes", "the unit's notes", None)],
     ),
   ]);
 }

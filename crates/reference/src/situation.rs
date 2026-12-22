@@ -46,14 +46,12 @@ pub async fn event_entries(reference: &Reference, turn: &SituationTurn, key: &Br
         path: rule_path(&memory.slug),
         text: memory.action,
         source: Source::Situation,
-        fragment: None,
       }
     } else {
       Entry {
         path: format!("memory/{}", memory.slug),
         text: memory.action,
         source: Source::Memory,
-        fragment: None,
       }
     });
   }

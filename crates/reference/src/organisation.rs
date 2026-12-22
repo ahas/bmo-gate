@@ -299,7 +299,6 @@ pub async fn sheet_entry(
       path: SHEET_PATH.to_owned(),
       text,
       source: Source::Memory,
-      fragment: None,
     }),
     Err(why) => {
       eprintln!("reference: chat {chat_id} the org sheet could not be read: {why}");

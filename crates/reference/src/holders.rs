@@ -70,7 +70,6 @@ fn sheet(rows: &[HeldRow]) -> Option<Entry> {
     path: SHEET_PATH.to_owned(),
     text: std::iter::once(head.clone()).chain(kept).collect::<Vec<_>>().join("\n"),
     source: Source::Memory,
-    fragment: None,
   })
 }
 

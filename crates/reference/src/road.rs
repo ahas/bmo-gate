@@ -79,7 +79,6 @@ pub async fn standing_entries(
         path: sheet.path,
         text: held_sheet(&sheet.text),
         source: Source::Person,
-        fragment: None,
       })
       .filter(|entry| !entry.text.is_empty())
       .collect(),

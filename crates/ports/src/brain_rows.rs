@@ -56,8 +56,6 @@ pub struct Memory {
   #[serde(default)]
   pub status: String,
   #[serde(default)]
-  pub lineage_id: i64,
-  #[serde(default)]
   pub valid_from: i64,
   #[serde(default)]
   pub valid_to: Option<i64>,
@@ -150,14 +148,12 @@ pub struct Tally {
   pub group: Option<String>,
 }
 
-/// A heading of the brain's table of contents: its name and where it stands among the others.
+/// A heading of the brain's table of contents: where it stands among the others.
 #[derive(Clone, Debug, Default, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Layer {
   #[serde(default)]
   pub id: i64,
-  #[serde(default)]
-  pub name: String,
   #[serde(default)]
   pub position: i64,
 }
@@ -278,7 +274,7 @@ fn event_of(said: &str) -> Option<Event> {
 }
 
 /// A memory of the brain as the reference road's memory row.
-pub fn memory_row(agent: &str, memory: &Memory) -> MemoryRow {
+pub fn memory_row(memory: &Memory) -> MemoryRow {
   let labels = &memory.labels;
   let conditions = conditions_of(memory);
   let first = conditions.first();
@@ -297,25 +293,13 @@ pub fn memory_row(agent: &str, memory: &Memory) -> MemoryRow {
   let event = label(labels, "event").or_else(|| Some(said("event")).filter(|e| !e.is_empty()));
   MemoryRow {
     id: memory.id,
-    agent: label(labels, "agent").unwrap_or_else(|| agent.to_owned()),
     slug: slug_of(memory),
     kind: memory.kind.clone(),
-    chat_id: room_of(memory),
-    reach: label(labels, "reach").unwrap_or_default(),
     condition,
     action,
     for_user: person_of(memory),
-    message_id: label_i64(labels, "message_id"),
     todo_id: label_i64(labels, "todo_id"),
-    set_by: label_i64(labels, "set_by"),
     set_at: label_i64(labels, "set_at").unwrap_or(memory.valid_from),
-    active: memory.status == "active",
-    last_hit_at: memory.last_hit_at,
-    hits: memory.hits,
-    done_at: memory.valid_to.filter(|_| memory.status == "done"),
-    down_at: memory.valid_to.filter(|_| memory.status == "invalidated"),
-    candidate_why: label(labels, "candidate_why"),
-    candidate_at: label_i64(labels, "candidate_at"),
     event: event.as_deref().and_then(event_of),
     event_met_at: label_i64(labels, "event_met_at"),
     moved_at: label_i64(labels, "moved_at"),
@@ -400,44 +384,23 @@ pub fn standing(memory: &Memory) -> bool {
     && (!waits || event_come(memory))
 }
 
-/// A memory of the brain as the fragment row a gate is offered: its key is the memory's id, which a hit names
-/// it by, and its version the id too, since a memory never changes in place.
-pub fn fragment_row(agent: &str, old_kind: &str, memory: &Memory) -> Fragment {
+/// A memory of the brain as the fragment row a gate is offered.
+pub fn fragment_row(old_kind: &str, memory: &Memory) -> Fragment {
   let labels = &memory.labels;
   Fragment {
-    key: memory.id.to_string(),
     kind: label(labels, "kind").unwrap_or_else(|| old_kind.to_owned()),
-    chat_id: room_of(memory),
     owner: person_of(memory),
-    agent: label(labels, "agent").unwrap_or_else(|| agent.to_owned()),
-    all_agents: label(labels, "all_agents")
-      .is_some_and(|value| value == "1" || value.eq_ignore_ascii_case("true")),
     slug: slug_of(memory),
     title: label(labels, "title").unwrap_or_default(),
     path: path_of(memory),
-    scope: None,
-    section: None,
-    position: label_i64(labels, "position").unwrap_or(0),
-    active: memory.status == "active",
-    last_hit_at: memory.last_hit_at,
-    hits: memory.hits,
-    set_by: label_i64(labels, "set_by"),
-    set_at: label_i64(labels, "set_at").unwrap_or(memory.valid_from),
-    hand: None,
-    hand_at: None,
-    keywords: label_json(labels, "keywords").unwrap_or_default(),
-    items: label_json(labels, "items").unwrap_or_default(),
     written_on: label(labels, "written_on"),
     confirmed_on: label(labels, "confirmed_on"),
-    status: label(labels, "status").unwrap_or_else(|| "open".to_owned()),
-    body_hash: Some(memory.id.to_string()),
   }
 }
 
 /// The agent's lore as the fragment rows a gate is offered, in its table of contents' order: each row in its
-/// layer's position, then in its own, its section its layer's name, its slug its key after `lore/`, its index line
-/// its `title` label with its `scope` label as the line's bracket.
-pub fn lore_rows(agent: &str, memories: &[Memory], layers: &[Layer]) -> Vec<Fragment> {
+/// layer's position, then in its own, its slug its key after `lore/`, its index line its `title` label.
+pub fn lore_rows(memories: &[Memory], layers: &[Layer]) -> Vec<Fragment> {
   let layer_of =
     |memory: &Memory| memory.layer_id.and_then(|id| layers.iter().find(|layer| layer.id == id));
   let mut placed: Vec<(i64, &Memory)> = memories
@@ -451,47 +414,25 @@ pub fn lore_rows(agent: &str, memories: &[Memory], layers: &[Layer]) -> Vec<Frag
     .into_iter()
     .map(|(_, memory)| Fragment {
       slug: lore_slug(memory),
-      scope: label(&memory.labels, "scope"),
-      position: memory.position,
-      section: layer_of(memory).map(|layer| layer.name.clone()),
-      ..fragment_row(agent, "lore", memory)
+      ..fragment_row("lore", memory)
     })
     .collect()
 }
 
 /// A person the brain knows facts of as the candidate the person-book search is offered in a room: its slug
 /// `person-<number>`, its index line the name the brain knows them by, else their number, its owner the person,
-/// and its path their sheet's in the room. A sheet is no row, so its key names no memory and attaching it counts
-/// nothing.
-pub fn person_row(agent: &str, chat: i64, person: i64, name: Option<&str>) -> Fragment {
+/// and its path their sheet's in the room.
+pub fn person_row(chat: i64, person: i64, name: Option<&str>) -> Fragment {
   Fragment {
-    key: format!("{PERSON_SLUG}{person}"),
     kind: PERSON_BOOK.to_owned(),
-    chat_id: Some(chat),
     owner: Some(person),
-    agent: agent.to_owned(),
-    all_agents: false,
     slug: format!("{PERSON_SLUG}{person}"),
     title: name
       .filter(|name| !name.trim().is_empty())
       .map_or_else(|| person.to_string(), str::to_owned),
     path: sheet_path(chat, person),
-    scope: None,
-    section: None,
-    position: 0,
-    active: true,
-    last_hit_at: None,
-    hits: 0,
-    set_by: None,
-    set_at: 0,
-    hand: None,
-    hand_at: None,
-    keywords: vec![],
-    items: vec![],
     written_on: None,
     confirmed_on: None,
-    status: "open".to_owned(),
-    body_hash: None,
   }
 }
 

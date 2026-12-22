@@ -23,7 +23,7 @@ use gate_codes::Code;
 use gate_ports::Peer;
 use gate_ports::accounts::{HttpAccounts, Judged, PlatformMode};
 use gate_ports::agency::HttpAgency;
-use gate_ports::brain::HttpBrain;
+use gate_ports::http_brain::HttpBrain;
 use gate_ports::receiver::HttpReceiver;
 use gate_reference::Reference;
 use gate_stages::document_translation::Queue;
