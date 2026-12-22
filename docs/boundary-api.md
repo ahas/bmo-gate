@@ -14,7 +14,7 @@ enter, the address is all it answers.
 The gate is the gate stage of a turn. The receiver builds a turn's envelope; the gate hands the turn what
 attaches with no pick and serves the brain's index the agent reads the rest through; the agency carries the
 turn; the brain serves the rows. Beside a turn the gate translates for the units that ask, and it records every
-judgement it is told and the road each run walked. The gate order holds no gate: the agent formats its own reply
+judgement it is told and the road each conversational turn walked. The gate order holds no gate: the agent formats its own reply
 and keeps its own session (`docs/gates.md`).
 
 ## Configuration
@@ -29,14 +29,13 @@ each release links to the data root's `env/gate.toml`. It names:
 | `token_file` | the name of the file under the data root's `env/` holding the gate's token, taken beside a unit's key |
 | `database` | the address of the gate's own database, holding the tables under 「What the gate owns」 and nothing else |
 | `data_root` | where the gate's runtime data lives: its files and the tooling's settings |
-| `chat_agent` | the registration name whose gate options stand for the deployment, and which a companion's are copied from |
-| `run_agent` | the registration name a gate run's own session stands under, so its program keeps a place apart from the agent whose turn it judges; absent, the caller's agent stands, or the stage's name where the caller names none |
-| `session_folder` | the folder a gate run's thrown-away session is started in |
 | `[agency]`, `[brain]`, `[receiver]` | each unit's `address`, and the `token_file` under `env/` holding the token it is called with where it refuses the gate's key |
 | `[accounts]` | the account service, bmo-web's server, in the same shape; absent, no subject stands in a unit (`docs/reference-selection.md`, 「What an organisation hands its members」) |
-| `[gateway]` | the agency's model gateway: its `address`, the `key_file` under `env/`, and `keyed`, whether it takes the gate's key, asked first; absent, it does where `key_file` is `llm-gateway.key` |
 | `[shipped]` | `folder`, under which the shipped pieces' bodies are read — the system's reference documents, as the deployment places them — a row's path read relative to it |
 | `[reading]` | what the translator's checks read a text by: `set_aside`, the words the English test reads past — the names of people and agents and the marks a note's strands open with — and `wording`, the file the owner's banned words are read from, where the deployment keeps one |
+
+A settings file may still carry the retired keys `chat_agent`, `run_agent` and `session_folder` and the tables
+`[gateway]` and `[arbiter]`; they are read and ignored.
 
 The platform mode is read once at start from the data root's `env/platform-mode`, the bare word the install input
 `platform.mode` keeps there: `standalone` or `console`. A file missing, unreadable, empty or naming any other word is
@@ -72,7 +71,7 @@ No address, port, host, path or name of a deployment is written in the code; eve
   in console mode with an account service named, and again until the account service answers; a refusal is said once and
   the service goes on.
 - **The gate calls under its key.** The brain, the agency and the receiver are called with it as the bearer, the
-  account service with it beside its token as `Caller-Key`, and the model gateway as 「The model gateway」 states; where
+  account service with it beside its token as `Caller-Key`; where
   the gate holds none, or judges no permissions, every unit is called on its token as before. A call one of the three
   refuses 401 or 403 under the key is made once more under the token the settings name for the unit, and one the
   account service refuses so is made once more under its token without `Caller-Key`; the second answer stands, and
@@ -224,10 +223,6 @@ In the agency's conventions (its `docs/api.md`): camelCase, the gate's key, the 
 
 | Call | Route | What the gate needs it for |
 |---|---|---|
-| the providers | `GET /providers` | whether each provider is on, and whether its models are registrations or served on the agency's gateway, which decides how a gate run reaches its model |
-| a gate's role | `GET /roles/{roleName}` | the role a gate's profile names (`docs/gates.md`, 「Where a gate's runs go out」): `provider`, its active provider or null, and `order`, each entry's `provider`, `model`, `effort`, `thinking` and `answerTokens`, which a gate run goes out on; 404 `not-found` is a role the agency does not hold |
-| a session | `POST /sessions` | `agentName`, `scope` `conversation`, `options` `{provider, model, cwd}`: one thrown-away conversation for one gate run on a provider's program |
-| a turn | `POST /sessions/{sessionId}/turns` | `prompt`, and the `gate` part: `system`, the gate's whole system prompt; `thinking`, whether the run thinks; and `model`, `effort` and `answerTokens`, what its role's order names on the run's provider |
 | a supervisor's filing | `GET /supervisors/{supervisorName}` | `ownerAccount`, the id of the user whose account the supervisor is filed under, and `ownerUnit`, the organisation unit it stands under, one of the two for every row the agency holds; a name the agency holds no supervisor of is 404 `not-found`. The filing decides whose brain a reference is read from and whose organisation is read beside it (`docs/reference-selection.md`, 「Whose reference it is」); a row naming neither is nobody's, and the gate reads no brain for it |
 | a session's loads | `GET /session-loads/{sessionId}` | `documents`, each `path` and `version`: what the session was handed in full, which the index counts read |
 | a session's loads kept | `PUT /session-loads/{sessionId}` | `documents`, every load the session now holds, the piece just read added at its version |
@@ -270,8 +265,7 @@ carries the event's number as its SSE id, and its data is the event, `{id, kind,
 the road: `stage`, `chatId`, `run`, `provider`, `model`, `outcome`, `ms`, the four token counts and
 `contextRatio`.
 
-- **Each road is written into the gate's road records with its number,** the road record's `event`; a road
-  record the gate writes for its own runs carries none.
+- **Each road is written into the gate's road records with its number,** the road record's `event`.
 - **The stream is read on from the newest number written.** It is opened with that number as `Last-Event-ID`,
   so the agency sends every road it published after it and then the live ones; a road whose number is not past
   the newest written is not written again. With no number written yet, it is opened with none and reads from
@@ -284,17 +278,6 @@ the road: `stage`, `chatId`, `run`, `provider`, `model`, `outcome`, `ms`, the fo
   gave, its numbering standing behind the gate's, every road sent after the notice is written whatever its
   number.
 
-### The model gateway
-
-A gate run on a registered model has no tools and no session: it is one request to the gateway's
-`/v1/chat/completions`, the registration's name as its model, the gate's instructions as the first message,
-the input, `max_tokens` and `enable_thinking` as the run says (the agency's `docs/own-llm.md`, 「A request with no
-tools」, 「The gateway」). It names no wait: the request is waited for until the gateway answers or its connection
-is refused or broken. Where the gateway takes a unit's key (「Configuration」) the gate asks under its own, and under
-the gateway's key where that is refused 401 or 403; the gateway's key is read from its file for each request.
-
-
-
 ### bmo-node
 
 The GGUF engine's installer reaches a node by its registered name through the node unit's command, as the
@@ -304,35 +287,6 @@ type with an ssh node's address, port, account, key path and shell, or a hub nod
 its role. No credential is in it. A hub node is then driven through the node console the settings name, an ssh
 node by a batch login (`docs/gguf-llm.md`).
 
-## How a gate run reaches a model
-
-Gate runs are the gate's own: the agency starts none and holds no gate's line. A translation is no gate run: the
-gate asks the agency's translation line, which the agency runs as a run apart (「The translation line」). No gate
-stands in the order, so no gate of a turn reaches a model. A run that a caller names goes on its one road, one ask
-and nothing behind it (`docs/gates.md`, 「Where a gate's runs go out」):
-
-- **The road** is the provider order of the role the gate's profile names: the role's active provider, else the
-  first provider of its order that is on, with the model, the effort, the thinking and the answer ceiling the
-  order's entry names there (`docs/gates.md`, 「Where a gate's runs go out」). A run its caller puts on another
-  provider or on one registration goes there alone.
-- **A provider whose program carries the run** — Claude Code, and any provider the agency does not mark
-  `gateway` — is a thrown-away agency session each run: started apart on the provider and model, sent one
-  turn with the gate's instructions as its whole system prompt, a fresh session, no tools, and thinking as
-  the run asks. The gate knows no pane, no terminal and no backend.
-- **A provider whose models the agency marks `gateway`** — the registry's registrations and the member
-  roads of the providers agency carries on the gateway — is one request through the agency's model
-  gateway, on the model the mapping names. A request the gateway refuses as past the model's window is cut
-  by its caller where the caller can cut it, each part asked on its own, and is the gate having no answer
-  otherwise.
-- **A run waits for its place and for its answer.** A run past its gate's pool waits in line for a place however
-  long that takes and goes out when one comes free; once out, it is waited for until its road answers, fails, or
-  somebody stops it. No span of time ends a run, and a gate has no wait of its own.
-- **Runs for different companies share no prompt prefix on any road.** A run whose caller names its `tenant`
-  carries, as the first line of its material, a mark made from that name alone; an engine or a provider reuses a
-  cached prefix only where the material agrees from its first token, so no company's material is answered faster
-  for having been read for another. A run that names none — the platform's own rooms — carries no mark.
-- **What a run walked** is written into the gate's road records, and what it spent is the agency's `usage-spent`.
-
 ## What the gate owns
 
 ### Its tables
@@ -340,7 +294,8 @@ and nothing behind it (`docs/gates.md`, 「Where a gate's runs go out」):
 `gate_options`, `gate_roads`, `judgements`, `reference_offers`, `reference_verdicts`,
 `document_translations` and `web_gate_chats`, in its own database and its own migrations. Every row of
 `gate_options` names its agent. `reference_offers` and `reference_verdicts` hold records the history reads
-(`docs/api.md`, 「Judgements」) and nothing writes but a room's move (`docs/api.md`, 「Rooms」).
+(`docs/api.md`, 「Judgements」) and nothing writes but a room's move (`docs/api.md`, 「Rooms」); nothing writes
+`web_gate_chats`.
 
 - **The schema starts at the 1.0.0 baseline,** one migration that makes every table and index; every later
   change to the schema is a migration after it, run by the service as it starts, and its record of what ran
@@ -351,27 +306,19 @@ and nothing behind it (`docs/gates.md`, 「Where a gate's runs go out」):
   record names only part of them is refused at start, with the migration it stopped at; it is brought to the
   last release before 1.0.0 by that release first.
 
-### Its gates and their instructions
+### Its gates
 
-- **The gate order** — which gates stand, the part and step each takes against a turn, and each gate's profile
-  (whether it may be switched off, its answer floor) — is the gate's, and `GET /gates` serves it. It holds no gate.
-- **The instructions:** no gate stands, so no gate carries instructions.
+The gate order holds no gate (`docs/gates.md`), and `GET /gates` answers it empty.
 
 ### The policy it reads
 
 | Values | Owner | How the gate reads them |
 |---|---|---|
-| the gate pool: how many runs of one gate stand at once, the rest waiting in line | the gate | its own policy file |
 | what a turn is handed: the sheet's head and ceiling, the org sheet's ceiling, the holders' sheet ceiling, the due memories' count, the woken rows' and the turn's totals | the gate | its own policy file |
 | the memories entry's data lines | the gate | its own policy file |
 | the org sheet's lines and the organisation group's words | the gate | its own policy file |
-| the gate order and the gates' profiles | the gate | its own policy file, served by `GET /gates` |
 | the prompt ceilings | the gate | its own policy file |
 | the translator's languages: the worker's, the owner's and each language's name | the gate | its own policy file |
-| the provider order a gate's runs go out on, each entry's model, effort, thinking and answer ceiling | the agency | `GET /roles/{roleName}`, the role the gate's profile names |
-| the keepalive's ping bound | the agency | not read: a gate run keeps no session |
-| a resident turn's shape | the agency | not read: a gate run is no resident turn |
-| OpenRouter's settings | the agency | not read: a run reaches OpenRouter through the agency |
 | filling a template's marks | none | the gate's own code |
 
 ## The unit command
@@ -421,8 +368,7 @@ Statements here that a sibling's document does not yet match, each for that sibl
 - **The upstreams' published clients do not carry the calls the gate makes.** bmo-brain's client serves memory
   rows, notes, watches, reminders, fragments and libraries, and not the subject, sheet and tally routes the gate
   reads. The gate's hand-written ports in `crates/ports` stand for these calls until their owners serve them,
-  and the gate takes the client of each one as soon as it does; bmo-agency's client serves the role read, the
-  sessions and the turns the gate's agency port makes, for the gate to take up.
+  and the gate takes the client of each one as soon as it does.
 - **The agency keeps a copy of the gate order:** its `policy/gates.toml` and the policy crate's module of it. Its
   gate switch route validates a gate's name against its own copy; the copy is for the agency to retire, reading
   the order through `GET /gates`.

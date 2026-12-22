@@ -1,28 +1,18 @@
-//! Trials (`docs/api.md`, 「Trials」): one prompt put to one gate as a turn would put it, kept with who asked and
-//! what came back, and a gate's trials read back oldest first.
+//! Trials (`docs/api.md`, 「Trials」): the trials kept, read back oldest first. No gate stands, so none is added
+//! and none is read by a gate's name.
 
 use std::sync::Arc;
-use std::time::Instant;
 
 use axum::Json;
 use axum::extract::State;
-use axum::http::StatusCode;
 use bmo_gate_client::{NewTrial, Page, Trial, TrialQuery};
-use gate_codes::Code;
-use gate_runs::GateRequest;
-use gate_runs::records::now;
 use gate_store::entity::web_gate_chats;
-use sea_orm::{
-  ActiveModelTrait, ActiveValue, ColumnTrait, EntityTrait, QueryFilter, QueryOrder, QuerySelect,
-};
+use sea_orm::{ColumnTrait, EntityTrait, QueryFilter, QueryOrder, QuerySelect};
 
 use crate::App;
 use crate::answer::{Answered, Body, Query, Refused};
-use crate::routes::gates::{gate, instructions_of};
+use crate::routes::gates::no_gate;
 use crate::routes::judgements::page;
-
-/// The most characters a trial's prompt may hold, as a turn takes no more.
-pub const MOST_PROMPT_CHARS: usize = 1_000_000;
 
 fn trial_of(row: web_gate_chats::Model) -> Trial {
   Trial {
@@ -36,52 +26,8 @@ fn trial_of(row: web_gate_chats::Model) -> Trial {
   }
 }
 
-pub async fn add(
-  State(app): State<Arc<App>>,
-  Body(asked): Body<NewTrial>,
-) -> Answered<(StatusCode, Json<Trial>)> {
-  put(&app, asked.gate_name, asked.prompt, asked.user_name, None).await
-}
-
-async fn put(
-  app: &App,
-  gate_name: String,
-  prompt: String,
-  user_name: String,
-  user_id: Option<i64>,
-) -> Answered<(StatusCode, Json<Trial>)> {
-  gate(&gate_name)?;
-
-  if prompt.chars().count() > MOST_PROMPT_CHARS {
-    return Err(Refused::new(
-      Code::TooLarge,
-      format!("a trial's prompt holds at most {MOST_PROMPT_CHARS} characters"),
-    ));
-  }
-
-  let runs = &app.stages.runs;
-  let mut request = GateRequest::new(instructions_of(&gate_name)?, prompt.clone());
-
-  request.agent = Some(runs.chat_agent.clone());
-
-  let started = Instant::now();
-  let answer = runs.run(&gate_name, &request).await.map_err(Refused::of_run)?;
-  let row = web_gate_chats::ActiveModel {
-    id: ActiveValue::NotSet,
-    stage: ActiveValue::Set(gate_name),
-    user_name: ActiveValue::Set(user_name),
-    prompt: ActiveValue::Set(prompt),
-    answer: ActiveValue::Set(answer),
-    ms: ActiveValue::Set(started.elapsed().as_millis() as i64),
-    created_at: ActiveValue::Set(now()),
-    rowid: ActiveValue::NotSet,
-    user_id: ActiveValue::Set(user_id),
-  }
-  .insert(&runs.db)
-  .await
-  .map_err(Refused::database)?;
-
-  Ok((StatusCode::CREATED, Json(trial_of(row))))
+pub async fn add(Body(asked): Body<NewTrial>) -> Refused {
+  no_gate(&asked.gate_name)
 }
 
 pub async fn list(
@@ -89,15 +35,12 @@ pub async fn list(
   Query(asked): Query<TrialQuery>,
 ) -> Answered<Json<Page<Trial>>> {
   if let Some(gate_name) = &asked.gate_name {
-    gate(gate_name)?;
+    return Err(no_gate(gate_name));
   }
 
   let limit = page(asked.limit);
   let mut found = web_gate_chats::Entity::find();
 
-  if let Some(gate_name) = &asked.gate_name {
-    found = found.filter(web_gate_chats::Column::Stage.eq(gate_name));
-  }
   if let Some(after) = asked.after {
     found = found.filter(web_gate_chats::Column::Id.gt(after));
   }
@@ -108,7 +51,7 @@ pub async fn list(
   let mut rows = found
     .order_by_asc(web_gate_chats::Column::Id)
     .limit(limit + 1)
-    .all(&app.stages.runs.db)
+    .all(&app.stages.db)
     .await
     .map_err(Refused::database)?;
   let more = rows.len() as u64 > limit;

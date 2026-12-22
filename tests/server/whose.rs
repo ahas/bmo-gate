@@ -86,7 +86,7 @@ fn slugs(index: &Value) -> Vec<String> {
 
 #[tokio::test]
 async fn each_supervisor_reads_only_the_brain_its_filing_points_to() {
-  let ground = ground("whose-own", |_| None).await;
+  let ground = ground("whose-own").await;
 
   furnished(&ground);
 
@@ -129,7 +129,7 @@ async fn each_supervisor_reads_only_the_brain_its_filing_points_to() {
 
 #[tokio::test]
 async fn an_agent_keeping_no_brain_has_no_index_and_nobody_named_is_refused() {
-  let ground = ground("whose-none", |_| None).await;
+  let ground = ground("whose-none").await;
 
   furnished(&ground);
 
@@ -159,7 +159,7 @@ async fn an_agent_keeping_no_brain_has_no_index_and_nobody_named_is_refused() {
 
 #[tokio::test]
 async fn a_supervisor_filed_under_nobody_is_refused_and_read_from_no_brain() {
-  let ground = ground("whose-nobody", |_| None).await;
+  let ground = ground("whose-nobody").await;
 
   furnished(&ground);
 
@@ -187,7 +187,7 @@ async fn a_supervisor_filed_under_nobody_is_refused_and_read_from_no_brain() {
 
 #[tokio::test]
 async fn a_turn_is_handed_only_what_its_own_supervisors_brain_holds() {
-  let ground = ground("whose-turn", |_| None).await;
+  let ground = ground("whose-turn").await;
 
   furnished(&ground);
 
@@ -214,7 +214,7 @@ async fn a_turn_is_handed_only_what_its_own_supervisors_brain_holds() {
 
 #[tokio::test]
 async fn a_turn_with_no_room_is_read_from_the_named_supervisors_own_brain_alone() {
-  let ground = ground("whose-roomless", |_| None).await;
+  let ground = ground("whose-roomless").await;
 
   furnished(&ground);
   promised(&ground);
@@ -253,7 +253,7 @@ async fn a_turn_with_no_room_is_read_from_the_named_supervisors_own_brain_alone(
 
 #[tokio::test]
 async fn a_turn_naming_nobody_or_two_agents_is_refused_and_never_read_for_the_chat_agent() {
-  let ground = ground("whose-naming", |_| None).await;
+  let ground = ground("whose-naming").await;
 
   furnished(&ground);
 

@@ -12,8 +12,8 @@ use bmo_gate_client::{
   AttachJudgements, Judgement, JudgementLine, JudgementQuery, KeptCounts, NewJudgement, Offer, Page, Road,
   Tokens,
 };
-use gate_runs::records;
 use gate_store::entity::{gate_roads, judgements, reference_offers};
+use gate_store::records;
 use sea_orm::{ColumnTrait, EntityTrait, QueryFilter, QueryOrder, QuerySelect};
 use serde_json::json;
 
@@ -110,7 +110,7 @@ pub async fn list(
   State(app): State<Arc<App>>,
   Query(asked): Query<JudgementQuery>,
 ) -> Answered<Json<Page<Judgement>>> {
-  let db = &app.stages.runs.db;
+  let db = &app.stages.db;
   let limit = page(asked.limit);
   let mut found = judgements::Entity::find();
 
@@ -208,7 +208,7 @@ pub async fn add(
   Body(judged): Body<NewJudgement>,
 ) -> Answered<(StatusCode, Json<Judgement>)> {
   let written = records::judgement(
-    &app.stages.runs.db,
+    &app.stages.db,
     &records::Judgement {
       chat_id: judged.room_id,
       message_id: judged.message_id,
@@ -236,7 +236,7 @@ pub async fn attached(
   Body(attach): Body<AttachJudgements>,
 ) -> Answered<StatusCode> {
   gate_stages::sql::run(
-    &app.stages.runs.db,
+    &app.stages.db,
     r#"UPDATE "judgements" SET "message_id" = $1 WHERE "chat_id" = $2 AND "created_at" >= $3 AND "message_id" IS NULL"#,
     vec![attach.message_id.into(), attach.room_id.into(), attach.since.into()],
   )

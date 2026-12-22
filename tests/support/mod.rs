@@ -3,6 +3,7 @@
 
 pub mod agency;
 pub mod closed;
+pub mod fake_agency;
 pub mod scratch;
 pub mod stub;
 pub mod turns;

@@ -47,8 +47,6 @@ address = "http://127.0.0.1:{{port.gate.server}}"
 token_file = "gate.token"
 database = "postgres:///bmo_gate?host={{postgres.host}}&port={{postgres.port}}"
 data_root = "{{data_root}}"
-chat_agent = "{{value.agent.name}}"
-session_folder = "{{data_root}}/gate/sessions"
 
 [agency]
 address = "http://127.0.0.1:{{port.agency.control}}"
@@ -65,11 +63,6 @@ token_file = "receiver.token"
 [accounts]
 address = "http://127.0.0.1:{{port.web.server}}"
 token_file = "gate-accounts.token"
-
-[gateway]
-address = "http://127.0.0.1:{{port.agency.gateway}}"
-key_file = "llm-gateway.key"
-keyed = true
 
 [reading]
 set_aside = ["{{value.agent.label}}", "{{value.agent.name}}", "{{input.web.owner-name}}"]
@@ -95,9 +88,3 @@ value = "http://127.0.0.1:{{port.gate.server}}"
 file = "env/web-console.env"
 key = "GATE_TOKEN"
 value = "{{token.gate.service}}"
-
-# The folder a gate run's thrown-away session is started in.
-[[after]]
-id = "session-folder"
-run = '''mkdir -p "${BMO_DATA_DIR:-$HOME/.local/share/bmo/data}/gate/sessions"'''
-done = '''test -d "${BMO_DATA_DIR:-$HOME/.local/share/bmo/data}/gate/sessions"'''

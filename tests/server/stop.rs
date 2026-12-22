@@ -31,7 +31,7 @@ fn held(entered: Arc<Notify>, released: Arc<Notify>) -> Router {
 
 #[tokio::test]
 async fn a_stop_tells_the_event_stream_ends_it_takes_no_new_connection_and_lets_the_call_in_hand_finish() {
-  let ground = ground("stop-drained", |_| None).await;
+  let ground = ground("stop-drained").await;
   let entered = Arc::new(Notify::new());
   let released = Arc::new(Notify::new());
   let router = gate_server::router(ground.app.clone()).merge(held(entered.clone(), released.clone()));

@@ -24,10 +24,8 @@ use gate_ports::Peer;
 use gate_ports::accounts::{HttpAccounts, Judged, PlatformMode};
 use gate_ports::agency::HttpAgency;
 use gate_ports::brain::HttpBrain;
-use gate_ports::gateway::HttpGateway;
 use gate_ports::receiver::HttpReceiver;
 use gate_reference::Reference;
-use gate_runs::Runs;
 use gate_stages::document_translation::Queue;
 use gate_stages::translator::Intake;
 use gate_stages::{Reading, Stages};
@@ -120,32 +118,20 @@ pub fn callee(settings: &Settings, unit: &Unit, key: Option<&str>) -> Result<Pee
   }
 }
 
-/// The stages as the settings make them over `db`: the runs on the agency and its gateway, and the readings the
-/// translator's checks stand on. The agency is called under the gate's `key` where it holds one.
+/// The stages as the settings make them over `db`: the agency, called under the gate's `key` where it holds one,
+/// and the readings the translator's checks stand on.
 pub fn stages(
   settings: &Settings,
   db: DatabaseConnection,
   key: Option<&str>,
 ) -> Result<Arc<Stages>, Unread> {
   let agency = Arc::new(HttpAgency::new(callee(settings, &settings.agency, key)?));
-  let gateway =
-    HttpGateway::new(peer(&settings.gateway.address, None)?, settings.env_file(&settings.gateway.key_file));
-  let gateway = Arc::new(gateway.keyed(key.filter(|_| settings.gateway.takes_key()).map(str::to_owned)));
-  let mut runs = Runs::new(
-    db.clone(),
-    agency,
-    gateway,
-    settings.chat_agent.clone(),
-    settings.session_folder.clone(),
-  );
-
-  runs.run_agent = settings.run_agent.clone();
   let reading = Reading {
     set_aside: settings.reading.set_aside.clone(),
     wording: settings.reading.wording.clone(),
   };
 
-  Ok(Arc::new(Stages::new(runs, reading)))
+  Ok(Arc::new(Stages::new(db, agency, reading)))
 }
 
 /// The account service as the settings name it, called with its token and, where the gate holds one, under the

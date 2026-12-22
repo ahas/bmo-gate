@@ -4,6 +4,8 @@
 
 pub mod entity;
 pub mod migration;
+pub mod options;
+pub mod records;
 
 use std::str::FromStr;
 

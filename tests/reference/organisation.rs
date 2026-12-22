@@ -162,7 +162,7 @@ fn org_sheet(entries: &[Entry]) -> Option<&Entry> {
 
 #[tokio::test]
 async fn a_turn_carries_the_org_sheet_of_the_owners_units_the_farthest_first() {
-  let ground = ground("org-sheet", |_| None).await;
+  let ground = ground("org-sheet").await;
 
   furnish(&ground);
 
@@ -185,7 +185,7 @@ async fn a_turn_carries_the_org_sheet_of_the_owners_units_the_farthest_first() {
 
 #[tokio::test]
 async fn the_org_sheet_keeps_the_locked_and_the_nearer_lines_within_its_ceiling() {
-  let ground = ground("org-ceiling", |_| None).await;
+  let ground = ground("org-ceiling").await;
 
   furnish(&ground);
 
@@ -209,7 +209,7 @@ async fn the_org_sheet_keeps_the_locked_and_the_nearer_lines_within_its_ceiling(
 
 #[tokio::test]
 async fn the_organisation_group_lists_what_the_sheet_did_not_carry_less_what_another_unit_overrides() {
-  let ground = ground("org-group", |_| None).await;
+  let ground = ground("org-group").await;
 
   furnish(&ground);
 
@@ -235,7 +235,7 @@ async fn the_organisation_group_lists_what_the_sheet_did_not_carry_less_what_ano
 
 #[tokio::test]
 async fn a_supervisor_filed_under_a_unit_reads_that_unit_and_the_units_above_it() {
-  let ground = ground("org-unit", |_| None).await;
+  let ground = ground("org-unit").await;
 
   furnish(&ground);
   file_under_the_unit(&ground);
@@ -269,7 +269,7 @@ async fn a_supervisor_filed_under_a_unit_reads_that_unit_and_the_units_above_it(
 
 #[tokio::test]
 async fn a_supervisor_filed_under_nobody_is_read_from_no_brain_at_all() {
-  let ground = ground("org-nobody", |_| None).await;
+  let ground = ground("org-nobody").await;
 
   furnish(&ground);
   ground.agency.supervisors.lock().unwrap().clear();
@@ -293,7 +293,7 @@ fn keep_internal(ground: &Ground) {
 
 #[tokio::test]
 async fn an_external_turn_reads_what_stands_for_the_external_audience_less_the_internal_only() {
-  let ground = ground("org-external-sheet", |_| None).await;
+  let ground = ground("org-external-sheet").await;
 
   furnish(&ground);
   keep_internal(&ground);
@@ -312,7 +312,7 @@ async fn an_external_turn_reads_what_stands_for_the_external_audience_less_the_i
 
 #[tokio::test]
 async fn an_external_read_leaves_the_internal_only_org_memories_out_of_the_group_and_its_pieces() {
-  let ground = ground("org-external-group", |_| None).await;
+  let ground = ground("org-external-group").await;
 
   furnish(&ground);
   keep_internal(&ground);
@@ -334,7 +334,7 @@ async fn an_external_read_leaves_the_internal_only_org_memories_out_of_the_group
 
 #[tokio::test]
 async fn a_read_naming_no_audience_asks_the_receiver_and_reads_external_where_it_cannot_say() {
-  let ground = ground("org-room-audience", |_| None).await;
+  let ground = ground("org-room-audience").await;
 
   furnish(&ground);
   keep_internal(&ground);
@@ -392,7 +392,7 @@ fn furnish_base(ground: &Ground) {
 
 #[tokio::test]
 async fn the_base_is_read_as_the_farthest_unit_less_what_it_raised_from_the_supervisors_own_brain() {
-  let ground = ground("org-base", |_| None).await;
+  let ground = ground("org-base").await;
 
   furnish(&ground);
   furnish_base(&ground);
@@ -433,7 +433,7 @@ async fn the_base_is_read_as_the_farthest_unit_less_what_it_raised_from_the_supe
 
 #[tokio::test]
 async fn the_subjects_chain_turns_the_base_or_the_org_brains_off() {
-  let ground = ground("org-layers-off", |_| None).await;
+  let ground = ground("org-layers-off").await;
 
   furnish(&ground);
   furnish_base(&ground);
@@ -459,7 +459,7 @@ async fn the_subjects_chain_turns_the_base_or_the_org_brains_off() {
 
 #[tokio::test]
 async fn a_supervisor_filed_under_a_unit_reads_the_base_where_its_own_chain_leaves_it() {
-  let ground = ground("org-unit-base", |_| None).await;
+  let ground = ground("org-unit-base").await;
 
   furnish(&ground);
   furnish_base(&ground);

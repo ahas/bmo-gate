@@ -16,12 +16,10 @@ mod wire;
 mod work;
 
 use std::path::PathBuf;
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 
 use gate_ports::accounts::{Judged, PlatformMode};
-use gate_ports::gateway::Ask;
 use gate_reference::Reference;
-use gate_runs::Runs;
 use gate_server::App;
 use gate_server::callers::Callers;
 use gate_server::stop::Stop;
@@ -31,8 +29,8 @@ use gate_stages::{Reading, Stages};
 use reqwest::{Method, StatusCode};
 use serde_json::Value;
 
-use crate::reference::fakes::{AnsweringGateway, FakeBrain, FakeReceiver, fragment};
-use crate::runs::fakes::{CHAT_AGENT_OWNER, FakeAgency, filed_under_account, provider};
+use crate::reference::fakes::{FakeBrain, FakeReceiver, fragment};
+use crate::support::fake_agency::{CHAT_AGENT_OWNER, FakeAgency, filed_under_account};
 use crate::support::scratch::Scratch;
 
 /// The token every caller presents.
@@ -46,49 +44,25 @@ pub struct Ground {
   pub scratch: Scratch,
   pub brain: Arc<FakeBrain>,
   pub agency: Arc<FakeAgency>,
-  pub gateway: Arc<AnsweringGateway>,
   pub app: Arc<App>,
   pub address: String,
   pub client: reqwest::Client,
 }
 
-/// The ground with every gate's model answering as `answer` makes it.
-pub async fn ground(test: &str, answer: impl Fn(&Ask) -> Option<String> + Send + Sync + 'static) -> Ground {
-  ground_holding(test, TOKEN, answer).await
+/// The ground of a test.
+pub async fn ground(test: &str) -> Ground {
+  ground_holding(test, TOKEN).await
 }
 
-/// The ground whose callers present `token`, every gate's model answering as `answer` makes it.
-pub async fn ground_holding(
-  test: &str,
-  token: &str,
-  answer: impl Fn(&Ask) -> Option<String> + Send + Sync + 'static,
-) -> Ground {
-  ground_judging(test, token, Callers::none(), answer).await
+/// The ground whose callers present `token`.
+pub async fn ground_holding(test: &str, token: &str) -> Ground {
+  ground_judging(test, token, Callers::none()).await
 }
 
-/// The ground whose callers present `token`, or a key `callers` judges, every gate's model answering as `answer`
-/// makes it.
-pub async fn ground_judging(
-  test: &str,
-  token: &str,
-  callers: Callers,
-  answer: impl Fn(&Ask) -> Option<String> + Send + Sync + 'static,
-) -> Ground {
+/// The ground whose callers present `token`, or a key `callers` judges.
+pub async fn ground_judging(test: &str, token: &str, callers: Callers) -> Ground {
   let scratch = Scratch::new().await;
   let agency = Arc::new(FakeAgency::default());
-  let gateway = Arc::new(AnsweringGateway {
-    answer: Box::new(answer),
-    asked: Mutex::default(),
-  });
-  let runs = Runs::new(
-    scratch.db().clone(),
-    agency.clone(),
-    gateway.clone(),
-    "the-chat-agent",
-    "/a/session/folder",
-  );
-
-  agency.providers.lock().unwrap().push(provider("registry", true));
   agency
     .supervisors
     .lock()
@@ -99,7 +73,7 @@ pub async fn ground_judging(
 
   std::fs::create_dir_all(&data_root).unwrap();
 
-  let stages = Arc::new(Stages::new(runs, Reading::default()));
+  let stages = Arc::new(Stages::new(scratch.db().clone(), agency.clone(), Reading::default()));
   let brain = Arc::new(FakeBrain::default());
   let reference = Arc::new(Reference {
     stages: stages.clone(),
@@ -127,7 +101,6 @@ pub async fn ground_judging(
     scratch,
     brain,
     agency,
-    gateway,
     app,
     address,
     client: reqwest::Client::new(),

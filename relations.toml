@@ -147,8 +147,6 @@ why = "The paint tool has a draw's texts put into English before a model reads t
 # its namespace.
 # no relation: the gate's calls on the brain, the agency, the receiver and the account service, and the hits it records in
 # a brain, stand on the relations those units declare for `service:gate`; the gate presents its key to them.
-# no relation: a gate run's session is the agency's own and the model the gate asks stands behind the agency's gateway
-# key, which is no unit of the account service.
 # no relation: the `gate.translate` and `gate.reference` capabilities are the tool host's, granted to an agent, and no
 # tuple of the account service; the tool's calls travel under agency's key, judged by the lines for `service:agency`.
 # no relation: whose brain a reference call reads is the agent it names, and the brain's own relations judge that read;

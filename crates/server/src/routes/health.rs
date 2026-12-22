@@ -9,7 +9,7 @@ use bmo_gate_client::Health;
 use crate::App;
 
 pub async fn health(State(app): State<Arc<App>>) -> Json<Health> {
-  let db = &app.stages.runs.db;
+  let db = &app.stages.db;
   let ready = db.ping().await.is_ok();
 
   Json(Health {

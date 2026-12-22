@@ -11,7 +11,7 @@ use std::sync::{Arc, LazyLock, Mutex, PoisonError};
 use futures_util::future::BoxFuture;
 use gate_policy::fill_marks;
 use gate_policy::translation::TRANSLATION;
-use gate_runs::records::now;
+use gate_store::records::now;
 use gate_words::translation as words;
 use regex::Regex;
 use sea_orm::TransactionTrait;
@@ -439,7 +439,7 @@ async fn save(
   text: Option<String>,
   failure: Option<String>,
 ) -> Result<(), sea_orm::DbErr> {
-  let unit = stages.runs.db.begin().await?;
+  let unit = stages.db.begin().await?;
 
   run(
     &unit,

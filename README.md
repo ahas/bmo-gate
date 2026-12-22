@@ -9,11 +9,9 @@ envelope and the moment an agent's answer goes back into the room, the gate:
   the turn's events wake — and serves the brain's index, its pieces and a search of it, which the agent reads the
   rest of its brain through;
 - **translates** what a worker or a document needs in another language, and keeps the translations;
-- **records** every judgement it is told, and the road each run walked.
+- **records** every judgement it is told, and the road each conversational turn walked.
 
-The gate order holds no gate: the agent formats its own reply and keeps its own session (`docs/gates.md`). The
-large text model a turn may ride is not here: it stands as an OpenAI-compatible endpoint of its own, which the
-gate reaches only as a registration.
+The gate order holds no gate: the agent formats its own reply and keeps its own session (`docs/gates.md`).
 
 Every other unit is reached through standard APIs alone, and of other repositories only the base libraries
 `bmo-chat`, `bmo-chat-client` and `bmo-ui` may be depended on.
@@ -22,7 +20,7 @@ Every other unit is reached through standard APIs alone, and of other repositori
 
 | Folder | What it holds |
 |---|---|
-| `crates/` | The Rust crates the root package is built from: the contract and its client, the store, the codes, the ports to the other units, the policy, the words, the markup, the runs, the translation stages, the reference road, the service's routes and the unit command |
+| `crates/` | The Rust crates the root package is built from: the contract and its client, the store, the codes, the ports to the other units, the policy, the words, the markup, the translation stages, the reference road, the service's routes and the unit command |
 | `deploy/` | The service unit the testbed's deployment keeps on the operations machine, `bmo-gate-server.service` |
 | `docs/` | The documents, which come before the code: start with `docs/layout.md`, and read `docs/api.md` for the public API and `docs/openapi.json` for its machine form |
 | `runtime/` | The GGUF engine's unit templates and node setup (`docs/gguf-llm.md`) |

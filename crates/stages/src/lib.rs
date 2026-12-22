@@ -9,11 +9,13 @@ pub mod sql;
 pub mod translator;
 
 use std::path::PathBuf;
+use std::sync::Arc;
 
 use gate_markup::english::EnglishTest;
 use gate_markup::wording::{BannedTerm, parse_glossary};
 use gate_policy::translation::TRANSLATION;
-use gate_runs::Runs;
+use gate_ports::agency::Agency;
+use sea_orm::DatabaseConnection;
 use serde_json::Value;
 use tokio::sync::broadcast;
 
@@ -52,20 +54,22 @@ pub struct Event {
   pub data: Value,
 }
 
-/// What every gate stands on: the runs, what a text is read by, and the events its readers hear.
+/// What the stages stand on: the gate's database, the agency, what a text is read by, and the events readers hear.
 pub struct Stages {
-  pub runs: Runs,
+  pub db: DatabaseConnection,
+  pub agency: Arc<dyn Agency>,
   pub reading: Reading,
   pub events: broadcast::Sender<Event>,
   next_event: std::sync::atomic::AtomicI64,
 }
 
 impl Stages {
-  pub fn new(runs: Runs, reading: Reading) -> Self {
+  pub fn new(db: DatabaseConnection, agency: Arc<dyn Agency>, reading: Reading) -> Self {
     let (events, _) = broadcast::channel(256);
 
     Self {
-      runs,
+      db,
+      agency,
       reading,
       events,
       next_event: std::sync::atomic::AtomicI64::new(1),
@@ -75,7 +79,7 @@ impl Stages {
   /// An event told to every reader listening; none listening is no fault.
   pub fn publish(&self, kind: &'static str, data: Value) {
     let id = self.next_event.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    let at = gate_runs::records::now();
+    let at = gate_store::records::now();
 
     let _ = self.events.send(Event { id, kind, at, data });
   }

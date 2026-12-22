@@ -8,7 +8,7 @@ the judgements and road records the gate keeps.
 | Folder | What it holds |
 |---|---|
 | `src/` | The root package: the version, the service binary and the unit command, built on the crates |
-| `crates/` | The Rust crates the root package is built from: the contract and its client, the store, the codes, the clients of the other units, the policy, the words, the markup, the runs, the reference road, the service's routes and watches, and the unit command |
+| `crates/` | The Rust crates the root package is built from: the contract and its client, the store, the codes, the clients of the other units, the policy, the words, the markup, the reference road, the service's routes and watches, and the unit command |
 | `runtime/` | The GGUF engine's unit templates and node setup (`docs/gguf-llm.md`) |
 | `training/` | The tooling the deployment runs on the operations machine: a Bun project of its own, which places a GGUF model on a node (`docs/gguf-llm.md`) |
 | `deploy/` | The service unit the testbed's deployment keeps |

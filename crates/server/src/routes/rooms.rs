@@ -48,7 +48,7 @@ const DOUBLED: &str = r#"DELETE FROM "reference_verdicts" WHERE "id" IN (
 async fn carry(app: &App, moving: &RoomMove, messages: &str) -> Result<RoomRows, DbErr> {
   let values =
     || -> Vec<Value> { vec![moving.from_room_id.into(), moving.to_room_id.into(), messages.into()] };
-  let unit = app.stages.runs.db.begin().await?;
+  let unit = app.stages.db.begin().await?;
   let doubled = sql::run(&unit, DOUBLED, values()).await?;
   let rows = RoomRows {
     judgements: sql::run(&unit, &moved("judgements"), values()).await?,

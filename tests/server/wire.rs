@@ -9,7 +9,7 @@ use super::{ROOM, TOKEN, ground, ground_holding, refused};
 
 #[tokio::test]
 async fn a_call_without_the_token_is_refused() {
-  let ground = ground("token", |_| None).await;
+  let ground = ground("token").await;
   let bare = ground.client.get(format!("{}/health", ground.address)).send().await.unwrap();
 
   assert_eq!(bare.status(), StatusCode::UNAUTHORIZED);
@@ -31,7 +31,7 @@ async fn a_service_token_is_let_in_as_bare_hex_and_with_the_platform_prefix() {
   let hex = "5a".repeat(32);
 
   for (test, token) in [("bare-token", hex.clone()), ("prefixed-token", format!("sk-bmo-{hex}"))] {
-    let ground = ground_holding(test, &token, |_| None).await;
+    let ground = ground_holding(test, &token).await;
     let answer = ground
       .client
       .get(format!("{}/health", ground.address))
@@ -55,7 +55,7 @@ fn an_empty_configured_token_admits_no_one() {
 
 #[tokio::test]
 async fn a_route_that_is_not_there_is_refused() {
-  let ground = ground("absent", |_| None).await;
+  let ground = ground("absent").await;
 
   for (status, body) in [ground.get("/nowhere").await, ground.post("/health", json!({})).await] {
     assert_eq!(status, StatusCode::NOT_FOUND);
@@ -65,7 +65,7 @@ async fn a_route_that_is_not_there_is_refused() {
 
 #[tokio::test]
 async fn a_body_not_json_or_not_as_asked_is_refused() {
-  let ground = ground("body", |_| None).await;
+  let ground = ground("body").await;
   let response = ground
     .client
     .post(format!("{}/translations", ground.address))
@@ -87,7 +87,7 @@ async fn a_body_not_json_or_not_as_asked_is_refused() {
 
 #[tokio::test]
 async fn the_health_says_the_version_and_the_database() {
-  let ground = ground("health", |_| None).await;
+  let ground = ground("health").await;
   let (status, body) = ground.get("/health").await;
 
   assert_eq!(status, StatusCode::OK);
@@ -99,7 +99,7 @@ async fn the_health_says_the_version_and_the_database() {
 
 #[tokio::test]
 async fn the_event_stream_tells_of_a_judgement_written() {
-  let ground = ground("events", |_| None).await;
+  let ground = ground("events").await;
   let response = ground
     .client
     .get(format!("{}/events", ground.address))
@@ -135,7 +135,7 @@ async fn the_event_stream_tells_of_a_judgement_written() {
 
 #[tokio::test]
 async fn no_gate_stands_and_no_run_of_one_is_served() {
-  let ground = ground("voice", |_| None).await;
+  let ground = ground("voice").await;
   let (status, body) = ground.get("/gates").await;
 
   assert_eq!(status, StatusCode::OK);
@@ -147,6 +147,19 @@ async fn no_gate_stands_and_no_run_of_one_is_served() {
       .await;
 
     assert_eq!(status, StatusCode::NOT_FOUND, "{gate}: {body}");
+    refused(&body, "no-gate");
+  }
+
+  for (status, body) in [
+    ground.get("/options/output-format").await,
+    ground.post("/options/output-format", json!({ "enabled": false })).await,
+    ground.post("/options/output-format/agents/a-companion", json!({ "enabled": false })).await,
+    ground
+      .post("/trials", json!({ "gateName": "output-format", "prompt": "Read this.", "userName": "tester" }))
+      .await,
+    ground.get("/trials?gateName=output-format").await,
+  ] {
+    assert_eq!(status, StatusCode::NOT_FOUND, "{body}");
     refused(&body, "no-gate");
   }
 }

@@ -7,7 +7,6 @@ pub mod agency;
 pub mod audience;
 pub mod brain;
 pub mod brain_rows;
-pub mod gateway;
 pub mod http;
 pub mod receiver;
 

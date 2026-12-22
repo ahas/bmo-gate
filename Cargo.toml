@@ -2,7 +2,7 @@
 # as a member as it stands. The root package also holds the checks that span the repository and the Rust tests of
 # the repository in `tests/`.
 [workspace]
-members = ["crates/client", "crates/codes", "crates/command", "crates/markup", "crates/policy", "crates/ports", "crates/reference", "crates/runs", "crates/server", "crates/stages", "crates/store", "crates/words", "tools/reference", "tools/translate"]
+members = ["crates/client", "crates/codes", "crates/command", "crates/markup", "crates/policy", "crates/ports", "crates/reference", "crates/server", "crates/stages", "crates/store", "crates/words", "tools/reference", "tools/translate"]
 resolver = "3"
 
 [workspace.package]
@@ -28,7 +28,6 @@ gate-markup = { path = "crates/markup" }
 gate-policy = { path = "crates/policy" }
 gate-ports = { path = "crates/ports" }
 gate-reference = { path = "crates/reference" }
-gate-runs = { path = "crates/runs" }
 gate-server = { path = "crates/server" }
 gate-stages = { path = "crates/stages" }
 gate-store = { path = "crates/store" }
@@ -98,7 +97,6 @@ gate-markup.workspace = true
 gate-policy.workspace = true
 gate-ports.workspace = true
 gate-reference.workspace = true
-gate-runs.workspace = true
 gate-server.workspace = true
 gate-stages.workspace = true
 gate-store.workspace = true

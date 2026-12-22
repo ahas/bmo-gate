@@ -150,7 +150,7 @@ async fn judged(test: &str) -> (Ground, Accounts, String) {
   let (accounts, address) = Accounts::start().await;
   let callers = Callers::judged_by(Accounts::client(&address, Some(OWN_KEY)));
 
-  (ground_judging(test, super::TOKEN, callers, |_| None).await, accounts, address)
+  (ground_judging(test, super::TOKEN, callers).await, accounts, address)
 }
 
 #[tokio::test]
@@ -306,7 +306,7 @@ async fn a_key_is_not_allowed_while_the_account_service_cannot_be_asked_and_the_
 
 #[tokio::test]
 async fn where_no_account_service_judges_keys_a_bearer_that_is_no_token_is_unauthorized() {
-  let ground = ground_judging("callers-none", super::TOKEN, Callers::none(), |_| None).await;
+  let ground = ground_judging("callers-none", super::TOKEN, Callers::none()).await;
   let (status, body) = ground.call_with(Some(WEB_KEY), Method::GET, "/gates", None).await;
 
   assert_eq!(status, StatusCode::UNAUTHORIZED, "{body}");
@@ -453,8 +453,6 @@ async fn a_unit_is_called_under_the_gate_s_key_then_its_token_where_it_holds_one
       token_file = "gate.token"
       database = "postgres:///x"
       data_root = "{}"
-      chat_agent = "agent-a"
-      session_folder = "/a/folder"
       [agency]
       address = "{}"
       token_file = "agency.token"
@@ -462,9 +460,6 @@ async fn a_unit_is_called_under_the_gate_s_key_then_its_token_where_it_holds_one
       address = "{}"
       [receiver]
       address = "http://127.0.0.1:4"
-      [gateway]
-      address = "http://127.0.0.1:5"
-      key_file = "llm-gateway.key"
     "#,
     root.path().display(),
     old.address,
@@ -488,18 +483,4 @@ async fn a_unit_is_called_under_the_gate_s_key_then_its_token_where_it_holds_one
 
   bare.get::<Value>("a read", &["x"], &[]).await.unwrap();
   assert_eq!(tokenless.bearers(), [Some("the-gate-key".to_owned())]);
-}
-
-#[test]
-fn a_settings_file_saying_nothing_of_keyed_takes_the_key_at_the_platform_s_own_gateway() {
-  let gateway = |rest: &str| {
-    toml::from_str::<gate_server::settings::Gateway>(&format!("address = \"http://127.0.0.1:5\"\n{rest}"))
-      .unwrap()
-      .takes_key()
-  };
-
-  assert!(gateway("key_file = \"llm-gateway.key\""));
-  assert!(!gateway("key_file = \"llm-gateway.key\"\nkeyed = false"));
-  assert!(!gateway("key_file = \"another.key\""));
-  assert!(gateway("key_file = \"another.key\"\nkeyed = true"));
 }

@@ -20,7 +20,7 @@ fn turn() -> SituationTurn {
 
 #[tokio::test]
 async fn a_row_an_event_wakes_attaches_by_the_event_alone() {
-  let ground = ground("events", |_| None).await;
+  let ground = ground("events").await;
 
   ground.brain.woken.lock().unwrap().extend([
     memory(1, "situation", "on-deploy", "watch the deploy"),
@@ -34,5 +34,4 @@ async fn a_row_an_event_wakes_attaches_by_the_event_alone() {
     [("situation-rule/on-deploy", Source::Situation), ("memory/report-back", Source::Memory)]
   );
   assert_eq!(ground.brain.events.lock().unwrap()[0].item, Some(3));
-  assert!(ground.gateway.asked.lock().unwrap().is_empty(), "no model is asked");
 }

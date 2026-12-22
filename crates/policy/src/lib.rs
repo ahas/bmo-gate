@@ -4,12 +4,9 @@
 
 use serde::de::DeserializeOwned;
 
-pub mod gate_pool;
-pub mod gates;
 pub mod holders;
 pub mod memories;
 pub mod organisation;
-pub mod profiles;
 pub mod reference;
 pub mod translation;
 
@@ -51,7 +48,7 @@ pub fn read<T: DeserializeOwned>(file: &str, text: &str) -> T {
 }
 
 /// A part of the policy, compiled in from its file under `parts/` and read once on first use:
-/// `part!(pub GATE_ORDER: GateOrder = "gates.toml");`
+/// `part!(pub TRANSLATION: Translation = "translation.toml");`
 #[macro_export]
 macro_rules! part {
   ($vis:vis $name:ident: $type:ty = $file:literal) => {

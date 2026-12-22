@@ -162,7 +162,7 @@ pub fn by_agency(stages: Arc<Stages>) -> Ask {
         note: asked.note,
       };
 
-      match stages.runs.agency.translation_run(&ask).await {
+      match stages.agency.translation_run(&ask).await {
         Ok(run) => Ran::Translated(run.text),
         Err(why) if past_window(&why) => Ran::TooLarge,
         Err(why) => Ran::Unanswered(why.to_string()),
@@ -227,7 +227,7 @@ pub async fn recalled_under(stages: &Stages, prefix: &str, target: &str, origina
 // The reading kept under an original's digest, as `recalled_under` reads it.
 async fn recalled_by_key(stages: &Stages, prefix: &str, target: &str, key: String) -> Option<String> {
   one(
-    &stages.runs.db,
+    &stages.db,
     r#"SELECT "text" FROM "document_translations" WHERE "document" = $1 AND "version" = $2 AND "target" = $3 ORDER BY "part" LIMIT 1"#,
     vec![format!("{prefix}:{key}").into(), key.into(), target.into()],
   )
@@ -247,7 +247,7 @@ pub async fn keep_under(
 ) -> Result<(), sea_orm::DbErr> {
   let key = key(original);
   let document = format!("{prefix}:{key}");
-  let db = &stages.runs.db;
+  let db = &stages.db;
 
   run(
     db,
@@ -260,7 +260,7 @@ pub async fn keep_under(
       key.as_str().into(),
       target.into(),
       reading.into(),
-      gate_runs::records::now().into(),
+      gate_store::records::now().into(),
     ],
   )
   .await?;

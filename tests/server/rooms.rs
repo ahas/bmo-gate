@@ -63,7 +63,7 @@ fn rows(each: u64) -> Value {
 
 #[tokio::test]
 async fn a_room_moves_with_its_messages_and_back() {
-  let ground = ground("room-move", |_| None).await;
+  let ground = ground("room-move").await;
 
   for (room, message) in [(ROOM, Some(10)), (ROOM, Some(11)), (ROOM, Some(30)), (ROOM, None), (8, Some(10))]
   {
@@ -108,7 +108,7 @@ async fn a_room_moves_with_its_messages_and_back() {
 
 #[tokio::test]
 async fn a_verdict_that_would_stand_twice_goes() {
-  let ground = ground("room-verdicts", |_| None).await;
+  let ground = ground("room-verdicts").await;
 
   for (room, message) in [
     (ROOM, None),
@@ -131,7 +131,7 @@ async fn a_verdict_that_would_stand_twice_goes() {
 
 #[tokio::test]
 async fn a_move_that_names_one_room_or_one_message_twice_is_refused_and_a_long_one_is_taken() {
-  let ground = ground("room-refused", |_| None).await;
+  let ground = ground("room-refused").await;
   let twice = json!([{ "from": 1, "to": 2 }, { "from": 1, "to": 3 }]);
 
   for body in [

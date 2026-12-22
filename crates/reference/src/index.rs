@@ -221,7 +221,7 @@ async fn held(reference: &Reference, session: Option<&str>) -> Result<HashSet<St
   let Some(session) = session else {
     return Ok(HashSet::new());
   };
-  let loads = reference.stages.runs.agency.session_loads(session).await.map_err(Unanswered::Unit)?;
+  let loads = reference.stages.agency.session_loads(session).await.map_err(Unanswered::Unit)?;
 
   Ok(loads.into_iter().map(|load| load.path).collect())
 }
@@ -331,7 +331,7 @@ pub async fn piece(
   let text = text.trim().to_owned();
 
   if let Some(session) = session {
-    let agency = &reference.stages.runs.agency;
+    let agency = &reference.stages.agency;
     let mut loads: Vec<Load> = agency.session_loads(session).await.map_err(Unanswered::Unit)?;
 
     // The load stands under the entry's path, the one the index counts read by.

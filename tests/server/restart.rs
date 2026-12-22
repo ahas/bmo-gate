@@ -127,6 +127,7 @@ token_file = "gate.token"
 database = "{database}"
 data_root = "{root}"
 chat_agent = "the-chat-agent"
+run_agent = "the-run-agent"
 session_folder = "{sessions}"
 
 [agency]

@@ -1,4 +1,4 @@
-//! Stand-ins for the brain, the account service, the receiver and bmo-job the reference road is carried against, and a gateway that
+//! Stand-ins for the brain, the account service, the receiver and bmo-job the reference road is carried against
 //! answers each request by what it is asked: each keeps what it was asked, so a test reads back every call.
 
 use std::collections::HashMap;
@@ -14,7 +14,6 @@ use gate_ports::brain::{
   Brain, BrainKey, Condition, Document, Event, Fragment, HeldRow, MemoryRow, OrgMemory, OrgTopic, Reply,
   Sheet,
 };
-use gate_ports::gateway::{Ask, Completion, Gateway};
 use gate_ports::http::Answer;
 use gate_ports::receiver::{Drafted, Receiver};
 
@@ -394,43 +393,6 @@ impl Receiver for FakeReceiver {
         code: "not-found".into(),
         error: "no such room".into(),
       })
-    })
-  }
-}
-
-/// How a stand-in gateway answers a request.
-pub type Answering = Box<dyn Fn(&Ask) -> Option<String> + Send + Sync>;
-
-/// A gateway answering each request as `answer` makes it of the request, and every request it was asked.
-pub struct AnsweringGateway {
-  pub answer: Answering,
-  pub asked: Mutex<Vec<Ask>>,
-}
-
-impl Gateway for AnsweringGateway {
-  fn complete<'a>(&'a self, ask: &'a Ask) -> BoxFuture<'a, Answer<Completion>> {
-    Box::pin(async move {
-      self.asked.lock().unwrap().push(ask.clone());
-
-      Ok(Completion {
-        text: (self.answer)(ask),
-        usage: None,
-      })
-    })
-  }
-}
-
-/// A gateway answering as another does, each answer a pause after it was asked.
-pub struct PausingGateway {
-  pub inner: std::sync::Arc<AnsweringGateway>,
-  pub pause: std::time::Duration,
-}
-
-impl Gateway for PausingGateway {
-  fn complete<'a>(&'a self, ask: &'a Ask) -> BoxFuture<'a, Answer<Completion>> {
-    Box::pin(async move {
-      tokio::time::sleep(self.pause).await;
-      self.inner.complete(ask).await
     })
   }
 }

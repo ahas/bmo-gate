@@ -85,7 +85,7 @@ pub async fn parts(
     .filter(document_translations::Column::Version.eq(asked.version))
     .filter(document_translations::Column::Target.eq(asked.target))
     .order_by_asc(document_translations::Column::Part)
-    .all(&app.stages.runs.db)
+    .all(&app.stages.db)
     .await
     .map_err(Refused::database)?;
 

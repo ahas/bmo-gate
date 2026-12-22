@@ -16,7 +16,7 @@ fn digest(original: &str) -> String {
 
 #[tokio::test]
 async fn a_kept_translation_is_read_back_by_its_digest_and_never_asks_the_translator() {
-  let ground = ground("kept", |_| None).await;
+  let ground = ground("kept").await;
   // A title holding commas, which the digest names whole.
   let original = format!("{GREETING}, {GREETING}, {GREETING}");
   let kept = format!("/translations/kept?language=en&digests={},{}", digest(&original), digest("unkept"));
@@ -42,12 +42,12 @@ async fn a_kept_translation_is_read_back_by_its_digest_and_never_asks_the_transl
     body,
     json!({ "items": [{ "digest": digest(&original), "text": "Hello, hello, hello." }], "more": false })
   );
-  assert!(ground.gateway.asked.lock().unwrap().is_empty());
+  assert!(ground.agency.translations.lock().unwrap().is_empty());
 }
 
 #[tokio::test]
 async fn a_digest_not_of_its_shape_is_refused() {
-  let ground = ground("digest", |_| None).await;
+  let ground = ground("digest").await;
   let (status, body) = ground.get(&format!("/translations/kept?language=en&digests={GREETING}")).await;
 
   assert_eq!(status, StatusCode::BAD_REQUEST, "{body}");
@@ -56,7 +56,7 @@ async fn a_digest_not_of_its_shape_is_refused() {
 
 #[tokio::test]
 async fn originals_are_read_in_the_language_asked_in_their_order() {
-  let ground = ground("translations", |_| Some("Hello.".into())).await;
+  let ground = ground("translations").await;
   let (status, body) = ground
     .post(
       "/translations",
@@ -76,7 +76,7 @@ async fn originals_are_read_in_the_language_asked_in_their_order() {
 #[tokio::test]
 async fn an_english_original_is_read_into_each_language_a_person_reads_the_console_in() {
   for (language, name) in [("ja", "Japanese"), ("zh-CN", "Simplified Chinese")] {
-    let ground = ground(&format!("console-{language}"), |_| None).await;
+    let ground = ground(&format!("console-{language}")).await;
 
     ground.agency.translated.lock().unwrap().push_back("A reading.".to_owned());
 
@@ -106,7 +106,7 @@ async fn an_english_original_is_read_into_each_language_a_person_reads_the_conso
 
 #[tokio::test]
 async fn a_language_no_reader_takes_is_refused() {
-  let ground = ground("language", |_| None).await;
+  let ground = ground("language").await;
 
   for (path, body) in [
     ("/translations", json!({ "language": "fr", "originals": ["Bonjour."] })),

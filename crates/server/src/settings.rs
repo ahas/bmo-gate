@@ -17,27 +17,6 @@ pub struct Unit {
 
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct Gateway {
-  pub address: String,
-  pub key_file: String,
-  /// Whether the gateway takes a unit's key: the gate's own is asked under first, the file's key where refused.
-  /// Absent, as in a settings file written before it was, it does where `key_file` is the platform gateway's own.
-  #[serde(default)]
-  pub keyed: Option<bool>,
-}
-
-/// The file the platform gateway's own key stands in under the data root's `env/`.
-const PLATFORM_GATEWAY_KEY: &str = "llm-gateway.key";
-
-impl Gateway {
-  /// Whether the gate's key is asked under first.
-  pub fn takes_key(&self) -> bool {
-    self.keyed.unwrap_or(self.key_file == PLATFORM_GATEWAY_KEY)
-  }
-}
-
-#[derive(Clone, Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct Shipped {
   pub folder: PathBuf,
 }
@@ -58,26 +37,25 @@ pub struct Settings {
   pub token_file: String,
   pub database: String,
   pub data_root: PathBuf,
-  pub chat_agent: String,
-  /// The agent a gate run's own session stands under, so its program keeps a place of its own; none keeps the
-  /// caller's agent, and the stage's name where the caller names none.
-  #[serde(default)]
-  pub run_agent: Option<String>,
-  pub session_folder: String,
   pub agency: Unit,
   pub brain: Unit,
   pub receiver: Unit,
   /// The account service, bmo-web's server; none reads no org brain.
   #[serde(default)]
   pub accounts: Option<Unit>,
-  pub gateway: Gateway,
   pub shipped: Option<Shipped>,
   #[serde(default)]
   pub reading: Reading,
-  /// A deployed settings file may still carry the retired `[laya]` and `[arbiter]` tables. They are read and
-  /// ignored, so a release starts on such a file; nothing of them reaches the service.
+  /// A deployed settings file may still carry the retired keys `chat_agent`, `run_agent` and `session_folder`, and
+  /// the tables `[gateway]` and `[arbiter]`. They are read and ignored, so a release starts on such a file.
   #[serde(default)]
-  pub laya: Option<toml::Value>,
+  pub chat_agent: Option<toml::Value>,
+  #[serde(default)]
+  pub run_agent: Option<toml::Value>,
+  #[serde(default)]
+  pub session_folder: Option<toml::Value>,
+  #[serde(default)]
+  pub gateway: Option<toml::Value>,
   #[serde(default)]
   pub arbiter: Option<toml::Value>,
 }

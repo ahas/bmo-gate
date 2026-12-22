@@ -72,7 +72,7 @@ pub struct SituationTurn {
   pub events: Vec<Event>,
 }
 
-/// What a turn's reference is composed on: the gates and their runs, the brain the rows and pieces come from, the
+/// What a turn's reference is composed on: the stages' store and agency, the brain the rows and pieces come from, the
 /// account service a person's units come from, the receiver the names come from, and the folder a shipped piece's
 /// body is read under where the deployment places one.
 pub struct Reference {
@@ -116,7 +116,6 @@ impl Reference {
   pub async fn reading(&self, agent: &str) -> Result<Reading, Untold> {
     let supervisor = self
       .stages
-      .runs
       .agency
       .supervisor(agent)
       .await

@@ -51,10 +51,8 @@ fn settings(root: &Path, address: &str, token: &str) -> PathBuf {
     &path,
     format!(
       "listen = \"127.0.0.1:0\"\naddress = \"{address}\"\ntoken_file = \"gate.token\"\n\
-       database = \"postgres://nobody@127.0.0.1/none\"\ndata_root = \"{}\"\nchat_agent = \"agent\"\n\
-       session_folder = \"/tmp\"\n\
-       [agency]\n{unit}\n[brain]\n{unit}\n[receiver]\n{unit}\n\
-       [gateway]\n{unit}\nkey_file = \"gateway.key\"\n",
+       database = \"postgres://nobody@127.0.0.1/none\"\ndata_root = \"{}\"\n\
+       [agency]\n{unit}\n[brain]\n{unit}\n[receiver]\n{unit}\n",
       root.display()
     ),
   )

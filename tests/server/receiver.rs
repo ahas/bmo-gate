@@ -4,7 +4,7 @@
 use bmo_gate_client::ReferenceAsk;
 use gate_ports::audience::Audience;
 use gate_ports::brain::Condition;
-use gate_runs::records::now;
+use gate_store::records::now;
 use gate_server::routes::reference::turn_of;
 use reqwest::StatusCode;
 use serde_json::{Value, json};
@@ -13,7 +13,7 @@ use super::{ROOM, ground};
 
 #[tokio::test]
 async fn a_turn_is_handed_only_what_no_gate_picks_and_no_model_is_asked() {
-  let ground = ground("reference", |_| Some("yes".into())).await;
+  let ground = ground("reference").await;
 
   ground.furnish();
 
@@ -41,14 +41,13 @@ async fn a_turn_is_handed_only_what_no_gate_picks_and_no_model_is_asked() {
     entries.iter().all(|entry| entry["path"] != "knowledge/deploy-notes.md"),
     "no picked piece: {body}"
   );
-  assert!(ground.gateway.asked.lock().unwrap().is_empty(), "no model was asked");
   assert_eq!(ground.scratch.count("SELECT count(*) FROM reference_offers", vec![]).await, 0);
 }
 
 #[tokio::test]
 async fn the_index_counts_what_the_session_read_a_piece_records_its_read_and_a_search_finds_it_by_its_words()
  {
-  let ground = ground("index", |_| None).await;
+  let ground = ground("index").await;
 
   ground.furnish();
 
@@ -122,12 +121,11 @@ async fn the_index_counts_what_the_session_read_a_piece_records_its_read_and_a_s
   ] {
     assert_eq!(ground.get(&asked).await.0, code, "{asked}");
   }
-  assert!(ground.gateway.asked.lock().unwrap().is_empty(), "no model was asked");
 }
 
 #[tokio::test]
 async fn the_situation_rules_group_is_the_rooms_condition_rows_and_each_reads_as_a_piece() {
-  let ground = ground("situation-rules", |_| None).await;
+  let ground = ground("situation-rules").await;
 
   ground.brain.conditions.lock().unwrap().push(Condition {
     slug: "late-question".to_owned(),
@@ -166,7 +164,7 @@ async fn the_situation_rules_group_is_the_rooms_condition_rows_and_each_reads_as
 
 #[tokio::test]
 async fn a_turn_with_a_situation_and_holds_is_read_with_them() {
-  let ground = ground("situation", |_| None).await;
+  let ground = ground("situation").await;
   let (status, body) = ground
     .post(
       "/reference/selected",
@@ -215,7 +213,7 @@ fn an_envelope_naming_no_audience_is_read_external_in_a_room_and_internal_in_non
 
 #[tokio::test]
 async fn an_audience_other_than_internal_or_external_is_refused() {
-  let ground = ground("audience", |_| None).await;
+  let ground = ground("audience").await;
   let (status, body) = ground
     .post(
       "/reference/selected",
@@ -237,7 +235,7 @@ async fn an_audience_other_than_internal_or_external_is_refused() {
 
 #[tokio::test]
 async fn a_judgement_is_written_as_it_comes_and_told_to_the_stream() {
-  let ground = ground("judgement", |_| None).await;
+  let ground = ground("judgement").await;
   let mut heard = ground.app.stages.events.subscribe();
   let (status, body) = ground
     .post(
@@ -278,7 +276,7 @@ async fn a_judgement_is_written_as_it_comes_and_told_to_the_stream() {
 
 #[tokio::test]
 async fn the_attach_puts_a_rounds_judgements_under_the_message_that_answered_it() {
-  let ground = ground("attach", |_| None).await;
+  let ground = ground("attach").await;
 
   ground
     .scratch
@@ -323,30 +321,36 @@ async fn the_attach_puts_a_rounds_judgements_under_the_message_that_answered_it(
 
 #[tokio::test]
 async fn a_companion_is_handed_the_chat_agents_options() {
-  let ground = ground("copied", |_| None).await;
-  let (status, body) = ground
-    .post(
-      "/options/copied",
-      json!({ "agentName": "a-companion", "fromAgentName": "the-chat-agent" }),
-    )
-    .await;
+  let ground = ground("copied").await;
 
-  assert_eq!(status, StatusCode::NO_CONTENT, "{body}");
+  for (key, enabled) in [("a-gate", 0_i64), ("another-gate", 1)] {
+    ground
+      .scratch
+      .run(
+        r#"INSERT INTO gate_options ("key", "agent", "enabled", "set_at") VALUES ($1, 'the-chat-agent', $2, 1)"#,
+        vec![key.into(), enabled.into()],
+      )
+      .await
+      .unwrap();
+  }
 
-  let copied = ground
-    .scratch
-    .count("SELECT count(*) FROM gate_options WHERE agent = 'a-companion'", vec![])
-    .await;
-  let standing = ground
-    .scratch
-    .count("SELECT count(*) FROM gate_options WHERE agent = 'the-chat-agent'", vec![])
-    .await;
+  // An agent with no rows copies nothing, so the second call leaves what the first wrote.
+  for from in ["the-chat-agent", "an-agent-with-no-rows"] {
+    let (status, body) = ground
+      .post("/options/copied", json!({ "agentName": "a-companion", "fromAgentName": from }))
+      .await;
 
-  assert_eq!(copied, standing);
+    assert_eq!(status, StatusCode::NO_CONTENT, "{body}");
+  }
 
-  let (status, _) = ground
-    .post("/options/copied", json!({ "agentName": "another", "fromAgentName": "nobody-at-all" }))
-    .await;
-
-  assert_eq!(status, StatusCode::NO_CONTENT);
+  assert_eq!(
+    ground
+      .scratch
+      .texts(
+        "SELECT key || ':' || enabled FROM gate_options WHERE agent = 'a-companion' ORDER BY key",
+        vec![],
+      )
+      .await,
+    ["a-gate:0", "another-gate:1"]
+  );
 }

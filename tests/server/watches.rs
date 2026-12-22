@@ -13,7 +13,6 @@ use gate_ports::accounts::{Judged, PlatformMode};
 use gate_ports::agency::HttpAgency;
 use gate_ports::receiver::{Drafted, HttpReceiver, Receiver};
 use gate_reference::Reference;
-use gate_runs::Runs;
 use gate_server::App;
 use gate_server::callers::Callers;
 use gate_server::stop::Stop;
@@ -24,25 +23,14 @@ use reqwest::StatusCode;
 use serde_json::json;
 
 use super::{ROOM, TOKEN, ground};
-use crate::reference::fakes::{AnsweringGateway, FakeBrain, FakeReceiver};
+use crate::reference::fakes::{FakeBrain, FakeReceiver};
 use crate::support::agency::StandInAgency;
 use crate::support::stub::Stub;
 
 // The service's routes and watches over the agency standing in at `agency` over HTTP, and over `receiver`.
 fn app_on(ground: &super::Ground, agency: &str, receiver: Arc<dyn Receiver>) -> Arc<App> {
   let peer = Peer::new(agency, Some("the-agency-token".to_owned())).unwrap();
-  let gateway = Arc::new(AnsweringGateway {
-    answer: Box::new(|_| None),
-    asked: Default::default(),
-  });
-  let runs = Runs::new(
-    ground.scratch.db().clone(),
-    Arc::new(HttpAgency::new(peer)),
-    gateway,
-    "the-chat-agent",
-    "/a/folder",
-  );
-  let stages = Arc::new(Stages::new(runs, Reading::default()));
+  let stages = Arc::new(Stages::new(ground.scratch.db().clone(), Arc::new(HttpAgency::new(peer)), Reading::default()));
 
   Arc::new(App {
     stages: stages.clone(),
@@ -64,7 +52,7 @@ fn app_on(ground: &super::Ground, agency: &str, receiver: Arc<dyn Receiver>) -> 
 
 #[tokio::test]
 async fn the_watches_read_the_agencys_road_events_and_register_no_hook() {
-  let ground = ground("no-hook", |_| None).await;
+  let ground = ground("no-hook").await;
   let stub = Stub::start().await;
 
   gate_server::watches::start(app_on(&ground, &stub.address, Arc::new(FakeReceiver::default())), REOPEN);
@@ -117,7 +105,7 @@ fn road_frame(event: i64, run: &str) -> String {
 
 #[tokio::test]
 async fn the_agencys_roads_are_written_once_each_and_read_on_from_the_newest_written() {
-  let ground = ground("roads-read-on", |_| None).await;
+  let ground = ground("roads-read-on").await;
   let agency = Stub::start().await;
 
   ground
@@ -160,7 +148,7 @@ async fn the_agencys_roads_are_written_once_each_and_read_on_from_the_newest_wri
 
 #[tokio::test]
 async fn roads_after_a_number_the_agency_never_gave_are_written_whatever_their_number() {
-  let ground = ground("roads-numbering-behind", |_| None).await;
+  let ground = ground("roads-numbering-behind").await;
   let agency = Stub::start().await;
 
   ground
@@ -192,7 +180,7 @@ async fn roads_after_a_number_the_agency_never_gave_are_written_whatever_their_n
 
 #[tokio::test]
 async fn the_roads_walked_while_the_agency_restarts_are_written_once_the_stream_is_opened_again() {
-  let ground = ground("roads-agency-restart", |_| None).await;
+  let ground = ground("roads-agency-restart").await;
   let agency = StandInAgency::start().await;
   let written = || async {
     ground
@@ -231,7 +219,7 @@ async fn the_roads_walked_while_the_agency_restarts_are_written_once_the_stream_
 
 #[tokio::test]
 async fn the_session_summariser_point_is_no_route() {
-  let ground = ground("no-hook-route", |_| None).await;
+  let ground = ground("no-hook-route").await;
   let (status, _) = ground
     .post(
       "/hooks/session-summariser",
@@ -273,7 +261,7 @@ fn frame(id: i64, row: &Drafted) -> String {
 
 #[tokio::test]
 async fn the_receivers_draft_rows_are_written_as_the_draft_stage_under_the_rounds_message() {
-  let ground = ground("draft-stage", |_| None).await;
+  let ground = ground("draft-stage").await;
   let agency = Stub::start().await;
   let receiver = Stub::start().await;
   let peer = Peer::new(&receiver.address, Some("the-receiver-token".to_owned())).unwrap();
@@ -357,7 +345,7 @@ async fn the_receivers_draft_rows_are_written_as_the_draft_stage_under_the_round
 
 #[tokio::test]
 async fn a_draft_row_is_written_once_whatever_its_kind_and_a_round_with_no_message_stands_under_none() {
-  let ground = ground("draft-once", |_| None).await;
+  let ground = ground("draft-once").await;
   let agency = Stub::start().await;
   let app = app_on(&ground, &agency.address, Arc::new(FakeReceiver::default()));
   let skipped = drafted(1, "intent", "question", "skip", None);

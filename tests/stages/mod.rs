@@ -11,11 +11,10 @@ use std::sync::Arc;
 
 use gate_stages::{Reading, Stages};
 
-use crate::runs::fakes::{FakeAgency, FakeGateway, provider};
+use crate::support::fake_agency::FakeAgency;
 use crate::support::scratch::Scratch;
 
-/// A migrated store, stand-ins for the agency and its gateway with one registered provider, and the stages on
-/// them.
+/// A migrated store, a stand-in for the agency, and the stages on them.
 pub struct Ground {
   pub scratch: Scratch,
   pub agency: Arc<FakeAgency>,
@@ -26,12 +25,7 @@ pub async fn ground(test: &str, reading: Reading) -> Ground {
   let _ = test;
   let scratch = Scratch::new().await;
   let agency = Arc::new(FakeAgency::default());
-  let gateway = Arc::new(FakeGateway::default());
-  let runs = crate::runs::fakes::runs(scratch.db(), &agency, &gateway);
-
-  agency.providers.lock().unwrap().push(provider("registry", true));
-
-  let stages = Arc::new(Stages::new(runs, reading));
+  let stages = Arc::new(Stages::new(scratch.db().clone(), agency.clone(), reading));
 
   Ground {
     scratch,

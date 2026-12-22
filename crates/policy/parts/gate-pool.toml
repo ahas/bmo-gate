@@ -1,4 +1,0 @@
-# The pool a gate's runs stand in (docs/boundary-api.md, 「How a gate run reaches a model」): the most runs of one
-# gate out at once, where the gate's own profile names no other bound (`pool` in gate-profiles.toml). A run that
-# finds every place taken waits in line for one however long that takes.
-size = 3

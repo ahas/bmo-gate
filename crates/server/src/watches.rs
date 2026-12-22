@@ -8,7 +8,7 @@ use std::time::Duration;
 use futures_util::StreamExt;
 use gate_ports::agency::{RoadEvent, RoadWalked};
 use gate_ports::receiver::Drafted;
-use gate_runs::records::{self, Road, Spent};
+use gate_store::records::{self, Road, Spent};
 use sea_orm::{DatabaseConnection, DbErr};
 use serde_json::json;
 
@@ -63,8 +63,8 @@ async fn newest_written(db: &DatabaseConnection, reopen: Duration) -> Option<i64
 /// The agency's roads read on from the newest written, each written once, the stream opened again `reopen` after
 /// it drops. A road the store would not take ends the stream, so it is read again when the stream is opened again.
 async fn road_walked(app: Arc<App>, reopen: Duration) {
-  let agency = app.stages.runs.agency.clone();
-  let db = app.stages.runs.db.clone();
+  let agency = app.stages.agency.clone();
+  let db = app.stages.db.clone();
   let mut newest = newest_written(&db, reopen).await;
 
   loop {
@@ -106,7 +106,7 @@ async fn road_walked(app: Arc<App>, reopen: Duration) {
 
 /// One row of a round's draft process written as the `draft` stage, and told to the screens where it was written.
 pub async fn write_drafted(app: &App, drafted: &Drafted) {
-  match drafts::write(&app.stages.runs.db, drafted).await {
+  match drafts::write(&app.stages.db, drafted).await {
     Ok(Some(written)) => app
       .stages
       .publish("judgement.created", serde_json::to_value(judgement_of(&written)).unwrap_or(json!({}))),

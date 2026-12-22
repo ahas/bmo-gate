@@ -33,21 +33,14 @@ written for one caller.
 | Route | Request | Answer |
 |---|---|---|
 | `GET /gates` | | a page of the gate order, each `gateName`, `part` (`pre`, `post` or `apart`), `step`, `condition` or null, `switchable` and `answerTokens`; the order holds no gate, so the page is empty |
-| `GET /options/{gateName}` | | `switchable`, `enabled`, `effective` (`thinking`, `answerTokens`) and `defaults` |
-| `POST /options/{gateName}` | `enabled` | `gateName` and `options`, the gate's road as a run reads it (`provider` and `model`, `docs/gates.md`, 「Where a gate's runs go out」) and `setAt`, the moment the change was written |
-| `POST /options/{gateName}/agents/{agentName}` | as `POST /options/{gateName}` | as `POST /options/{gateName}`, its switch the agent's |
+| `GET /options/{gateName}` | | 404 `no-gate` |
+| `POST /options/{gateName}` | `enabled` | 404 `no-gate` |
+| `POST /options/{gateName}/agents/{agentName}` | as `POST /options/{gateName}` | 404 `no-gate` |
 | `POST /options/copied` | `agentName` (the companion), `fromAgentName` (the chat agent) | 204 |
 
-- **A gate's options** are its switch where its profile lets it be switched off. What it thinks and how much it
-  may answer are its role's on its road; a change naming either is refused `own-llm`. A gate has no wait of its
-  own: a run is waited for until it ends (「Runs」). No gate stands in the order, so no options row is read or
-  written.
-- **A change names whose options it writes.** `POST /options/{gateName}` writes the chat agent's row of the gate;
-  `POST /options/{gateName}/agents/{agentName}` writes the named agent's, with the same fields and refusals, and
-  no other agent's row is touched by either.
-- **Copying options** writes the `fromAgentName` agent's rows under `agentName` as they stand, so the
-  companion's gates run on the same options from its first turn. An agent with no rows copies nothing and is
-  no refusal.
+- **No gate stands in the order,** so no gate has options to read or change.
+- **Copying options** writes the `fromAgentName` agent's rows under `agentName` as they stand. An agent with no
+  rows copies nothing and is no refusal.
 
 ## Judgements
 
@@ -207,29 +200,17 @@ It answers `entries`, each `path`, `text` and `source` (`document`, `person`, `s
 
 ## Runs
 
-`POST /stages/{gateName}/runs` takes `prompt`, `system?`, `roomId?`, `messageId?`, `agentName?`, `thinking?`
-(true where absent), `alongside?` (false where absent) and `tenant?`, the company the run is for, as the caller
-names it. It answers `answer` (the gate's text, or null where
-its road gave none) and `ms`.
-
-- **One run of one gate,** for a unit that reads the answer itself. The run goes on the gate's road with the
-  gate's options and is recorded as a road like any gate run.
-- **A run is waited for until it ends:** its road answers, fails, or somebody stops it. No span of time ends a
-  run or the wait for its place in the gate's pool (`docs/boundary-api.md`, 「How a gate run reaches a model」),
-  so the call is answered when the run is.
-- **The instructions** are the gate's own where `system` is absent. A name that is not a gate is 404
-  `no-gate`; a gate switched off answers null without asking any road.
+`POST /stages/{gateName}/runs` takes `prompt`, `system?`, `roomId?`, `messageId?`, `agentName?`, `thinking?`,
+`alongside?` and `tenant?`. No gate stands, so every name is 404 `no-gate`.
 
 ## Trials
 
 | Route | Request | Answer |
 |---|---|---|
-| `GET /trials` | `gateName`, `after` or `before`, `limit`; oldest first | a page of trials |
-| `POST /trials` | `gateName`, `prompt`, `userName` | 201, the trial |
+| `GET /trials` | `gateName`, `after` or `before`, `limit`; oldest first | a page of the trials kept; with a `gateName`, 404 `no-gate` |
+| `POST /trials` | `gateName`, `prompt`, `userName` | 404 `no-gate` |
 
-A trial is `id`, `gateName`, `userName`, `prompt`, `answer` or null, `ms` and `createdAt`. It puts one prompt
-to one gate as a turn would, records no judgement, and keeps the trial. A prompt is at most a million
-characters; a longer one is 413 `too-large`.
+A trial is `id`, `gateName`, `userName`, `prompt`, `answer` or null, `ms` and `createdAt`.
 
 ## Documents
 

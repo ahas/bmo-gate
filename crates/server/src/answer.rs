@@ -5,23 +5,18 @@
 use axum::Json;
 use axum::body::Bytes;
 use axum::extract::{FromRequest, FromRequestParts, Request};
-use axum::http::header::RETRY_AFTER;
 use axum::http::request::Parts;
-use axum::http::{HeaderValue, StatusCode};
+use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use bmo_gate_client::ErrorBody;
 use gate_codes::Code;
-use gate_runs::GateError;
-use gate_runs::options::Refusal;
 use serde::de::DeserializeOwned;
 
-/// A refusal: its code and the English sentence beside it, and the seconds a caller waits before asking again
-/// where the refusal names them.
+/// A refusal: its code and the English sentence beside it.
 #[derive(Debug)]
 pub struct Refused {
   pub code: Code,
   pub error: String,
-  pub retry_after: Option<u64>,
 }
 
 impl Refused {
@@ -29,21 +24,7 @@ impl Refused {
     Self {
       code,
       error: error.into(),
-      retry_after: None,
     }
-  }
-
-  /// The same refusal, naming the seconds to wait in `Retry-After`.
-  pub fn retry_after(self, seconds: u64) -> Self {
-    Self {
-      retry_after: Some(seconds),
-      ..self
-    }
-  }
-
-  /// A gate option's change refused.
-  pub fn of_options(refusal: Refusal) -> Self {
-    Self::new(refusal.code, refusal.error)
   }
 
   pub fn database(why: impl std::fmt::Display) -> Self {
@@ -52,14 +33,6 @@ impl Refused {
 
   pub fn failed(why: impl std::fmt::Display) -> Self {
     Self::new(Code::Failed, format!("the gate failed: {why}"))
-  }
-
-  /// A gate run's failure: a stop as `stopped`, any other as the gate failing.
-  pub fn of_run(why: GateError) -> Self {
-    match why {
-      GateError::Stopped(why) => Self::new(Code::Stopped, format!("the run was stopped: {why}")),
-      GateError::Fault(why) => Self::failed(why),
-    }
   }
 }
 
@@ -70,13 +43,7 @@ impl IntoResponse for Refused {
       code: self.code.as_str().to_owned(),
       error: self.error,
     };
-    let mut response = (status, Json(body)).into_response();
-
-    if let Some(seconds) = self.retry_after {
-      response.headers_mut().insert(RETRY_AFTER, HeaderValue::from(seconds));
-    }
-
-    response
+    (status, Json(body)).into_response()
   }
 }
 

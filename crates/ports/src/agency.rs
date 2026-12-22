@@ -1,7 +1,6 @@
-//! The agency port (`docs/boundary-api.md`, 「bmo-agency」 and 「How a gate run reaches a model」): the providers,
-//! a role's provider order, a thrown-away session and its one turn, a translation run asked until the agency
-//! answers it, and the roads a turn walked, read on from the last one read. Bodies are camelCase, but for a turn's
-//! work parts, which go by the snake-case names a job's runner sends them.
+//! The agency port (`docs/boundary-api.md`, 「bmo-agency」): a supervisor's filing, a session's loads, a
+//! translation run asked until the agency answers it, and the roads a turn walked, read on from the last one read.
+//! Bodies are camelCase.
 
 use futures_util::StreamExt;
 use futures_util::future::BoxFuture;
@@ -12,115 +11,6 @@ use serde_json::Value;
 
 use crate::brain::Load;
 use crate::http::{Answer, Caller, Frame, Patience, Peer, PortError};
-
-/// A provider in the walk's order, and what it declares.
-#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
-pub struct Provider {
-  pub name: String,
-  pub enabled: bool,
-  pub registered: bool,
-  /// Whether the agency serves its models on its gateway, where a gate's judgement is one request.
-  #[serde(default)]
-  pub gateway: bool,
-  pub coworker: bool,
-  pub lines: Vec<String>,
-}
-
-/// One entry of a role's provider order: the provider, and the model, the effort, the thinking and the answer
-/// ceiling the role runs on there, each of the last three none where the entry leaves it to the provider.
-#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct Entry {
-  pub provider: String,
-  pub model: String,
-  #[serde(default)]
-  pub effort: Option<String>,
-  /// `on`, `off`, or none for the provider's own.
-  #[serde(default)]
-  pub thinking: Option<String>,
-  #[serde(default)]
-  pub answer_tokens: Option<i64>,
-}
-
-/// A role as the agency answers it, what a gate's run reads of it: its provider order and its active provider.
-#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct Role {
-  pub name: String,
-  #[serde(default)]
-  pub order: Vec<Entry>,
-  /// The first provider of its order with quota that can answer now; none where no provider of it has quota or
-  /// its order is empty.
-  #[serde(default)]
-  pub provider: Option<String>,
-}
-
-/// The scope a thrown-away session is started at: on a provider and a model, in a folder, for no item and
-/// no role.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
-pub struct Apart {
-  pub provider: String,
-  pub model: String,
-  pub cwd: String,
-}
-
-/// A session as the agency answers it.
-#[derive(Clone, Debug, PartialEq, Deserialize)]
-pub struct Session {
-  pub id: String,
-  pub agent: String,
-  pub scope: Value,
-}
-
-/// The line a gate run is laid on.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
-pub struct Line {
-  pub model: String,
-  #[serde(skip_serializing_if = "Option::is_none")]
-  pub effort: Option<String>,
-  #[serde(skip_serializing_if = "Option::is_none")]
-  pub answer_tokens: Option<i64>,
-}
-
-/// One gate run's turn into its thrown-away session: the material as the prompt, the gate's instructions as
-/// the whole system prompt, whether the run thinks, a fresh session, and the run's name and its gate's.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
-pub struct GateTurn {
-  pub session: String,
-  pub prompt: String,
-  pub provider: String,
-  pub model: String,
-  pub mapping: Line,
-  pub name: String,
-  pub gate: String,
-  #[serde(skip_serializing_if = "Option::is_none")]
-  pub chat: Option<i64>,
-  pub system: String,
-  pub thinking: bool,
-}
-
-/// What a turn's line went out on.
-#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
-pub struct WentOut {
-  pub provider: Option<String>,
-  pub model: Option<String>,
-  pub effort: Option<String>,
-}
-
-/// A turn's end, as its send answers it: the parts the gate reads, and the reply and the failure as they came.
-#[derive(Clone, Debug, PartialEq, Deserialize)]
-pub struct TurnEnd {
-  pub delivery: String,
-  pub run: Option<String>,
-  pub outcome: String,
-  pub answer: Option<String>,
-  pub reason: Option<String>,
-  #[serde(rename = "engineError")]
-  pub engine_error: Option<Value>,
-  pub went_out: Option<WentOut>,
-  pub reply: Option<Value>,
-  pub failure: Option<Value>,
-}
 
 /// The road a conversational turn walked, as `road-walked` carries it.
 #[derive(Clone, Debug, PartialEq, Deserialize)]
@@ -234,20 +124,8 @@ pub struct Supervisor {
 
 /// Every call the gate makes on the agency.
 pub trait Agency: Send + Sync {
-  /// The providers in the walk's order.
-  fn providers(&self) -> BoxFuture<'_, Answer<Vec<Provider>>>;
-
-  /// One role with its provider order, or none where the agency holds no role of the name.
-  fn role<'a>(&'a self, name: &'a str) -> BoxFuture<'a, Answer<Option<Role>>>;
-
   /// One supervisor, or none where the agency holds no supervisor of the name.
   fn supervisor<'a>(&'a self, name: &'a str) -> BoxFuture<'a, Answer<Option<Supervisor>>>;
-
-  /// A thrown-away session started for the agent at the scope given.
-  fn start_apart<'a>(&'a self, agent: &'a str, apart: &'a Apart) -> BoxFuture<'a, Answer<Session>>;
-
-  /// A gate run's one turn, carried to its end.
-  fn turn<'a>(&'a self, turn: &'a GateTurn) -> BoxFuture<'a, Answer<TurnEnd>>;
 
   /// The roads conversational turns walk: every one the agency keeps after the event `after` numbers, then the
   /// live ones; from the moment the stream opens where `after` is none.
@@ -306,74 +184,6 @@ impl HttpAgency {
     Self { patience, ..self }
   }
 }
-#[derive(Deserialize)]
-struct Providers {
-  #[serde(default)]
-  items: Vec<Provider>,
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct AgencySession {
-  id: String,
-  agent_name: String,
-  #[serde(default)]
-  scope: Value,
-}
-
-#[allow(dead_code)]
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct AgencyTurn {
-  #[serde(default)]
-  id: i64,
-  #[serde(default)]
-  session_id: String,
-  #[serde(default)]
-  state: String,
-  #[serde(default)]
-  delivery: Option<String>,
-  #[serde(default)]
-  outcome: Option<String>,
-  #[serde(default)]
-  answer: Option<String>,
-}
-
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-struct StartApart<'a> {
-  agent_name: &'a str,
-  scope: &'static str,
-  options: ApartOptions<'a>,
-}
-
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-struct ApartOptions<'a> {
-  provider: &'a str,
-  model: &'a str,
-  cwd: &'a str,
-}
-
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-struct TurnSend<'a> {
-  prompt: &'a str,
-  gate: GateSend<'a>,
-}
-
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-struct GateSend<'a> {
-  system: &'a str,
-  thinking: bool,
-  model: &'a str,
-  #[serde(skip_serializing_if = "Option::is_none")]
-  effort: Option<&'a str>,
-  #[serde(skip_serializing_if = "Option::is_none")]
-  answer_tokens: Option<i64>,
-}
-
 /// The code the agency answers a read of nothing held with.
 const NOTHING_HELD: &str = "not-found";
 
@@ -387,24 +197,6 @@ impl Agency for HttpAgency {
     })
   }
 
-  fn providers(&self) -> BoxFuture<'_, Answer<Vec<Provider>>> {
-    Box::pin(async move {
-      let providers: Providers = self.caller.get("providers", &["providers"], &[]).await?;
-
-      Ok(providers.items)
-    })
-  }
-
-  fn role<'a>(&'a self, name: &'a str) -> BoxFuture<'a, Answer<Option<Role>>> {
-    Box::pin(async move {
-      match self.caller.get::<Role>("role", &["roles", name], &[]).await {
-        Ok(role) => Ok(Some(role)),
-        Err(PortError::Refused { code, .. }) if code == NOTHING_HELD => Ok(None),
-        Err(why) => Err(why),
-      }
-    })
-  }
-
   fn supervisor<'a>(&'a self, name: &'a str) -> BoxFuture<'a, Answer<Option<Supervisor>>> {
     Box::pin(async move {
       match self.caller.get::<Supervisor>("supervisor", &["supervisors", name], &[]).await {
@@ -412,67 +204,6 @@ impl Agency for HttpAgency {
         Err(PortError::Refused { code, .. }) if code == NOTHING_HELD => Ok(None),
         Err(why) => Err(why),
       }
-    })
-  }
-
-  fn start_apart<'a>(&'a self, agent: &'a str, apart: &'a Apart) -> BoxFuture<'a, Answer<Session>> {
-    Box::pin(async move {
-      let started: AgencySession = self
-        .caller
-        .post(
-          "session started",
-          &["sessions"],
-          &StartApart {
-            agent_name: agent,
-            scope: "conversation",
-            options: ApartOptions {
-              provider: &apart.provider,
-              model: &apart.model,
-              cwd: &apart.cwd,
-            },
-          },
-        )
-        .await?;
-
-      Ok(Session {
-        id: started.id,
-        agent: started.agent_name,
-        scope: started.scope,
-      })
-    })
-  }
-
-  fn turn<'a>(&'a self, turn: &'a GateTurn) -> BoxFuture<'a, Answer<TurnEnd>> {
-    Box::pin(async move {
-      let sent: AgencyTurn = self
-        .caller
-        .post(
-          "gate turn",
-          &["sessions", &turn.session, "turns"],
-          &TurnSend {
-            prompt: &turn.prompt,
-            gate: GateSend {
-              system: &turn.system,
-              thinking: turn.thinking,
-              model: &turn.model,
-              effort: turn.mapping.effort.as_deref(),
-              answer_tokens: turn.mapping.answer_tokens,
-            },
-          },
-        )
-        .await?;
-
-      Ok(TurnEnd {
-        delivery: sent.delivery.unwrap_or_default(),
-        run: None,
-        outcome: sent.outcome.unwrap_or_default(),
-        answer: sent.answer,
-        reason: None,
-        engine_error: None,
-        went_out: None,
-        reply: None,
-        failure: None,
-      })
     })
   }
 

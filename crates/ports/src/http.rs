@@ -84,11 +84,6 @@ impl Peer {
       ..self
     }
   }
-
-  /// The peer's base address as text, for what fixes the road under the calls.
-  pub(crate) fn address(&self) -> &str {
-    self.base.as_str()
-  }
 }
 
 /// Why a call came to no answer of its shape. A refusal the unit answered is one of these too, with its

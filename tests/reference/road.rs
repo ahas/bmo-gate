@@ -74,7 +74,7 @@ fn held_marks(text: &str) -> Vec<String> {
 
 #[tokio::test]
 async fn a_turn_carries_its_due_memories_the_speakers_sheet_head_and_the_woken_rows_and_asks_no_model() {
-  let ground = ground("core", |_| Some("yes".into())).await;
+  let ground = ground("core").await;
 
   furnish_memories(&ground);
   ground.brain.sheets.lock().unwrap().push(long_sheet(5, 30));
@@ -126,12 +126,11 @@ async fn a_turn_carries_its_due_memories_the_speakers_sheet_head_and_the_woken_r
 
   assert_eq!(head.text.lines().count(), REFERENCE.sheet_lines);
   assert_eq!(head.text.lines().next(), Some("- [#1 since 2026-01-02] Fact 1."));
-  assert!(ground.gateway.asked.lock().unwrap().is_empty(), "no model is asked");
 }
 
 #[tokio::test]
 async fn nothing_due_carries_no_memories_entry() {
-  let quiet = ground("memories-none", |_| None).await;
+  let quiet = ground("memories-none").await;
 
   quiet.brain.standing.lock().unwrap().push(memory(51, "followup", "", "Follow up."));
 
@@ -155,7 +154,7 @@ fn a_sheet_over_its_ceiling_keeps_its_lines_from_the_top() {
 
 #[tokio::test]
 async fn a_turn_is_handed_a_held_row_whose_words_say_nothing_of_the_turn() {
-  let ground = ground("holders-beside-sheets", |_| Some("yes".into())).await;
+  let ground = ground("holders-beside-sheets").await;
 
   furnish_memories(&ground);
   ground.brain.sheets.lock().unwrap().push(long_sheet(5, 30));
@@ -199,7 +198,7 @@ async fn recorded_hand_out(ground: &Ground) -> Vec<i64> {
 
 #[tokio::test]
 async fn the_rows_a_turn_carries_are_recorded_as_handed_out_and_no_others() {
-  let ground = ground("handed-out", |_| None).await;
+  let ground = ground("handed-out").await;
 
   furnish_memories(&ground);
 
@@ -212,7 +211,7 @@ async fn the_rows_a_turn_carries_are_recorded_as_handed_out_and_no_others() {
 
 #[tokio::test]
 async fn held_rows_stand_on_a_turn_that_holds_nothing_else() {
-  let quiet = ground("holders-alone", |_| None).await;
+  let quiet = ground("holders-alone").await;
 
   quiet.brain.held_rows.lock().unwrap().push(held_row(
     901,
@@ -228,7 +227,7 @@ async fn held_rows_stand_on_a_turn_that_holds_nothing_else() {
 
 #[tokio::test]
 async fn the_holders_sheet_leaves_out_a_row_that_does_not_fit_whole() {
-  let ground = ground("holders-ceiling", |_| None).await;
+  let ground = ground("holders-ceiling").await;
   let over = format!("{}ends.", "longw".repeat(REFERENCE.holder_chars / 2));
 
   ground.brain.held_rows.lock().unwrap().extend([
@@ -248,7 +247,7 @@ async fn the_holders_sheet_leaves_out_a_row_that_does_not_fit_whole() {
 
 #[tokio::test]
 async fn the_holders_sheet_takes_a_row_of_every_holder_before_one_holders_further_rows() {
-  let ground = ground("holders-rounds", |_| None).await;
+  let ground = ground("holders-rounds").await;
   let long = "w".repeat(REFERENCE.holder_chars / 10);
 
   ground
@@ -271,7 +270,7 @@ async fn the_holders_sheet_takes_a_row_of_every_holder_before_one_holders_furthe
 
 #[tokio::test]
 async fn the_holders_sheet_orders_its_rows_by_holder_then_key_then_number() {
-  let ground = ground("holders-order", |_| None).await;
+  let ground = ground("holders-order").await;
 
   ground.brain.held_rows.lock().unwrap().extend([
     held_row(930, "holder-b", "alpha", "The second holder's rule."),
