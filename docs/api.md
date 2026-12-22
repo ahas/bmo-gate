@@ -261,11 +261,13 @@ folder with its own `tool.toml`, placed with the tool host and registered as the
 | `gate/reference_piece` | `gate.reference` | `call` | One piece by `slug` and `group` in `room`, through `GET /reference/pieces/{slug}`, recorded among the session's loads |
 | `gate/reference_search` | `gate.reference` | `call`: it is read-only | The entries whose words match `query` in `room`, at most `limit`, through `GET /reference/search` |
 
-- **The reference tools read the turn from the call's record** (the agency's `docs/tools.md`): the agent from
-  `BMO_TURN_AGENT`, the room from `BMO_TURN_CHAT` where the call names none, and the session from
-  `BMO_TURN_SESSION` where the record carries it; each is passed to the gate where it stands. A call whose record
-  names no agent is refused, so an answer is only ever the calling agent's own, and so is a call with no room
-  named and none in the record.
+- **The reference tools read the send the call is made in** (the agency's `docs/tools.md`): the agent from
+  `BMO_RUN_AGENT`, the room from `BMO_RUN_CHAT` where the call names none, and the session from `BMO_RUN_SESSION`
+  where one stands; each is passed to the gate. Each is read from the `env` of the `run.json` in the folder the
+  record's `labels.place` names; where the record names no place, the run is a person's, the file does not read or
+  the value is blank, it is read as every other variable of the call is (「What a placed tool reads of its record」).
+  Room `0` is no room. A call with no agent is refused, so an answer is only ever the calling agent's own, and so
+  is a call with no room named and none read.
 - **Their answers** are the gate's, as the result's structured content and its one text piece, and their refusals
   are told as the translator's are.
 - **A call waits for the gate's answer** however long it takes: the manifests name no timeout, and the tool host
@@ -286,7 +288,7 @@ folder with its own `tool.toml`, placed with the tool host and registered as the
 ### What a placed tool reads of its record
 
 Of the session record a call is handed (the tool host's `docs/api.md`, 「The session record」) the tool reads
-`ownerAccount`, sent as `Acting-Account`, and its `variables`. A call goes under agency's key, the file
+`ownerAccount`, sent as `Acting-Account`, its `variables`, and for the reference tools its `labels.place`. A call goes under agency's key, the file
 `env/identity/agency.token` of the data root `BMO_DATA_DIR` names, and once more under the gate's token where the
 gate refuses the key 401 or 403. Each variable below is read from them, or from the call's environment where they
 name none, which the host lays from its `--pass-env` and the record's `variablesFile`:

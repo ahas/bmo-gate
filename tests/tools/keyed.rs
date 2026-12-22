@@ -62,8 +62,8 @@ async fn asked(only: &str, refusal: u16, token: Option<&str>) -> Vec<(Value, Vec
     let mut variables = json!({
       "BMO_GATE_URL": gate.address,
       "BMO_DATA_DIR": root.path().display().to_string(),
-      "BMO_TURN_AGENT": "agent-a",
-      "BMO_TURN_CHAT": "-500",
+      "BMO_RUN_AGENT": "agent-a",
+      "BMO_RUN_CHAT": "-500",
     });
 
     if let Some(token) = token {

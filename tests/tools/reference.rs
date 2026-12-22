@@ -3,7 +3,7 @@
 //! names no agent, or no room where the call names none, refused.
 
 use axum::http::Method;
-use gate_reference_tool::{ADDRESS, AGENT, INDEX, PIECE, ROOM, SEARCH, SESSION, TOKEN, answer};
+use gate_reference_tool::{ADDRESS, INDEX, PIECE, SEARCH, TOKEN, answer};
 use serde_json::{Value, json};
 
 use crate::support::stub::Stub;
@@ -36,7 +36,7 @@ async fn the_index_a_piece_and_a_search_go_to_the_gate_for_the_turns_room_and_se
   gate.answer(Method::GET, "/reference/pieces/release", 200, piece.clone());
   gate.answer(Method::GET, "/reference/search", 200, found.clone());
 
-  let variables = json!({ ADDRESS: gate.address, TOKEN: "a-token", AGENT: "agent-a", ROOM: "-500", SESSION: "session-a" });
+  let variables = json!({ ADDRESS: gate.address, TOKEN: "a-token", "BMO_RUN_AGENT": "agent-a", "BMO_RUN_CHAT": "-500", "BMO_RUN_SESSION": "session-a" });
   let result = answer(&call(INDEX, json!({}), variables.clone()), nothing).await.unwrap();
 
   assert_eq!(result["isError"], false);
@@ -80,9 +80,9 @@ async fn a_call_whose_record_names_no_agent_or_no_room_is_refused() {
   let gate = Stub::start().await;
 
   for variables in [
-    json!({ ADDRESS: gate.address, TOKEN: "a-token", AGENT: "agent-a" }),
-    json!({ ADDRESS: gate.address, TOKEN: "a-token", ROOM: "-500" }),
-    json!({ ADDRESS: gate.address, TOKEN: "a-token", AGENT: " ", ROOM: "-500" }),
+    json!({ ADDRESS: gate.address, TOKEN: "a-token", "BMO_RUN_AGENT": "agent-a" }),
+    json!({ ADDRESS: gate.address, TOKEN: "a-token", "BMO_RUN_CHAT": "-500" }),
+    json!({ ADDRESS: gate.address, TOKEN: "a-token", "BMO_RUN_AGENT": " ", "BMO_RUN_CHAT": "-500" }),
   ] {
     for (entry, arguments) in [
       (INDEX, json!({})),
@@ -111,10 +111,10 @@ async fn a_call_for_another_room_than_the_turns_says_so_to_the_gate() {
     (Some("-500"), json!({ "room": -600 })),
     (None, json!({ "room": -600 })),
   ] {
-    let mut variables = json!({ ADDRESS: gate.address, TOKEN: "a-token", AGENT: "agent-a" });
+    let mut variables = json!({ ADDRESS: gate.address, TOKEN: "a-token", "BMO_RUN_AGENT": "agent-a" });
 
     if let Some(room) = room {
-      variables[ROOM] = json!(room);
+      variables["BMO_RUN_CHAT"] = json!(room);
     }
 
     answer(&call(INDEX, arguments, variables), nothing).await.unwrap();
@@ -127,4 +127,85 @@ async fn a_call_for_another_room_than_the_turns_says_so_to_the_gate() {
     .collect();
 
   assert_eq!(elsewhere, [false, false, true, true]);
+}
+
+// A call as the tool host hands it for a resident program: no run name among the variables, the run in its place.
+fn placed(entry: &str, arguments: Value, address: &str, run: &Value) -> (tempfile::TempDir, String) {
+  let place = tempfile::tempdir().unwrap();
+
+  std::fs::write(place.path().join("run.json"), run.to_string()).unwrap();
+
+  let asked = json!({
+    "protocol": 1,
+    "kind": "call",
+    "entry": entry,
+    "arguments": arguments,
+    "session": {
+      "holderName": "a-holder",
+      "variables": { "BMO_GATE_URL": address, "BMO_GATE_TOKEN": "a-token" },
+      "labels": { "place": place.path() },
+    },
+  })
+  .to_string();
+
+  (place, asked)
+}
+
+fn calls() -> [(&'static str, Value); 3] {
+  [
+    (INDEX, json!({})),
+    (PIECE, json!({ "slug": "release", "group": "knowledge" })),
+    (SEARCH, json!({ "query": "release" })),
+  ]
+}
+
+#[tokio::test]
+async fn the_agent_room_and_session_are_read_from_the_run_in_the_records_place() {
+  let gate = Stub::start().await;
+
+  gate.answer(Method::GET, "/reference/index", 200, json!({ "groups": [] }));
+  gate.answer(
+    Method::GET,
+    "/reference/pieces/release",
+    200,
+    json!({ "slug": "release", "group": "knowledge", "path": "knowledge/release.md", "text": "Whole." }),
+  );
+  gate.answer(Method::GET, "/reference/search", 200, json!({ "entries": [] }));
+
+  let run = json!({ "person": false, "env": {
+    "BMO_RUN_AGENT": "agent-a", "BMO_RUN_CHAT": "-500", "BMO_RUN_SESSION": "session-a"
+  } });
+
+  for (entry, arguments) in calls() {
+    let (_place, asked) = placed(entry, arguments, &gate.address, &run);
+    let result = answer(&asked, nothing).await.unwrap();
+
+    assert_eq!(result["isError"], false, "{result}");
+  }
+
+  for path in ["/reference/index", "/reference/pieces/release", "/reference/search"] {
+    let query = gate.one(path).query.clone().unwrap_or_default();
+
+    assert!(query.contains("agent=agent-a") && query.contains("room=-500"), "{path} {query}");
+    assert_eq!(query.contains("session=session-a"), path != "/reference/search", "{path} {query}");
+  }
+}
+
+#[tokio::test]
+async fn a_persons_run_and_a_run_in_no_room_are_refused() {
+  let gate = Stub::start().await;
+
+  for run in [
+    json!({ "person": true, "env": { "BMO_RUN_AGENT": "agent-a", "BMO_RUN_CHAT": "-500" } }),
+    json!({ "person": false, "env": { "BMO_RUN_AGENT": "agent-a", "BMO_RUN_CHAT": "0" } }),
+  ] {
+    for (entry, arguments) in calls() {
+      let (_place, asked) = placed(entry, arguments, &gate.address, &run);
+      let result = answer(&asked, nothing).await.unwrap();
+
+      assert_eq!(result["isError"], true, "{entry} {run}");
+    }
+  }
+
+  assert!(gate.seen().is_empty(), "nothing went to the gate");
 }

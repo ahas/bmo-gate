@@ -4,7 +4,7 @@
 
 use std::collections::BTreeMap;
 use std::io::Read;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use bmo_gate_client::{ClientFailure, Credentials};
@@ -57,6 +57,14 @@ pub struct Record {
   variables: BTreeMap<String, String>,
   #[serde(default)]
   owner_account: Option<String>,
+  #[serde(default)]
+  labels: Labels,
+}
+
+#[derive(Default, Deserialize)]
+struct Labels {
+  #[serde(default)]
+  place: Option<PathBuf>,
 }
 
 impl Record {
@@ -68,6 +76,24 @@ impl Record {
       .cloned()
       .or_else(|| environment(name))
       .filter(|value| !value.trim().is_empty())
+  }
+
+  /// A variable of the send the call is made in: the one of the run the record's place names, none for a person's
+  /// send, else what `variable` answers.
+  pub fn run_variable(&self, name: &str, environment: impl Fn(&str) -> Option<String>) -> Option<String> {
+    let placed = self.labels.place.as_ref().and_then(|place| {
+      let run: Value = serde_json::from_str(&std::fs::read_to_string(place.join("run.json")).ok()?).ok()?;
+
+      if run.get("person").and_then(Value::as_bool) == Some(true) {
+        return None;
+      }
+
+      run.get("env")?.get(name)?.as_str().map(str::to_owned)
+    });
+
+    placed
+      .filter(|value| !value.trim().is_empty())
+      .or_else(|| self.variable(name, environment))
   }
 
   /// The gate's address and what the call presents to it, or the words the call is refused with: the key of the
