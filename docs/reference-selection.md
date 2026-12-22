@@ -209,9 +209,9 @@ is written or counted in the partner's brain.
 
 | Route | Query | Answer |
 |---|---|---|
-| `GET /reference/index` | `session?`, `room`, `agent`, `audience?` | `groups`, each `group`, `unread`, `hint` and `entries` (each `slug`, `holds`, `readWhen`, `path`) |
-| `GET /reference/pieces/{slug}` | `room`, `group`, `session?`, `agent`, `audience?` | `slug`, `group`, `path`, `text` |
-| `GET /reference/search` | `q`, `room`, `limit?`, `agent`, `audience?` | `entries`, each `slug`, `group`, `holds`, `readWhen` |
+| `GET /reference/index` | `session?`, `room`, `agent`, `audience?`, `elsewhere?` | `groups`, each `group`, `unread`, `hint` and `entries` (each `slug`, `holds`, `readWhen`, `path`) |
+| `GET /reference/pieces/{slug}` | `room`, `group`, `session?`, `agent`, `audience?`, `elsewhere?` | `slug`, `group`, `path`, `text` |
+| `GET /reference/search` | `q`, `room`, `limit?`, `agent`, `audience?`, `elsewhere?` | `entries`, each `slug`, `group`, `holds`, `readWhen` |
 
 - **Seven groups, in this order:** `system-documents` (the lore of the agent's brain, in a room that reads it; the
   brain holds no row of a shipped reference document, so no index lists one), `situation-rules` (every rule the

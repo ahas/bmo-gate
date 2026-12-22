@@ -125,9 +125,9 @@ It answers `entries`, each `path`, `text` and `source` (`document`, `person`, `s
 
 | Route | Query | Answer |
 |---|---|---|
-| `GET /reference/index` | `session?`, `room`, `agent`, `audience?` | `groups`, each `group`, `unread`, `hint` (or null) and `entries`, each `slug`, `holds`, `readWhen` (or null) and `path`, the path a piece read of it is recorded under among the session's loads |
-| `GET /reference/pieces/{slug}` | `room`, `group`, `session?`, `agent`, `audience?` | `slug`, `group`, `path`, `text` |
-| `GET /reference/search` | `q`, `room`, `limit?` (8 where absent, at most 24), `agent`, `audience?` | `entries`, each `slug`, `group`, `holds`, `readWhen` (or null) |
+| `GET /reference/index` | `session?`, `room`, `agent`, `audience?`, `elsewhere?` | `groups`, each `group`, `unread`, `hint` (or null) and `entries`, each `slug`, `holds`, `readWhen` (or null) and `path`, the path a piece read of it is recorded under among the session's loads |
+| `GET /reference/pieces/{slug}` | `room`, `group`, `session?`, `agent`, `audience?`, `elsewhere?` | `slug`, `group`, `path`, `text` |
+| `GET /reference/search` | `q`, `room`, `limit?` (8 where absent, at most 24), `agent`, `audience?`, `elsewhere?` | `entries`, each `slug`, `group`, `holds`, `readWhen` (or null) |
 
 - **The index, a piece and a search** are the brain's reference as the agent reads it itself, with no model
   (`docs/reference-selection.md`, 「The index an agent reads」). `group` is `system-documents`, `situation-rules`,
