@@ -91,6 +91,12 @@ async fn a_korean_text_is_read_into_english_kept_and_read_back() {
   assert_eq!(asked.lock().unwrap().len(), 1);
 }
 
+// What was asked of the lines, ordered by the text asked.
+fn by_text(mut asked: Vec<(Purpose, String, String)>) -> Vec<(Purpose, String, String)> {
+  asked.sort_by(|left, right| left.2.cmp(&right.2));
+  asked
+}
+
 #[tokio::test]
 async fn a_kana_only_or_han_only_text_is_read_into_english_though_it_holds_no_korean() {
   let ground = ground(Default::default()).await;
@@ -115,18 +121,21 @@ async fn a_kana_only_or_han_only_text_is_read_into_english_though_it_holds_no_ko
     ["In English.", "In English.", "In English."],
     "the scripts the policy names for Japanese and for Chinese tell both from the worker's language"
   );
+  // The parts are asked side by side, in either order.
   assert_eq!(
-    asked
-      .lock()
-      .unwrap()
-      .iter()
-      .map(|one| (one.purpose, one.target.clone(), one.text.clone()))
-      .collect::<Vec<_>>(),
-    [
+    by_text(
+      asked
+        .lock()
+        .unwrap()
+        .iter()
+        .map(|one| (one.purpose, one.target.clone(), one.text.clone()))
+        .collect()
+    ),
+    by_text(vec![
       (Purpose::Worker, "en".to_owned(), japanese),
       (Purpose::Worker, "en".to_owned(), chinese),
       (Purpose::Worker, "en".to_owned(), mixed)
-    ]
+    ])
   );
 }
 
@@ -293,18 +302,20 @@ async fn a_kana_only_or_han_only_text_is_read_into_the_owners_language() {
     },
     "a Korean original stands as it is"
   );
+  // The parts are asked side by side, in either order.
   assert_eq!(
-    asked
-      .lock()
-      .unwrap()
-      .iter()
-      .map(|one| (one.purpose, one.target.clone(), one.text.clone()))
-      .collect::<Vec<_>>(),
-    [
+    by_text(
+      asked
+        .lock()
+        .unwrap()
+        .iter()
+        .map(|one| (one.purpose, one.target.clone(), one.text.clone()))
+        .collect()
+    ),
+    by_text(vec![
       (Purpose::Record, "ko".to_owned(), japanese.clone()),
       (Purpose::Record, "ko".to_owned(), chinese.clone())
-    ],
-    "the scripts the policy names for Japanese and for Chinese put both into the owner's language"
+    ])
   );
   assert_eq!(recalled(&ground.stages, "ko", &japanese).await.as_deref(), Some(korean.as_str()));
   assert_eq!(
