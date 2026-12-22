@@ -146,7 +146,8 @@ impl<'a> Record<'a> {
       let whole = !faults.lists_lost && faults.left_english.is_empty() && !faults.fences_changed;
 
       if whole && faults.banned.is_empty() {
-        if let Err(why) = keep_under(stages, KEPT_KOREAN, &TRANSLATION.owner_language, part, &korean).await {
+        if let Err(why) = keep_under(stages, KEPT_KOREAN, &TRANSLATION.owner_language, part, &korean).await
+        {
           self.log.push(format!("a part's rendering could not be kept: {why}"));
         }
 
