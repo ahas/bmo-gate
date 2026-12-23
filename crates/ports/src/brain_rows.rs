@@ -46,6 +46,9 @@ pub struct NodeTie {
   pub text: String,
   #[serde(default)]
   pub relation: String,
+  /// Whether a holder declared the tie; a brain that does not say has declared none.
+  #[serde(default)]
+  pub declared: bool,
 }
 
 /// One memory in one version, as the brain answers it.
@@ -385,16 +388,19 @@ pub fn held_row(memory: &Memory) -> Option<HeldRow> {
     holder,
     key: memory.key.clone(),
     text: memory.text.clone(),
-    nodes: moved_onto(memory),
+    nodes: declared_on(memory),
   })
 }
 
-// The nodes a row was moved onto, by the brain's reading of a moved row: one that calls it, and a situation among
-// them where the row still says when it is needed; none otherwise.
-fn moved_onto(memory: &Memory) -> Vec<i64> {
+// The nodes that call a held row its holder declared on nodes, by the brain's reading of one: a declared tie among
+// them, and a situation where the row still says when it is needed; none for any other row, a tie a move gave being
+// no way to an instruction.
+fn declared_on(memory: &Memory) -> Vec<i64> {
   let calls = || memory.nodes.iter().filter(|node| node.relation == "calls");
 
-  if memory.recall_condition.is_some() && !calls().any(|node| node.kind == "situation") {
+  if !calls().any(|node| node.declared)
+    || memory.recall_condition.is_some() && !calls().any(|node| node.kind == "situation")
+  {
     return Vec::new();
   }
 

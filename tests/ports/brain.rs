@@ -964,10 +964,10 @@ async fn the_instructions_are_recalled_recording_nothing_and_read_in_the_order_c
 }
 
 #[tokio::test]
-async fn a_held_row_names_its_nodes_once_moved_and_the_node_of_every_turn_is_read_by_its_key() {
+async fn a_held_row_names_the_nodes_its_holder_declared_and_the_node_of_every_turn_is_read_by_its_key() {
   let stub = Stub::start().await;
   let brain = HttpBrain::new(peer(&stub, "t"));
-  let tie = |id: i64, kind: &str, relation: &str| json!({ "id": id, "type": kind, "text": "n", "relation": relation });
+  let tie = |id: i64, kind: &str, relation: &str| json!({ "id": id, "type": kind, "text": "n", "relation": relation, "declared": true });
   let held = |id: i64, nodes: Value, when: Option<&str>| {
     rule(
       id,
@@ -984,12 +984,16 @@ async fn a_held_row_names_its_nodes_once_moved_and_the_node_of_every_turn_is_rea
       held(31, json!([tie(2, "situation", "calls"), tie(3, "matter", "ends")]), None),
       held(32, json!([tie(4, "matter", "calls")]), Some("on a deploy")),
       held(33, json!([tie(3, "situation", "ends")]), None),
+      held(34, json!([{ "id": 2, "type": "situation", "text": "n", "relation": "calls" }]), None),
     ],
   );
 
   let rows = brain.held_rows(&chat_agent()).await.unwrap();
 
-  assert_eq!(rows.iter().map(|row| row.nodes.clone()).collect::<Vec<_>>(), [vec![2], vec![], vec![]]);
+  assert_eq!(
+    rows.iter().map(|row| row.nodes.clone()).collect::<Vec<_>>(),
+    [vec![2], vec![], vec![], vec![]]
+  );
 
   let stub = Stub::start().await;
   let brain = HttpBrain::new(peer(&stub, "t"));

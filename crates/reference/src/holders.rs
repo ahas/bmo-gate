@@ -177,8 +177,8 @@ async fn recalled(reference: &Reference, turn: &Turn, key: &BrainKey) -> Option<
   }
 }
 
-// The rows a session's launch sheet holds: those not yet moved onto nodes and those that stand before every turn.
-// A moved row reaches the session by the recall of its prompts; every row stays where the node of every turn cannot
+// The rows a session's launch sheet holds: those no holder declared on nodes and those that stand before every
+// turn. A row declared on nodes reaches the session by the recall of its prompts; every row stays where the node of every turn cannot
 // be read.
 async fn at_launch(reference: &Reference, key: &BrainKey, mut rows: Vec<HeldRow>) -> Vec<HeldRow> {
   if rows.iter().all(|row| row.nodes.is_empty()) {

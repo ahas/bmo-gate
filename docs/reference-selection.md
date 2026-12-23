@@ -180,8 +180,9 @@ is written or counted in the partner's brain.
   holder's next row in each, and each line stands whole or not at all. A service's usage skill is one of these rows:
   the line carried into the turn says when to reach for the whole of it, and the whole stands in the same brain under
   the same key, which the agent reads with its own memory tools. A session's launch, a turn with no room and no
-  lines, leaves out of the sheet each row moved onto nodes and not tied to the node of every turn, since the recall
-  of the session's prompts brings it (the brain's `docs/design.md`, 「Nodes」); where that node cannot be read the
+  lines, leaves out of the sheet each row its holder declared on nodes and not tied to the node of every turn, since the recall
+  of the session's prompts brings it (the brain's `docs/design.md`, 「Recall」); a tie a move gave leaves a row in the
+  sheet. Where that node cannot be read the
   sheet stands whole.
 - **What its partners know of each speaker** (「What a partner shares」).
 - **Nothing else.** No knowledge, no lore, no other person's sheet and no undue memory attaches

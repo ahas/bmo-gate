@@ -376,8 +376,8 @@ async fn the_rules_of_a_room_push_no_held_instruction_over_the_ceiling() {
   assert_eq!(paths, ["holders/982.md", "holders/980.md"]);
 }
 
-// A held row moved onto these nodes.
-fn moved(id: i64, nodes: &[i64]) -> HeldRow {
+// A held row its holder declared on these nodes.
+fn declared(id: i64, nodes: &[i64]) -> HeldRow {
   HeldRow {
     nodes: nodes.to_vec(),
     ..held_row(id, "holder-a", "rule", "A rule.")
@@ -385,7 +385,7 @@ fn moved(id: i64, nodes: &[i64]) -> HeldRow {
 }
 
 #[tokio::test]
-async fn a_session_s_launch_leaves_out_the_moved_rows_that_need_not_always_stand() {
+async fn a_session_s_launch_leaves_out_the_declared_rows_that_need_not_always_stand() {
   let ground = ground("launch").await;
   let launch = Turn {
     chat_id: 0,
@@ -394,12 +394,11 @@ async fn a_session_s_launch_leaves_out_the_moved_rows_that_need_not_always_stand
   };
 
   *ground.brain.always.lock().unwrap() = Some(1);
-  ground
-    .brain
-    .held_rows
-    .lock()
-    .unwrap()
-    .extend([moved(990, &[]), moved(991, &[2]), moved(992, &[2, 1])]);
+  ground.brain.held_rows.lock().unwrap().extend([
+    declared(990, &[]),
+    declared(991, &[2]),
+    declared(992, &[2, 1]),
+  ]);
 
   let marks = held_marks(&holders_sheet(&handed(&ground.reference, &launch).await).text);
 

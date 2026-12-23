@@ -74,7 +74,7 @@ pub struct HeldRow {
   pub holder: String,
   pub key: Option<String>,
   pub text: String,
-  /// The nodes that bring the row to mind once it is moved onto nodes; none for a row not yet moved.
+  /// The nodes that bring the row to mind where its holder declared it on nodes; none for any other row.
   pub nodes: Vec<i64>,
 }
 
