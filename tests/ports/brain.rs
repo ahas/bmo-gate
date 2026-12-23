@@ -4,7 +4,7 @@
 
 use axum::http::Method;
 use gate_ports::audience::Audience;
-use gate_ports::brain::{Brain, BrainKey, Event, Reply};
+use gate_ports::brain::{Brain, BrainKey, Event, Instruction, InstructionAsk, Reply};
 use gate_ports::http_brain::HttpBrain;
 use serde_json::{Value, json};
 
@@ -847,4 +847,159 @@ async fn another_agents_memory_is_read_through_the_shared_route_in_the_room_alon
   let last = stub.seen().pop().unwrap().query.unwrap_or_default();
 
   assert!(!last.contains("room="), "{last}");
+}
+
+// A rule or a situation row of the room, as the brain answers it with the nodes it is tied to.
+fn rule(id: i64, kind: &str, text: &str, more: Value) -> Value {
+  let mut row = json!({
+    "id": id, "brainId": 9, "type": kind, "text": text, "subjects": [room("7")], "status": "active",
+    "validFrom": 100, "labels": {}, "createdAt": 100
+  });
+
+  for (key, value) in more.as_object().unwrap() {
+    row[key] = value.clone();
+  }
+
+  row
+}
+
+#[tokio::test]
+async fn a_room_s_rules_are_read_when_their_nodes_say_and_never_stand_as_open() {
+  let stub = Stub::start().await;
+  let brain = HttpBrain::new(peer(&stub, "t"));
+  let tie = |relation: &str, text: &str| json!({ "id": 1, "type": "situation", "text": text, "relation": relation });
+  let moved = rule(
+    11,
+    "rule",
+    "Deploys wait for the evening.",
+    json!({
+      "nodes": [tie("calls", "something is deployed"), tie("ends", "the freeze lifts")],
+      "labels": { "event": "job-ended:12" }
+    }),
+  );
+  let unmoved = rule(12, "rule", "Answer in one line.", json!({ "recallCondition": "asked the time" }));
+  let bare = rule(13, "rule", "Keep it short.", json!({ "labels": { "event": "job-ended:12" } }));
+
+  stub.answer(Method::GET, "/brains", 200, brains());
+  served(&stub, vec![moved, unmoved, bare]);
+
+  let conditions = brain.conditions(&chat_agent(), 7).await.unwrap();
+  let events = [Event {
+    kind: "job-ended".into(),
+    item: Some(12),
+  }];
+  let woken = brain.woken(&chat_agent(), 7, &events).await.unwrap();
+
+  assert_eq!(
+    conditions
+      .iter()
+      .map(|row| (row.condition.as_str(), row.action.as_str()))
+      .collect::<Vec<_>>(),
+    [
+      ("something is deployed", "Deploys wait for the evening."),
+      ("asked the time", "Answer in one line."),
+      ("", "Keep it short."),
+    ]
+  );
+  assert_eq!(woken.iter().map(|row| row.id).collect::<Vec<_>>(), [11, 13]);
+  assert!(brain.standing(&chat_agent(), 7).await.unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn the_instructions_are_recalled_recording_nothing_and_read_in_the_order_chosen() {
+  let stub = Stub::start().await;
+  let brain = HttpBrain::new(peer(&stub, "t"));
+
+  stub.answer(Method::GET, "/brains", 200, brains());
+  stub.answer(
+    Method::POST,
+    "/brains/9/recall",
+    200,
+    json!({ "block": "", "chosen": [{ "memoryId": 22 }, { "memoryId": 21 }] }),
+  );
+  served(
+    &stub,
+    vec![
+      rule(21, "rule", "Second.", json!({})),
+      rule(22, "fact", "First.", json!({ "heldBy": "holder-a" })),
+    ],
+  );
+
+  let ask = InstructionAsk {
+    chat: 7,
+    speakers: vec![5],
+    words: "Deploy it.".into(),
+    budget_tokens: 900,
+  };
+  let picked = brain.instructions(&chat_agent(), &ask).await.unwrap();
+
+  assert_eq!(
+    picked,
+    [
+      Instruction {
+        id: 22,
+        kind: "fact".into(),
+        holder: Some("holder-a".into()),
+        text: "First.".into(),
+      },
+      Instruction {
+        id: 21,
+        kind: "rule".into(),
+        holder: None,
+        text: "Second.".into(),
+      },
+    ]
+  );
+  assert_eq!(
+    stub.one("/brains/9/recall").json(),
+    json!({
+      "room": { "type": "room", "key": "7" }, "speakers": [{ "type": "person", "key": "5" }],
+      "words": "Deploy it.", "budgetTokens": 900, "record": false, "only": "instructions"
+    })
+  );
+
+  let read = stub.one("/brains/9/memories").query.unwrap_or_default();
+
+  assert!(read.contains("ids=22%2C21") && read.contains("record=false"), "{read}");
+}
+
+#[tokio::test]
+async fn a_held_row_names_its_nodes_once_moved_and_the_node_of_every_turn_is_read_by_its_key() {
+  let stub = Stub::start().await;
+  let brain = HttpBrain::new(peer(&stub, "t"));
+  let tie = |id: i64, kind: &str, relation: &str| json!({ "id": id, "type": kind, "text": "n", "relation": relation });
+  let held = |id: i64, nodes: Value, when: Option<&str>| {
+    rule(
+      id,
+      "fact",
+      "A rule.",
+      json!({ "heldBy": "holder-a", "nodes": nodes, "recallCondition": when }),
+    )
+  };
+
+  stub.answer(Method::GET, "/brains", 200, brains());
+  served(
+    &stub,
+    vec![
+      held(31, json!([tie(2, "situation", "calls"), tie(3, "matter", "ends")]), None),
+      held(32, json!([tie(4, "matter", "calls")]), Some("on a deploy")),
+      held(33, json!([tie(3, "situation", "ends")]), None),
+    ],
+  );
+
+  let rows = brain.held_rows(&chat_agent()).await.unwrap();
+
+  assert_eq!(rows.iter().map(|row| row.nodes.clone()).collect::<Vec<_>>(), [vec![2], vec![], vec![]]);
+
+  let stub = Stub::start().await;
+  let brain = HttpBrain::new(peer(&stub, "t"));
+
+  stub.answer(Method::GET, "/brains", 200, brains());
+  served(&stub, vec![rule(5, "situation", "Every turn.", json!({ "key": "node:always" }))]);
+
+  assert_eq!(brain.always_node(&chat_agent()).await.unwrap(), Some(5));
+
+  let read = stub.one("/brains/9/memories").query.unwrap_or_default();
+
+  assert!(read.contains("node=true") && read.contains("key=node%3Aalways"), "{read}");
 }

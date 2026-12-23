@@ -166,19 +166,26 @@ is written or counted in the partner's brain.
   event」).
 - **The org sheet,** what the organisation of the supervisor's subject holds for it on every topic, read
   for the room's audience (「What an organisation hands its members」); a supervisor of no organisation has none.
-- **What the services of the deployment left,** every row a holder left standing in the turn's agent's own brain
-  (the brain's `docs/design.md`, 「What a holder leaves」), as one sheet under `holders/sheet.md`: a head line
-  naming it, then one line a row — its holder's key, the row's number and its words — the rows ordered by holder,
-  then by the key the holder gave the row, then by its number. The sheet's own ceiling of 12,000 characters takes
-  the lines in rounds, each holder's next row in each, so every holder's first row is tried before any holder's
-  second, and each line stands whole or not at all. It goes out whatever the turn says and outside the turn's budget, as the sheets do, so an
-  agent always knows what the services it works among stand for; the sheet is handed by none where the agent keeps
-  no brain, nothing stands, the brain cannot be read, or no line fits its ceiling. A service's usage skill is one
-  of these rows: the line carried into the turn says when to reach for the whole of it, and the whole stands in
-  the same brain under the same key, which the agent reads with its own memory tools.
+- **The instructions its words match,** on a turn that names a room and carries `lines`: the gate asks the
+  brain's recall for instructions alone (the brain's `docs/design.md`, 「Recall」) by the lines, the room and the
+  speakers, recording nothing, and hands each row it picks as an entry of its own under `holders/<id>.md`: a row a
+  holder left, a rule or a situation row. The rows a holder left are taken first, in rounds by holder, then the
+  rest, all under a ceiling of 12,000 characters; a row left out is logged, and the rows carried are recorded as
+  handed out. A rule an event of the turn already woke is not handed again.
+- **What the services of the deployment left,** on a turn with no room or no lines, and on one whose recall fails or
+  gives no answer in two seconds: every row a holder left standing in the turn's agent's own brain (the brain's
+  `docs/design.md`, 「What a holder leaves」), as one sheet under `holders/sheet.md`: a head line naming it, then one
+  line a row — its holder's key, the row's number and its words — the rows ordered by holder, then by the key the
+  holder gave the row, then by its number. The same ceiling of 12,000 characters takes the lines in rounds, each
+  holder's next row in each, and each line stands whole or not at all. A service's usage skill is one of these rows:
+  the line carried into the turn says when to reach for the whole of it, and the whole stands in the same brain under
+  the same key, which the agent reads with its own memory tools. A session's launch, a turn with no room and no
+  lines, leaves out of the sheet each row moved onto nodes and not tied to the node of every turn, since the recall
+  of the session's prompts brings it (the brain's `docs/design.md`, 「Nodes」); where that node cannot be read the
+  sheet stands whole.
 - **What its partners know of each speaker** (「What a partner shares」).
-- **Nothing else.** No situation rule, no knowledge, no lore, no other person's sheet and no undue memory attaches
-  to a turn: each stands in the index, for the agent to read where the turn needs it. What a room holds for its
+- **Nothing else.** No knowledge, no lore, no other person's sheet and no undue memory attaches
+  to a turn outside the instructions above: each stands in the index, for the agent to read where the turn needs it. What a room holds for its
   turns is the brain's, kept as the room's own rows and reached through that index.
 - **Every turn is one designated agent's,** the agent its situation names, else its `agent`, and everything is
   read from that agent's own brain, the org brains of the subject it stands under and what its partners share (「Whose

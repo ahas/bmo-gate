@@ -26,6 +26,8 @@ pub const PERSON_BOOK: &str = "person-book";
 pub struct Turn {
   pub chat_id: i64,
   pub message_id: Option<i64>,
+  /// The room's recent messages, the words the turn's instructions are recalled by.
+  pub lines: Vec<String>,
   pub speaker_ids: Vec<i64>,
   /// The supervisor whose brain alone the turn is read from (`docs/reference-selection.md`, 「Whose reference it
   /// is」).
@@ -135,7 +137,8 @@ fn within_turn_budget(chat_id: i64, taken: Vec<Entry>) -> Vec<Entry> {
 
 /// What a turn is handed (`docs/api.md`, 「Reference」): the head of each speaker's sheet, what the agents it
 /// shares memory with know of them, the org sheet of the
-/// subject the agent stands under, the holders' sheet of what a holder left in the agent's brain, the room's due
+/// subject the agent stands under, the instructions recalled for the turn's words or the holders' sheet of what a
+/// holder left in the agent's brain, the room's due
 /// memories and the rows the turn's events wake, the memories and the woken rows held to the turn's total and the
 /// sheets each to a ceiling of its own, all from the turn's agent's own brain, its subject's org brains and what
 /// its partners' brains share.
@@ -165,14 +168,14 @@ pub async fn handed(reference: &Reference, turn: &Turn) -> Vec<Entry> {
     (standing, standing_ms),
     (sheets, sheets_ms),
     (org_sheet, org_ms),
-    (holders_sheet, holders_ms),
+    ((instructions, holders_sheet), holders_ms),
     (partner_sheets, partners_ms),
   ) = tokio::join!(
     timed(woken),
     timed(memories::standing(reference, turn.chat_id, key)),
     timed(standing_entries(reference, turn.chat_id, &turn.speaker_ids, key)),
     timed(organisation::sheet_entry(reference, turn.chat_id, &reading, turn.audience)),
-    timed(holders::sheet_entry(reference, turn.chat_id, key)),
+    timed(holders::entries(reference, turn, key)),
     timed(shared::sheet_entries(reference, turn.chat_id, &turn.speaker_ids, key))
   );
 
@@ -185,13 +188,25 @@ pub async fn handed(reference: &Reference, turn: &Turn) -> Vec<Entry> {
   let (due, _) = memories::due_first(&standing);
   let carried: Vec<&MemoryRow> = due.iter().collect();
   let memory = memories::memories_entry(turn.chat_id, standing.len(), &carried);
+  // A rule an event already woke is not handed a second time among the instructions.
+  let woken_ids: HashSet<i64> = woken.iter().map(|(id, _)| *id).collect();
+  let instructions: Vec<(i64, Entry)> =
+    instructions.into_iter().filter(|(id, _)| !woken_ids.contains(id)).collect();
+  let woken = woken.into_iter().map(|(_, entry)| entry);
   let kept = within_turn_budget(turn.chat_id, memory.clone().into_iter().chain(woken).collect());
   let mut entries: Vec<Entry> =
     kept.iter().filter(|entry| memory.as_ref() == Some(*entry)).cloned().collect();
 
   // The rows the turn carries are recorded as handed out, behind the turn, which waits on nothing of it.
+  let mut ids: Vec<i64> = Vec::new();
+
   if !entries.is_empty() {
-    let ids: Vec<i64> = carried.iter().map(|row| row.id).collect();
+    ids.extend(carried.iter().map(|row| row.id));
+  }
+
+  ids.extend(instructions.iter().map(|(id, _)| *id));
+
+  if !ids.is_empty() {
     let brain = reference.brain.clone();
     let key = key.clone();
     let chat_id = turn.chat_id;
@@ -209,6 +224,7 @@ pub async fn handed(reference: &Reference, turn: &Turn) -> Vec<Entry> {
     .chain(partner_sheets)
     .chain(org_sheet)
     .chain(holders_sheet)
+    .chain(instructions.into_iter().map(|(_, entry)| entry))
     .chain(kept.into_iter().filter(|entry| memory.as_ref() != Some(entry)))
   {
     if seen.insert(entry.path.clone()) {

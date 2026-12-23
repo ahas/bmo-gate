@@ -16,6 +16,7 @@ fn turn() -> Turn {
   Turn {
     chat_id: 7,
     message_id: None,
+    lines: vec![],
     speaker_ids: vec![5],
     agent: "the-chat-agent".into(),
     audience: Audience::Internal,

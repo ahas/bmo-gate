@@ -4,7 +4,7 @@
 
 use gate_policy::reference::REFERENCE;
 use gate_ports::audience::Audience;
-use gate_ports::brain::{Event, Sheet};
+use gate_ports::brain::{Event, HeldRow, Instruction, InstructionAsk, Sheet};
 use gate_reference::holders::SHEET_PATH;
 use gate_reference::road::{Turn, handed, held_sheet};
 use gate_reference::{Entry, SituationTurn, Source};
@@ -16,6 +16,7 @@ fn turn() -> Turn {
   Turn {
     chat_id: 7,
     message_id: Some(9),
+    lines: vec![],
     speaker_ids: vec![5, 5],
     agent: "the-chat-agent".into(),
     audience: Audience::Internal,
@@ -283,6 +284,144 @@ async fn the_holders_sheet_orders_its_rows_by_holder_then_key_then_number() {
     held_marks(&holders_sheet(&handed(&ground.reference, &turn()).await).text),
     ["holder-a #911", "holder-a #920", "holder-a #921", "holder-b #930"]
   );
+}
+
+// A room turn that says something, with a row a holder left and one recall picks from those it holds.
+fn spoken(ground: &Ground) -> Turn {
+  ground.brain.held_rows.lock().unwrap().extend([
+    held_row(960, "holder-a", "deploy", "Say nothing of a deploy before its notice."),
+    held_row(961, "holder-a", "mail", "Send mail from the shared box."),
+  ]);
+
+  Turn {
+    lines: vec!["When is it out?".into(), "Deploy it today.".into()],
+    ..turn()
+  }
+}
+
+fn instruction(id: i64, kind: &str, holder: Option<&str>, text: &str) -> Instruction {
+  Instruction {
+    id,
+    kind: kind.into(),
+    holder: holder.map(str::to_owned),
+    text: text.into(),
+  }
+}
+
+#[tokio::test]
+async fn a_room_turn_is_handed_the_instructions_recall_picks_for_its_words_and_no_others() {
+  let ground = ground("instructions").await;
+  let turn = spoken(&ground);
+
+  ground.brain.instructions.lock().unwrap().extend([
+    instruction(970, "rule", None, "Deploys wait for the evening."),
+    instruction(960, "fact", Some("holder-a"), "Say nothing of a deploy before its notice."),
+  ]);
+
+  let entries = handed(&ground.reference, &turn).await;
+
+  assert_eq!(
+    entries
+      .iter()
+      .map(|entry| (entry.path.as_str(), entry.text.as_str(), entry.source))
+      .collect::<Vec<_>>(),
+    [
+      (
+        "holders/960.md",
+        "- [holder-a #960] Say nothing of a deploy before its notice.",
+        Source::Memory
+      ),
+      ("holders/970.md", "- [rule #970] Deploys wait for the evening.", Source::Situation),
+    ]
+  );
+  assert_eq!(
+    *ground.brain.recalls.lock().unwrap(),
+    [InstructionAsk {
+      chat: 7,
+      speakers: vec![5],
+      words: "When is it out?\nDeploy it today.".into(),
+      budget_tokens: REFERENCE.holder_chars,
+    }]
+  );
+  assert_eq!(recorded_hand_out(&ground).await, [960, 970]);
+}
+
+#[tokio::test]
+async fn a_turn_whose_recall_fails_is_handed_every_held_row() {
+  let ground = ground("instructions-down").await;
+  let turn = spoken(&ground);
+
+  *ground.brain.recall_down.lock().unwrap() = true;
+
+  let entries = handed(&ground.reference, &turn).await;
+
+  assert_eq!(held_marks(&holders_sheet(&entries).text), ["holder-a #960", "holder-a #961"]);
+}
+
+#[tokio::test]
+async fn the_rules_of_a_room_push_no_held_instruction_over_the_ceiling() {
+  let ground = ground("instructions-ceiling").await;
+  let turn = spoken(&ground);
+  let long = "w".repeat(REFERENCE.holder_chars / 3);
+
+  ground.brain.instructions.lock().unwrap().extend([
+    instruction(980, "situation", None, &long),
+    instruction(981, "situation", None, &long),
+    instruction(982, "fact", Some("holder-a"), &long),
+  ]);
+
+  let paths: Vec<String> =
+    handed(&ground.reference, &turn).await.into_iter().map(|entry| entry.path).collect();
+
+  assert_eq!(paths, ["holders/982.md", "holders/980.md"]);
+}
+
+// A held row moved onto these nodes.
+fn moved(id: i64, nodes: &[i64]) -> HeldRow {
+  HeldRow {
+    nodes: nodes.to_vec(),
+    ..held_row(id, "holder-a", "rule", "A rule.")
+  }
+}
+
+#[tokio::test]
+async fn a_session_s_launch_leaves_out_the_moved_rows_that_need_not_always_stand() {
+  let ground = ground("launch").await;
+  let launch = Turn {
+    chat_id: 0,
+    speaker_ids: vec![],
+    ..turn()
+  };
+
+  *ground.brain.always.lock().unwrap() = Some(1);
+  ground
+    .brain
+    .held_rows
+    .lock()
+    .unwrap()
+    .extend([moved(990, &[]), moved(991, &[2]), moved(992, &[2, 1])]);
+
+  let marks = held_marks(&holders_sheet(&handed(&ground.reference, &launch).await).text);
+
+  assert_eq!(marks, ["holder-a #990", "holder-a #992"]);
+
+  // A job's launch says its instruction's lines, and a room turn's sheet is left whole.
+  let job = Turn {
+    lines: vec!["Do the work.".into()],
+    ..launch
+  };
+
+  assert_eq!(held_marks(&holders_sheet(&handed(&ground.reference, &job).await).text).len(), 3);
+  assert_eq!(held_marks(&holders_sheet(&handed(&ground.reference, &turn()).await).text).len(), 3);
+
+  *ground.brain.always_down.lock().unwrap() = true;
+
+  let launch = Turn {
+    lines: vec![],
+    ..job
+  };
+
+  assert_eq!(held_marks(&holders_sheet(&handed(&ground.reference, &launch).await).text).len(), 3);
 }
 
 // A speaker's sheet of so many facts, one line each.

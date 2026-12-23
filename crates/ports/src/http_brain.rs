@@ -5,21 +5,21 @@ use std::collections::BTreeMap;
 
 use futures_util::StreamExt;
 use futures_util::future::BoxFuture;
-use serde::Serialize;
 use serde::de::DeserializeOwned;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::PortError;
 use crate::audience::Audience;
 use crate::brain::{
-  Brain, BrainKey, Condition, Document, Event, Fragment, HeldRow, MemoryRow, OrgMemory, OrgTopic, Reply,
-  SharedRow, Sheet,
+  Brain, BrainKey, Condition, Document, Event, Fragment, HeldRow, Instruction, InstructionAsk, MemoryRow,
+  OrgMemory, OrgTopic, Reply, SharedRow, Sheet,
 };
 use crate::brain_rows::{
   BrainMember, FACT_TYPE, LORE_TYPE, Layer, Memory, NAME_TYPE, Page, STANDING_TYPES, Subject, Tally,
-  TopicItem, brain_type, conditions, fragment_row, held_row, in_room, label, lore_rows, lore_slug,
-  memory_row, org_memory, path_of, person_row, room_of, shared_row, sheet_path, sheet_text, slug_of,
-  standing, woken_by,
+  TopicItem, brain_type, conditions, fragment_row, held_row, in_room, instruction, label, lore_rows,
+  lore_slug, memory_row, org_memory, path_of, person_row, room_of, shared_row, sheet_path, sheet_text,
+  slug_of, standing, woken_by,
 };
 use crate::http::{Answer, Caller, Peer};
 
@@ -28,6 +28,9 @@ const PAGE_ROWS: usize = 500;
 
 // A subject as a brain finds it: the brain, the subject's type and its key.
 type SubjectKey = (i64, String, String);
+
+// The key of the node of what stands before every turn.
+const ALWAYS_KEY: &str = "node:always";
 
 // The type of the subject a room is.
 const ROOM_TYPE: &str = "room";
@@ -191,6 +194,38 @@ const HANDED_BY: &str = "gate";
 struct Hits<'a> {
   memory_ids: &'a [i64],
   actor_name: &'static str,
+}
+
+// A turn as the brain's recall route takes it, asked for its instructions alone and recording nothing.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct RecallBody<'a> {
+  room: Named<'a>,
+  speakers: Vec<Named<'a>>,
+  words: &'a str,
+  budget_tokens: usize,
+  record: bool,
+  only: &'static str,
+}
+
+// A subject as a recall names it.
+#[derive(Serialize)]
+struct Named<'a> {
+  #[serde(rename = "type")]
+  kind: &'a str,
+  key: String,
+}
+
+// The rows a recall chose.
+#[derive(Deserialize)]
+struct Recalled {
+  chosen: Vec<Chosen>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Chosen {
+  memory_id: i64,
 }
 
 impl HttpBrain {
@@ -531,6 +566,84 @@ impl Brain for HttpBrain {
       let rows = self.memories(brain, &[("held", "true")]).await?;
 
       Ok(rows.iter().filter_map(held_row).collect())
+    })
+  }
+
+  fn always_node<'a>(&'a self, key: &'a BrainKey) -> BoxFuture<'a, Answer<Option<i64>>> {
+    Box::pin(async move {
+      let Some(brain) = self.brain(key).await? else {
+        return Ok(None);
+      };
+      let rows = self
+        .memories(brain, &[("node", "true"), ("key", ALWAYS_KEY), ("record", "false")])
+        .await?;
+
+      Ok(rows.iter().find(|row| row.key.as_deref() == Some(ALWAYS_KEY)).map(|row| row.id))
+    })
+  }
+
+  fn instructions<'a>(
+    &'a self,
+    key: &'a BrainKey,
+    ask: &'a InstructionAsk,
+  ) -> BoxFuture<'a, Answer<Vec<Instruction>>> {
+    Box::pin(async move {
+      let Some(brain) = self.brain(key).await? else {
+        return Ok(Vec::new());
+      };
+      let id = brain.to_string();
+      let recalled: Recalled = self
+        .caller
+        .post(
+          "a turn's instructions",
+          &["brains", id.as_str(), "recall"],
+          &RecallBody {
+            room: Named {
+              kind: ROOM_TYPE,
+              key: ask.chat.to_string(),
+            },
+            speakers: ask
+              .speakers
+              .iter()
+              .map(|speaker| Named {
+                kind: "person",
+                key: speaker.to_string(),
+              })
+              .collect(),
+            words: &ask.words,
+            budget_tokens: ask.budget_tokens,
+            record: false,
+            only: "instructions",
+          },
+        )
+        .await?;
+
+      if recalled.chosen.is_empty() {
+        return Ok(Vec::new());
+      }
+
+      // A chosen row is named by its number alone; its words are read by it.
+      let ids = recalled
+        .chosen
+        .iter()
+        .map(|row| row.memory_id.to_string())
+        .collect::<Vec<_>>()
+        .join(",");
+      let mut rows: BTreeMap<i64, Memory> = self
+        .memories(brain, &[("ids", &ids), ("record", "false")])
+        .await?
+        .into_iter()
+        .map(|memory| (memory.id, memory))
+        .collect();
+
+      Ok(
+        recalled
+          .chosen
+          .iter()
+          .filter_map(|row| rows.remove(&row.memory_id))
+          .map(|memory| instruction(&memory))
+          .collect(),
+      )
     })
   }
 

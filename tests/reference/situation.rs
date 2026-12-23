@@ -30,7 +30,7 @@ async fn a_row_an_event_wakes_attaches_by_the_event_alone() {
   let entries = event_entries(&ground.reference, &turn(), &BrainKey::by_agent("the-chat-agent")).await;
 
   assert_eq!(
-    entries.iter().map(|entry| (entry.path.as_str(), entry.source)).collect::<Vec<_>>(),
+    entries.iter().map(|(_, entry)| (entry.path.as_str(), entry.source)).collect::<Vec<_>>(),
     [("situation-rule/on-deploy", Source::Situation), ("memory/report-back", Source::Memory)]
   );
   assert_eq!(ground.brain.events.lock().unwrap()[0].item, Some(3));

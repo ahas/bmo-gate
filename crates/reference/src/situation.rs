@@ -15,9 +15,13 @@ pub fn rule_path(slug: &str) -> String {
 }
 
 /// The rows the turn's events wake in the turn's agent's brain, `key`, each attaching its action under its own name
-/// within the policy's allowance; no model is asked. A room whose rows cannot be read this turn loses them and
-/// nothing else.
-pub async fn event_entries(reference: &Reference, turn: &SituationTurn, key: &BrainKey) -> Vec<Entry> {
+/// within the policy's allowance, each with its row's number; no model is asked. A room whose rows cannot be read
+/// this turn loses them and nothing else.
+pub async fn event_entries(
+  reference: &Reference,
+  turn: &SituationTurn,
+  key: &BrainKey,
+) -> Vec<(i64, Entry)> {
   let woken = match memories::woken(reference, turn.chat_id, key, &turn.events).await {
     Ok(woken) => woken,
     Err(why) => {
@@ -41,7 +45,7 @@ pub async fn event_entries(reference: &Reference, turn: &SituationTurn, key: &Br
     }
 
     taken += size;
-    entries.push(if memory.kind == "situation" {
+    let entry = if matches!(memory.kind.as_str(), "situation" | "rule") {
       Entry {
         path: rule_path(&memory.slug),
         text: memory.action,
@@ -53,7 +57,9 @@ pub async fn event_entries(reference: &Reference, turn: &SituationTurn, key: &Br
         text: memory.action,
         source: Source::Memory,
       }
-    });
+    };
+
+    entries.push((memory.id, entry));
   }
 
   entries

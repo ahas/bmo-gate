@@ -74,6 +74,28 @@ pub struct HeldRow {
   pub holder: String,
   pub key: Option<String>,
   pub text: String,
+  /// The nodes that bring the row to mind once it is moved onto nodes; none for a row not yet moved.
+  pub nodes: Vec<i64>,
+}
+
+/// What a room turn asks the brain's recall for the instructions of: the room, everyone who spoke, the turn's
+/// words and the tokens the brain may choose within.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct InstructionAsk {
+  pub chat: i64,
+  pub speakers: Vec<i64>,
+  pub words: String,
+  pub budget_tokens: usize,
+}
+
+/// One instruction the brain's recall picked for a turn: what a holder left, a rule or a situation row. `holder`
+/// is none for a row the brain's own writers wrote.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Instruction {
+  pub id: i64,
+  pub kind: String,
+  pub holder: Option<String>,
+  pub text: String,
 }
 
 /// A row with a condition, as the brain's index lists it among the room's rules.
@@ -227,6 +249,18 @@ pub trait Brain: Send + Sync {
   /// The rows a holder left in the agent's brain that stand there now, as the brain lists them; none where the
   /// agent keeps no brain (the brain's `docs/design.md`, 「What a holder leaves」).
   fn held_rows<'a>(&'a self, key: &'a BrainKey) -> BoxFuture<'a, Answer<Vec<HeldRow>>>;
+
+  /// The node of what stands before every turn (the brain's `docs/design.md`, 「Nodes」); none where no row was
+  /// tied to it yet, or the agent keeps no brain.
+  fn always_node<'a>(&'a self, key: &'a BrainKey) -> BoxFuture<'a, Answer<Option<i64>>>;
+
+  /// The instructions the brain's recall picks for a room turn, in the order chosen, recorded as no use; none
+  /// where the agent keeps no brain (the brain's `docs/design.md`, 「Recall」).
+  fn instructions<'a>(
+    &'a self,
+    key: &'a BrainKey,
+    ask: &'a InstructionAsk,
+  ) -> BoxFuture<'a, Answer<Vec<Instruction>>>;
 
   /// The active fragment rows of the kinds named the turn's agent may be offered in the room.
   fn offered<'a>(

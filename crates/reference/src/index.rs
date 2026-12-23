@@ -143,7 +143,10 @@ fn condition_entry(chat_id: i64, row: &Condition) -> IndexEntry {
     read_when: Some(row.condition.trim().to_owned()).filter(|when| !when.is_empty()),
     path: format!("rooms/{chat_id}/situations/{}", row.slug),
     changed_at: None,
-    body: Body::Text(format!("When {}: {}", row.condition.trim(), row.action.trim())),
+    body: Body::Text(match row.condition.trim() {
+      "" => row.action.trim().to_owned(),
+      when => format!("When {when}: {}", row.action.trim()),
+    }),
   }
 }
 

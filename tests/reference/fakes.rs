@@ -11,8 +11,8 @@ use gate_ports::PortError;
 use gate_ports::accounts::{Accounts, Placement, Subject};
 use gate_ports::audience::Audience;
 use gate_ports::brain::{
-  Brain, BrainKey, Condition, Document, Event, Fragment, HeldRow, MemoryRow, OrgMemory, OrgTopic, Reply,
-  SharedRow, Sheet,
+  Brain, BrainKey, Condition, Document, Event, Fragment, HeldRow, Instruction, InstructionAsk, MemoryRow,
+  OrgMemory, OrgTopic, Reply, SharedRow, Sheet,
 };
 use gate_ports::http::Answer;
 use gate_ports::receiver::{Drafted, Receiver};
@@ -54,6 +54,7 @@ pub fn held_row(id: i64, holder: &str, key: &str, text: &str) -> HeldRow {
     holder: holder.into(),
     key: Some(key.into()),
     text: text.into(),
+    nodes: vec![],
   }
 }
 
@@ -70,6 +71,15 @@ pub struct FakeBrain {
   pub conditions: Mutex<Vec<Condition>>,
   pub woken: Mutex<Vec<MemoryRow>>,
   pub held_rows: Mutex<Vec<HeldRow>>,
+  /// The instructions its recall picks.
+  pub instructions: Mutex<Vec<Instruction>>,
+  /// The node of what stands before every turn, and whether reading it fails.
+  pub always: Mutex<Option<i64>>,
+  pub always_down: Mutex<bool>,
+  /// Whether its recall fails.
+  pub recall_down: Mutex<bool>,
+  /// Each recall asked of it.
+  pub recalls: Mutex<Vec<InstructionAsk>>,
   pub fragments: Mutex<Vec<Fragment>>,
   pub documents: Mutex<HashMap<String, String>>,
   pub lore: Mutex<HashMap<String, String>>,
@@ -188,6 +198,40 @@ impl Brain for FakeBrain {
       }
 
       Ok(self.held_rows.lock().unwrap().clone())
+    })
+  }
+
+  fn always_node<'a>(&'a self, key: &'a BrainKey) -> BoxFuture<'a, Answer<Option<i64>>> {
+    Box::pin(async move {
+      if !self.reads(key) {
+        return Ok(None);
+      }
+
+      if *self.always_down.lock().unwrap() {
+        return shared_refused();
+      }
+
+      Ok(*self.always.lock().unwrap())
+    })
+  }
+
+  fn instructions<'a>(
+    &'a self,
+    key: &'a BrainKey,
+    ask: &'a InstructionAsk,
+  ) -> BoxFuture<'a, Answer<Vec<Instruction>>> {
+    Box::pin(async move {
+      if !self.reads(key) {
+        return Ok(vec![]);
+      }
+
+      self.recalls.lock().unwrap().push(ask.clone());
+
+      if *self.recall_down.lock().unwrap() {
+        return shared_refused();
+      }
+
+      Ok(self.instructions.lock().unwrap().clone())
     })
   }
 

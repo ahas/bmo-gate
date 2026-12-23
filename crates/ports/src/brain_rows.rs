@@ -9,7 +9,7 @@ use std::collections::BTreeMap;
 use serde::Deserialize;
 use serde_json::Value;
 
-use crate::brain::{Condition, Event, Fragment, HeldRow, MemoryRow, OrgMemory, SharedRow};
+use crate::brain::{Condition, Event, Fragment, HeldRow, Instruction, MemoryRow, OrgMemory, SharedRow};
 
 /// A brain, as the brain lists it.
 #[derive(Clone, Debug, Default, Deserialize)]
@@ -33,6 +33,19 @@ pub struct SubjectRef {
   pub kind: String,
   #[serde(default)]
   pub key: String,
+}
+
+/// A node a memory is tied to (the brain's `docs/design.md`, 「Nodes」).
+#[derive(Clone, Debug, Default, Deserialize)]
+pub struct NodeTie {
+  #[serde(default)]
+  pub id: i64,
+  #[serde(rename = "type", default)]
+  pub kind: String,
+  #[serde(default)]
+  pub text: String,
+  #[serde(default)]
+  pub relation: String,
 }
 
 /// One memory in one version, as the brain answers it.
@@ -82,6 +95,9 @@ pub struct Memory {
   /// row the brain's own writers wrote.
   #[serde(default)]
   pub held_by: Option<String>,
+  /// The nodes the row is tied to.
+  #[serde(default)]
+  pub nodes: Vec<NodeTie>,
 }
 
 /// One topic as it stands for a member of an organisation, as `GET /org-topics` answers it: the brain whose word
@@ -198,7 +214,25 @@ const LORE_KEY: &str = "lore/";
 
 /// The memory types the standing rows and the room's conditions are read from: what an agent holds of
 /// its own doing in a room.
-pub const STANDING_TYPES: [&str; 5] = ["promise", "check", "followup", "situation", "state"];
+pub const STANDING_TYPES: [&str; 6] = ["promise", "check", "followup", "situation", "state", "rule"];
+
+// Whether a row is one of its room's rules, which is read when its situation comes and never stands as open.
+fn is_rule(kind: &str) -> bool {
+  matches!(kind, "rule" | "situation")
+}
+
+// The words of the situations that call a rule to mind; none where it is tied to none.
+fn called_when(memory: &Memory) -> Option<String> {
+  let when = memory
+    .nodes
+    .iter()
+    .filter(|node| node.kind == "situation" && node.relation == "calls")
+    .map(|node| node.text.trim())
+    .collect::<Vec<_>>()
+    .join("; ");
+
+  Some(when).filter(|when| !when.is_empty() && is_rule(&memory.kind))
+}
 
 pub fn label(labels: &BTreeMap<String, String>, key: &str) -> Option<String> {
   labels.get(key).filter(|value| !value.is_empty()).cloned()
@@ -322,7 +356,9 @@ pub fn memory_row(memory: &Memory) -> MemoryRow {
   };
   let (condition, action) = match (said("condition"), said("action")) {
     (condition, action) if !condition.is_empty() || !action.is_empty() => (condition, action),
-    _ if memory.kind == "situation" => (memory.text.clone(), memory.text.clone()),
+    _ if memory.kind == "situation" => {
+      (called_when(memory).unwrap_or_else(|| memory.text.clone()), memory.text.clone())
+    }
     _ => (String::new(), memory.text.clone()),
   };
   let event = label(labels, "event").or_else(|| Some(said("event")).filter(|e| !e.is_empty()));
@@ -349,20 +385,50 @@ pub fn held_row(memory: &Memory) -> Option<HeldRow> {
     holder,
     key: memory.key.clone(),
     text: memory.text.clone(),
+    nodes: moved_onto(memory),
   })
 }
 
-/// The conditions these memories carry: each old condition a moved row kept, and a
-/// situation's own text where it kept none.
+// The nodes a row was moved onto, by the brain's reading of a moved row: one that calls it, and a situation among
+// them where the row still says when it is needed; none otherwise.
+fn moved_onto(memory: &Memory) -> Vec<i64> {
+  let calls = || memory.nodes.iter().filter(|node| node.relation == "calls");
+
+  if memory.recall_condition.is_some() && !calls().any(|node| node.kind == "situation") {
+    return Vec::new();
+  }
+
+  calls().map(|node| node.id).collect()
+}
+
+/// A memory of the brain as the instruction a turn is handed.
+pub fn instruction(memory: &Memory) -> Instruction {
+  Instruction {
+    id: memory.id,
+    kind: memory.kind.clone(),
+    holder: memory.held_by.clone(),
+    text: memory.text.clone(),
+  }
+}
+
+/// The conditions these memories carry: every rule and situation row, read when the situations it is tied to
+/// come, else by its recall condition, else by the old condition a moved row kept, a situation's own text where it
+/// has none; and each old condition another moved row kept.
 pub fn conditions(memories: &[Memory]) -> Vec<Condition> {
   let mut found = Vec::new();
   for memory in memories {
     let slug = slug_of(memory);
     let kept = conditions_of(memory);
-    if kept.is_empty() && memory.kind == "situation" {
+    let linked = called_when(memory);
+    if is_rule(&memory.kind) && (kept.is_empty() || memory.kind == "rule") {
+      let own = memory.recall_condition.clone().filter(|when| !when.trim().is_empty());
+      let condition = linked
+        .or(own)
+        .unwrap_or_else(|| if memory.kind == "situation" { memory.text.clone() } else { String::new() });
+
       found.push(Condition {
         slug,
-        condition: memory.text.clone(),
+        condition,
         action: memory.text.clone(),
       });
       continue;
@@ -371,6 +437,7 @@ pub fn conditions(memories: &[Memory]) -> Vec<Condition> {
       let condition = one.get("condition").and_then(Value::as_str).unwrap_or_default();
       let event = one.get("event").and_then(Value::as_str).unwrap_or_default();
       let said = if condition.is_empty() { event } else { condition };
+      let said = linked.as_deref().unwrap_or(said);
       if said.is_empty() {
         continue;
       }
@@ -414,7 +481,7 @@ pub fn standing(memory: &Memory) -> bool {
   let conditions = conditions_of(memory);
   let waits = label(&memory.labels, "event").is_some() || conditions.iter().any(|one| said(one, "event"));
 
-  memory.kind != "situation"
+  !is_rule(&memory.kind)
     && !conditions.iter().any(|one| said(one, "condition"))
     && (!waits || event_come(memory))
 }

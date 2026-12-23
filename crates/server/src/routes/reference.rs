@@ -74,6 +74,7 @@ pub fn turn_of(envelope: ReferenceAsk) -> Result<Turn, Refused> {
   Ok(Turn {
     chat_id: envelope.room_id,
     message_id: envelope.message_id,
+    lines: envelope.lines,
     speaker_ids: envelope.speaker_ids,
     agent,
     audience,
