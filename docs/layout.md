@@ -30,8 +30,8 @@ stands, and no other.
   folder named after it, and what they share the `support` module. One module's tests run as
   `bmo-testbed cargo test --test main <module>::`. A Bun project's tests stand under `tests/` in a folder named
   for the project.
-- **A test that needs a store makes a database of its own** on the server `BMO_TEST_POSTGRES` names, else the
-  local socket's `bmo_test`. The first such test of a harness process migrates a template with the store's
+- **A test that needs a store makes a database of its own** on the server `BMO_TEST_POSTGRES` names, else on the
+  testbed's own test server; where that server is missing the test stops and says why. The first such test of a harness process migrates a template with the store's
   migrator, named `bmo_gate_test_tmpl_` followed by the process id, and each test gets a copy of it, or a blank
   database, named `bmo_gate_test_copy_` followed by the process id and a count.
   - A copy is dropped when its test ends, and the test fails if the drop does: the drop first ends the suite
