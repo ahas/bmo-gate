@@ -4,8 +4,8 @@
 //! a row waiting on an event attaches by the event alone. The brain withers the rows that waited too long, releases
 //! a state nobody moved and stamps an errand an event met.
 
+use bmo_text::js;
 use chrono::{FixedOffset, TimeZone};
-use gate_markup::js;
 use gate_policy::fill_marks;
 use gate_policy::memories::MEMORIES;
 use gate_policy::reference::REFERENCE;

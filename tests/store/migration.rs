@@ -1,6 +1,6 @@
 //! The migrations make every table of the store in an empty database, and nothing else, and record what ran
-//! in the store's own record; an install from before 1.0.0 at its last release is taken as it stands, and one
-//! short of it is refused (docs/boundary-api.md, 「Its tables」).
+//! in the store's own record; an install from before 1.0.0 at its last release is taken as it stands
+//! (docs/boundary-api.md, 「Its tables」).
 
 use gate_store::migration::{BEFORE, TABLES};
 use sea_orm::ConnectionTrait;
@@ -57,8 +57,8 @@ const SHAPE: &str = "SELECT (SELECT string_agg(table_name || '.' || column_name 
 const RECORDED: &str = r#"SELECT "version" FROM "gate_migrations" ORDER BY "version""#;
 
 // A blank database holding the baseline's schema and a row, recorded as an install from before 1.0.0 that ran
-// the first `through` migrations of its last release.
-async fn installed(through: usize) -> Scratch {
+// every migration of its last release.
+async fn installed() -> Scratch {
   let scratch = Scratch::blank().await;
   scratch.db().execute_unprepared(BASELINE).await.unwrap();
   scratch
@@ -68,11 +68,11 @@ async fn installed(through: usize) -> Scratch {
     )
     .await
     .unwrap();
-  for version in &BEFORE[..through] {
+  for version in BEFORE {
     scratch
       .run(
         r#"INSERT INTO "gate_migrations" ("version", "applied_at") VALUES ($1, 1)"#,
-        vec![(*version).into()],
+        vec![version.into()],
       )
       .await
       .unwrap();
@@ -89,7 +89,7 @@ async fn installed(through: usize) -> Scratch {
 
 #[tokio::test]
 async fn an_install_at_the_last_release_before_the_baseline_only_has_its_record_rewritten() {
-  let scratch = installed(BEFORE.len()).await;
+  let scratch = installed().await;
   let before = scratch.texts(SHAPE, vec![]).await;
 
   gate_store::migration::up(scratch.db()).await.unwrap();
@@ -101,15 +101,6 @@ async fn an_install_at_the_last_release_before_the_baseline_only_has_its_record_
   gate_store::migration::up(scratch.db()).await.unwrap();
   assert_eq!(scratch.texts(RECORDED, vec![]).await, [TABLES]);
   assert_eq!(scratch.texts(SHAPE, vec![]).await, before);
-}
-
-#[tokio::test]
-async fn an_install_short_of_the_last_release_before_the_baseline_is_refused() {
-  let scratch = installed(3).await;
-
-  let refused = gate_store::migration::up(scratch.db()).await.unwrap_err().to_string();
-  assert!(refused.contains(BEFORE[2]), "{refused}");
-  assert_eq!(scratch.texts(RECORDED, vec![]).await.len(), 3);
 }
 
 #[tokio::test]

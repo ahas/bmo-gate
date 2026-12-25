@@ -6,7 +6,7 @@
 
 use std::time::Duration;
 
-use gate_markup::js;
+use bmo_text::js;
 use gate_policy::fill_marks;
 use gate_policy::holders::HOLDERS;
 use gate_policy::reference::REFERENCE;

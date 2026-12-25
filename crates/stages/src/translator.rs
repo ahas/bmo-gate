@@ -15,6 +15,7 @@
 
 use std::sync::Arc;
 
+use bmo_text::translation_parts::{TRANSLATION_PART_TOKENS, shown_part, translation_parts};
 use futures_util::future::BoxFuture;
 use gate_markup::english::EnglishTest;
 use gate_policy::translation::{TRANSLATION, Translation};
@@ -25,7 +26,7 @@ use tokio::sync::{OwnedSemaphorePermit, Semaphore};
 
 use crate::Stages;
 use crate::document_translation::{Kept, Outcome, translate_part};
-use crate::markdown::{Scripts, TRANSLATION_PART_TOKENS, korean_parts, shown_part, translation_parts};
+use crate::markdown::{Scripts, korean_parts};
 use crate::records::Record;
 use crate::sql::{one, run};
 
@@ -494,7 +495,7 @@ pub async fn readings(
         Some(text) if *foreign => {
           let opening: String = part.chars().take_while(|char| char.is_whitespace()).collect();
 
-          format!("{opening}{}", shown_part(part, text.trim_start()))
+          format!("{opening}{}", shown_part(part, Some(text.trim_start())))
         }
         _ => part.clone(),
       })

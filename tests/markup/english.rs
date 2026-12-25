@@ -14,6 +14,11 @@ fn a_set_aside_word_is_read_past_and_hangul_is_weighed_against_latin_letters() {
   assert!(!test.passes("\u{c548}\u{b155}\u{d558}\u{c138}\u{c694} hi"));
   assert!(!test.passes(""));
   assert!(EnglishTest::new(&[], 0).passes("plain words"));
+
+  // A word holding what a pattern would read as its own marks is still matched as written.
+  let marked = format!("{name}-(#&~.)");
+
+  assert!(EnglishTest::new(std::slice::from_ref(&marked), 0).passes(&format!("{marked} asked")));
 }
 
 #[test]

@@ -8,6 +8,7 @@ publish = false
 
 [dependencies]
 async-trait.workspace = true
+bmo-app-store.workspace = true
 serde_json.workspace = true
 sea-orm.workspace = true
 sea-orm-migration.workspace = true

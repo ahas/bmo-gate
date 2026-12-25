@@ -9,10 +9,10 @@
 use std::collections::HashSet;
 use std::sync::{Arc, LazyLock};
 
-use gate_markup::dashes::without_dashes;
+use bmo_text::dashes::without_dashes;
+use bmo_text::wording::{BannedTerm, banned_terms_in, banned_terms_line};
 use gate_markup::english::EnglishTest;
 use gate_markup::text::fenced_blocks;
-use gate_markup::wording::{BannedTerm, banned_terms_in, banned_terms_line};
 use gate_policy::translation::TRANSLATION;
 use regex::Regex;
 
@@ -138,7 +138,7 @@ impl<'a> Record<'a> {
       )
       .await;
       let korean = match outcome {
-        Outcome::Translated(text) => without_dashes(&text),
+        Outcome::Translated(text) => without_dashes(&text, false),
         Outcome::Mismatch(lost) => return Err(lost.to_string()),
         Outcome::Unanswered => return Err("the translation line did not answer".to_owned()),
       };

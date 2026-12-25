@@ -1,10 +1,9 @@
-//! The viewer's reading of a markdown text: its headings outside fences, its halves, its sections, which of its
-//! parts are Korean, and which stand in a language another script writes. Hangul is written by its escapes; kana and
-//! Han characters are counted out of their blocks.
+//! The gate's readings of a markdown text: its heading count, which of its parts are Korean, and which stand in a
+//! language another script writes. Hangul is written by its escapes; kana and Han characters are counted out of
+//! their blocks.
 
-use gate_stages::markdown::{
-  Scripts, halve_text, heading_shape, is_korean, korean_parts, sections, translation_parts,
-};
+use bmo_text::translation_parts::translation_parts;
+use gate_stages::markdown::{Scripts, heading_shape, is_korean, korean_parts};
 
 // So many characters of a Unicode block, counted out from its start.
 fn counted(from: u32, many: u32) -> String {
@@ -56,18 +55,7 @@ fn a_script_list_naming_no_script_is_none() {
 
 #[test]
 fn only_atx_headings_outside_fences_count() {
-  let text = "intro\n# One\n```\n# not one\n```\n## Two\nSetext\n===\n#\n";
-
-  assert_eq!(heading_shape(text), "1:1,2:1");
-  assert_eq!(sections(text).concat(), text);
-}
-
-#[test]
-fn a_text_halves_at_the_paragraph_nearest_its_middle() {
-  let ([first, second], joint) = halve_text("aaaa\n\nbbbb\ncccc").unwrap();
-
-  assert_eq!((first.as_str(), second.as_str(), joint), ("aaaa\n\n", "bbbb\ncccc", "\n\n"));
-  assert!(halve_text("one line").is_none());
+  assert_eq!(heading_shape("intro\n# One\n```\n# not one\n```\n## Two\nSetext\n===\n#\n"), "1:1,2:1");
 }
 
 #[test]

@@ -6,7 +6,7 @@
 
 use std::collections::HashSet;
 
-use gate_markup::js;
+use bmo_text::js;
 use gate_policy::fill_marks;
 use gate_policy::organisation::ORGANISATION;
 use gate_policy::reference::REFERENCE;

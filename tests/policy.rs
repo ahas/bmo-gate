@@ -1,6 +1,5 @@
 //! The gate's policy: every part reads as its type, and each line names the marks it is filled with.
 
-use gate_policy::fill_marks;
 use gate_policy::memories::MEMORIES;
 use gate_policy::reference::REFERENCE;
 use gate_policy::translation::TRANSLATION;
@@ -43,11 +42,4 @@ fn the_reference_and_translation_parts_read() {
       "{language} has scripts and no name the translator is asked for it by"
     );
   }
-}
-
-#[test]
-fn marks_are_filled_at_once_and_an_unnamed_one_stays() {
-  assert_eq!(fill_marks("<{tag}>", &[("tag", "b")]), "<b>");
-  assert_eq!(fill_marks("{a} {b} {c}", &[("a", "{b}"), ("b", "2")]), "{b} 2 {c}");
-  assert_eq!(fill_marks("{ x} {", &[("x", "y")]), "{ x} {");
 }

@@ -11,8 +11,8 @@ pub mod translator;
 use std::path::PathBuf;
 use std::sync::Arc;
 
+use bmo_text::wording::{BannedTerm, parse_glossary};
 use gate_markup::english::EnglishTest;
-use gate_markup::wording::{BannedTerm, parse_glossary};
 use gate_policy::translation::TRANSLATION;
 use gate_ports::agency::Agency;
 use sea_orm::DatabaseConnection;

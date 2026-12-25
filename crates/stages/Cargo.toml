@@ -7,6 +7,7 @@ license.workspace = true
 publish = false
 
 [dependencies]
+bmo-text.workspace = true
 futures-util.workspace = true
 gate-markup.workspace = true
 gate-policy.workspace = true

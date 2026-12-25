@@ -1,10 +1,10 @@
-//! Checks of the repository's layout the testbed does not make: its one manifest at the root, no directory named
-//! after its parent, and where tests stand. Its dependencies, its Korean and its personal data are held by the
-//! testbed's own checks, which the declaration enables.
+//! Checks of the repository's layout the testbed does not make: its one manifest at the root and where tests stand.
+//! Its folder names, its dependencies, its Korean and its personal data are held by the testbed's own checks, which
+//! the declaration enables.
 
 use std::fs;
 use std::io::ErrorKind;
-use std::path::{Component, Path};
+use std::path::Path;
 use std::process::Command;
 
 const ROOT: &str = env!("CARGO_MANIFEST_DIR");
@@ -94,18 +94,6 @@ fn only_the_cargo_manifest_at_the_root() {
     .filter(|name| OTHER_MANIFESTS.contains(&name.as_str()))
     .collect();
   assert!(found.is_empty(), "the root holds {found:?}; only the Cargo manifest belongs there");
-}
-
-#[test]
-fn no_directory_is_named_after_its_parent() {
-  let twins: Vec<String> = tracked_files()
-    .into_iter()
-    .filter(|path| {
-      let parts: Vec<Component> = Path::new(path).components().collect();
-      parts.windows(2).take(parts.len().saturating_sub(2)).any(|pair| pair[0] == pair[1])
-    })
-    .collect();
-  assert!(twins.is_empty(), "these paths repeat a directory inside itself: {twins:?}");
 }
 
 #[test]

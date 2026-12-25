@@ -8,6 +8,7 @@
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::sync::{Arc, LazyLock, Mutex, PoisonError};
 
+use bmo_text::markdown_structure::{Halved, halve_text};
 use futures_util::future::BoxFuture;
 use gate_policy::fill_marks;
 use gate_policy::translation::TRANSLATION;
@@ -18,7 +19,7 @@ use sea_orm::TransactionTrait;
 use serde_json::json;
 
 use crate::Stages;
-use crate::markdown::{halve_text, heading_shape, inline_code};
+use crate::markdown::{heading_shape, inline_code};
 use crate::markdown_shape::block_shape;
 use crate::sql::{one, run};
 use crate::translator::{Ask, Asked, Purpose, Ran};
@@ -69,10 +70,13 @@ fn answered<'a>(
     match ask(asked).await {
       Ran::Translated(answer) => Some(unwrap(&answer, text)),
       Ran::TooLarge => {
-        let (halves, joint) = halve_text(text)?;
-        let mut joined = Vec::with_capacity(halves.len());
+        let Halved {
+          halves: (first, second),
+          joint,
+        } = halve_text(text)?;
+        let mut joined = Vec::with_capacity(2);
 
-        for half in &halves {
+        for half in [&first, &second] {
           joined.push(answered(half, target, purpose, note, ask).await?);
         }
 

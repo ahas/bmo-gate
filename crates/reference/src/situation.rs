@@ -2,7 +2,7 @@
 //! given」): a row waiting on one of the turn's events attaches by the event alone, its action under its own name;
 //! no model is asked.
 
-use gate_markup::js;
+use bmo_text::js;
 use gate_policy::reference::REFERENCE;
 use gate_ports::brain::BrainKey;
 

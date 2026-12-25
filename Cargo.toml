@@ -14,6 +14,13 @@ license = "MIT"
 async-trait = "0.1.92"
 # The road between units of one machine: the socket beside a port.
 bmo-app-transport = { path = "../../base/app-sdk/crates/transport" }
+# The adoption of an earlier record of migrations, and the query parameters of the API document.
+bmo-app-openapi = { path = "../../base/app-sdk/crates/openapi" }
+bmo-app-store = { path = "../../base/app-sdk/crates/store" }
+# The scratch databases and the deployment's mode step the tests share.
+bmo-app-testing = { path = "../../base/app-sdk/crates/testing", features = ["postgres"] }
+# Markdown and text as a chat room reads them: the dash and wording nets, the English test and the document parts.
+bmo-text = { path = "../../base/text" }
 bmo-gate-client = { path = "crates/client" }
 # The stand-in units the ports' tests answer from.
 axum = { version = "0.8.9", features = ["macros", "multipart", "ws"] }
@@ -87,8 +94,11 @@ path = "src/bin/bmo-gate.rs"
 [dev-dependencies]
 axum.workspace = true
 # The road between units of one machine, driven by the road tests.
+bmo-app-testing.workspace = true
 bmo-app-transport.workspace = true
 bmo-gate-client.workspace = true
+# The readings the gate's text crates take, as the tests read them.
+bmo-text.workspace = true
 # The unit command's words, as the tests hand them to it.
 clap.workspace = true
 futures-util.workspace = true
@@ -121,8 +131,6 @@ sqlx.workspace = true
 tempfile.workspace = true
 tokio.workspace = true
 toml.workspace = true
-# A scratch database's address, another database's name in the test server's own.
-url.workspace = true
 
 [[test]]
 name = "main"

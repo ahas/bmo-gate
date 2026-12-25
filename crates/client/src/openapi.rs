@@ -1,6 +1,7 @@
 //! The OpenAPI 3.1 document, generated from the contract's own types and the route table. The committed
 //! `docs/openapi.json` is this document, and a test fails where the two differ (`docs/api.md`, 「The document」).
 
+use bmo_app_openapi::narrowed_query;
 use schemars::generate::{SchemaGenerator, SchemaSettings};
 use schemars::{JsonSchema, Schema};
 use serde_json::{Map, Value, json};
@@ -29,7 +30,7 @@ fn made<T: JsonSchema>(generator: &mut SchemaGenerator) -> Schema {
 }
 
 fn query_of<T: JsonSchema>(generator: &mut SchemaGenerator) -> Vec<Value> {
-  query_parameters(made::<T>(generator))
+  narrowed_query(made::<T>(generator))
 }
 
 /// The whole document.
@@ -569,50 +570,4 @@ fn route(
     .as_object_mut()
     .expect("a path's entry is an object")
     .insert(method.to_owned(), Value::Object(operation));
-}
-
-/// A query object's properties as query parameters, a nullable type written as the type alone.
-fn query_parameters(query: Schema) -> Vec<Value> {
-  let query = query.to_value();
-  let required: Vec<&str> = query
-    .get("required")
-    .and_then(Value::as_array)
-    .into_iter()
-    .flatten()
-    .filter_map(Value::as_str)
-    .collect();
-  let Some(properties) = query.get("properties").and_then(Value::as_object) else {
-    return Vec::new();
-  };
-
-  properties
-    .iter()
-    .map(|(name, schema)| {
-      let mut schema = schema.as_object().cloned().unwrap_or_default();
-      let description = schema.remove("description");
-      if let Some(Value::Array(choices)) = schema.get("anyOf") {
-        let choices: Vec<&Value> = choices.iter().filter(|choice| choice["type"] != "null").collect();
-        if let [single] = choices[..]
-          && let Some(single) = single.as_object()
-        {
-          schema = single.clone();
-        }
-      }
-      if let Some(Value::Array(types)) = schema.get("type") {
-        let types: Vec<Value> =
-          types.iter().filter(|kind| kind.as_str() != Some("null")).cloned().collect();
-        let single = if types.len() == 1 { types[0].clone() } else { Value::Array(types) };
-        schema.insert("type".into(), single);
-      }
-      let mut parameter = Map::new();
-      parameter.insert("name".into(), json!(name));
-      parameter.insert("in".into(), json!("query"));
-      parameter.insert("required".into(), json!(required.contains(&name.as_str())));
-      if let Some(description) = description {
-        parameter.insert("description".into(), description);
-      }
-      parameter.insert("schema".into(), Value::Object(schema));
-      Value::Object(parameter)
-    })
-    .collect()
 }

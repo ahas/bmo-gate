@@ -7,7 +7,7 @@
 use std::collections::HashSet;
 use std::time::Instant;
 
-use gate_markup::js;
+use bmo_text::js;
 use gate_policy::reference::REFERENCE;
 use gate_ports::audience::Audience;
 use gate_ports::brain::{BrainKey, MemoryRow};

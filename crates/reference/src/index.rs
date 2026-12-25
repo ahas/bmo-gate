@@ -8,7 +8,7 @@
 use std::collections::HashSet;
 use std::sync::LazyLock;
 
-use gate_markup::js::bun_hash;
+use bmo_text::js::bun_hash;
 use gate_ports::PortError;
 use gate_ports::audience::Audience;
 use gate_ports::brain::{Condition, Fragment, Load, MemoryRow, Reply};
