@@ -75,7 +75,8 @@ impl Settings {
   pub fn read(path: &Path) -> Result<Self, Unread> {
     let text = std::fs::read_to_string(path).map_err(|why| Unread(format!("{}: {why}", path.display())))?;
 
-    let settings: Self = toml::from_str(&text).map_err(|why| Unread(format!("{}: {why}", path.display())))?;
+    let settings: Self =
+      toml::from_str(&text).map_err(|why| Unread(format!("{}: {why}", path.display())))?;
 
     match settings.unread.iter().find(|(_, value)| !value.is_table()) {
       Some((key, _)) => Err(Unread(format!("{}: unknown key `{key}`", path.display()))),
