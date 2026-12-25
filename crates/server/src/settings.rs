@@ -30,7 +30,6 @@ pub struct Reading {
 }
 
 #[derive(Clone, Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct Settings {
   pub listen: String,
   pub address: String,
@@ -56,6 +55,9 @@ pub struct Settings {
   pub session_folder: Option<toml::Value>,
   #[serde(default)]
   pub gateway: Option<toml::Value>,
+  /// What the file holds beyond the keys above: `read` lets only tables through.
+  #[serde(flatten)]
+  pub unread: toml::Table,
 }
 
 /// Why the settings would not stand.
@@ -73,7 +75,12 @@ impl Settings {
   pub fn read(path: &Path) -> Result<Self, Unread> {
     let text = std::fs::read_to_string(path).map_err(|why| Unread(format!("{}: {why}", path.display())))?;
 
-    toml::from_str(&text).map_err(|why| Unread(format!("{}: {why}", path.display())))
+    let settings: Self = toml::from_str(&text).map_err(|why| Unread(format!("{}: {why}", path.display())))?;
+
+    match settings.unread.iter().find(|(_, value)| !value.is_table()) {
+      Some((key, _)) => Err(Unread(format!("{}: unknown key `{key}`", path.display()))),
+      None => Ok(settings),
+    }
   }
 
   /// A file under the data root's `env/`.

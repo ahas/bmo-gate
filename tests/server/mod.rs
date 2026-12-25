@@ -9,6 +9,7 @@ mod receiver;
 mod restart;
 mod road;
 mod rooms;
+mod settings;
 mod stop;
 mod watches;
 mod whose;

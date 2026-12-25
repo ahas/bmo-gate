@@ -20,6 +20,10 @@ async fn main() -> ExitCode {
     }
   };
 
+  for table in settings.unread.keys() {
+    eprintln!("gate-server: {}: table [{table}] is not read", path.display());
+  }
+
   match gate_server::serve(settings).await {
     Ok(()) => ExitCode::SUCCESS,
     Err(why) => {

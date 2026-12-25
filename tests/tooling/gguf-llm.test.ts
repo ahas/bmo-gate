@@ -224,7 +224,7 @@ describe("the units", () => {
     expect(engine).toContain("--n-gpu-layers 99 --ctx-size 16384 --parallel 2 --kv-unified-per-slot 8192 \\\n");
     expect(engine).toContain("--flash-attn on --cache-type-k q8_0 --cache-type-v q8_0 \\\n  --jinja --repeat-penalty 1.05 --no-webui\n");
     expect(engine).toContain("(the registration echo-model-7b behind agency's gateway)");
-    // The process says whose it is to the node's card arbiter, as the occupant the master places it as.
+    // The process says whose it is to the node's card manager, as the occupant the master places it as.
     expect(engine).toContain("Environment=BMO_CARD_SERVICE=gguf-llm\n");
     expect(tunnel).toContain('"-oProxyCommand=%h/engine/.venv/bin/python %h/engine/ws-dial.py ${TUNNEL_URL}"');
     expect(tunnel).toContain("-R ${LISTEN}:127.0.0.1:8051 ${TUNNEL_LOGIN}\n");

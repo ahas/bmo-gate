@@ -12,4 +12,3 @@ bmo-gate-client.workspace = true
 gate-server.workspace = true
 gate-store.workspace = true
 sea-orm.workspace = true
-toml_edit.workspace = true

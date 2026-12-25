@@ -79,12 +79,6 @@ if ! grep -q '[^[:space:]]' "$mode" 2>/dev/null; then
 fi
 '''
 
-# A table an earlier release wrote and this one does not read, taken out so the settings file reads.
-[[deploy.step]]
-id = "retired-settings"
-phase = "before-flip"
-command = "bin/bmo-gate drop-settings arbiter"
-
 # The key the service calls the account service and the units it calls under, and declares its relations with
 # (`relations.toml`), made once and left as it stands: the file `env/identity/gate.token` under the data root.
 [[deploy.step]]
