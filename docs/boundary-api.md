@@ -34,8 +34,8 @@ each release links to the data root's `env/gate.toml`. It names:
 | `[shipped]` | `folder`, under which the shipped pieces' bodies are read — the system's reference documents, as the deployment places them — a row's path read relative to it |
 | `[reading]` | what the translator's checks read a text by: `set_aside`, the words the English test reads past — the names of people and agents and the marks a note's strands open with — and `wording`, the file the owner's banned words are read from, where the deployment keeps one |
 
-A settings file may still carry the retired keys `chat_agent`, `run_agent` and `session_folder` and the tables
-`[gateway]` and `[arbiter]`; they are read and ignored.
+A settings file may still carry the retired keys `chat_agent`, `run_agent` and `session_folder` and the table
+`[gateway]`; they are read and ignored.
 
 The platform mode is read once at start from the data root's `env/platform-mode`, the bare word the install input
 `platform.mode` keeps there: `standalone` or `console`. A file missing, unreadable, empty or naming any other word is

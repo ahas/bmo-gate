@@ -4,6 +4,7 @@
 
 pub mod health;
 pub mod records;
+pub mod retired;
 pub mod translate;
 
 use std::path::{Path, PathBuf};
@@ -87,6 +88,8 @@ pub enum Noun {
   Translate(translate::TranslateArgs),
   /// Every row of one of the gate's own tables, one JSON object a line, and no noun.
   Records(records::RecordsArgs),
+  /// The settings file written again without the named keys: a deployment's step, and no noun.
+  DropSettings { keys: Vec<String> },
 }
 
 /// The settings file this run reads.
@@ -118,6 +121,7 @@ pub async fn dispatch(noun: Noun) -> Answered {
     Noun::Health => health::health(&settings_path()).await,
     Noun::Translate(args) => translate::translate(&settings_path(), args).await,
     Noun::Records(args) => records::records(args).await,
+    Noun::DropSettings { keys } => retired::drop_settings(&settings_path(), &keys),
   }
 }
 

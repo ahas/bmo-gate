@@ -47,7 +47,7 @@ pub struct Settings {
   #[serde(default)]
   pub reading: Reading,
   /// A deployed settings file may still carry the retired keys `chat_agent`, `run_agent` and `session_folder`, and
-  /// the tables `[gateway]` and `[arbiter]`. They are read and ignored, so a release starts on such a file.
+  /// the table `[gateway]`. They are read and ignored, so a release starts on such a file.
   #[serde(default)]
   pub chat_agent: Option<toml::Value>,
   #[serde(default)]
@@ -56,8 +56,6 @@ pub struct Settings {
   pub session_folder: Option<toml::Value>,
   #[serde(default)]
   pub gateway: Option<toml::Value>,
-  #[serde(default)]
-  pub arbiter: Option<toml::Value>,
 }
 
 /// Why the settings would not stand.

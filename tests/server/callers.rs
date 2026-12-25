@@ -134,8 +134,22 @@ impl Accounts {
       accounts.keys.lock().unwrap().insert(key.to_owned(), namespace.to_owned());
     }
 
+    // An open line holds for a unit that asks it, as each of these attached units does.
     for line in designed::designed().unwrap() {
-      accounts.tuples.lock().unwrap().insert((line.subject, line.relation, line.object));
+      let subjects = match line.subject.as_str() {
+        "service:?" => ["eye", "song", "research", "voice", "paint"]
+          .map(|unit| format!("service:{unit}"))
+          .to_vec(),
+        named => vec![named.to_owned()],
+      };
+
+      for subject in subjects {
+        accounts
+          .tuples
+          .lock()
+          .unwrap()
+          .insert((subject, line.relation.clone(), line.object.clone()));
+      }
     }
 
     (accounts, address)
@@ -386,7 +400,8 @@ fn every_line_of_the_relations_reads_and_stands_in_the_gate_s_own_namespace() {
   for line in &lines {
     let (namespace, kept) = line.object.split_once('/').unwrap_or_default();
     let (kind, id) = kept.split_once(':').unwrap_or_default();
-    let subject_is_a_service = line.subject.strip_prefix("service:").is_some_and(named);
+    let subject_is_a_service =
+      line.subject == "service:?" || line.subject.strip_prefix("service:").is_some_and(named);
     let subject_is_an_object = line.subject.split_once('/').is_some_and(|(_, kept)| kept.contains(':'));
 
     assert!(!line.why.trim().is_empty(), "{line:?} says no why");
@@ -489,4 +504,18 @@ async fn a_unit_is_called_under_the_gate_s_key_then_its_token_where_it_holds_one
 
   bare.get::<Value>("a read", &["x"], &[]).await.unwrap();
   assert_eq!(tokenless.bearers(), [Some("the-gate-key".to_owned())]);
+}
+
+// One line missing stops every attached service that asks for it at once.
+#[test]
+fn every_right_an_attached_service_may_ask_for_is_open() {
+  let lines = designed::designed().unwrap();
+
+  let (relation, object) = ("editor", "gate/translation:*");
+  assert!(
+    lines
+      .iter()
+      .any(|line| line.subject == "service:?" && line.relation == relation && line.object == object),
+    "{relation} {object} is not open"
+  );
 }
