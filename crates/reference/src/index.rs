@@ -165,7 +165,7 @@ fn org_entry(row: &UnitMemory) -> IndexEntry {
   IndexEntry {
     slug: row.slug(),
     holds: row.holds(),
-    read_when: row.memory.recall_condition.clone(),
+    read_when: row.memory.read_when.clone(),
     path: row.path(),
     changed_at: Some(row.memory.changed_at),
     body: Body::Text(row.piece()),

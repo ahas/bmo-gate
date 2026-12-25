@@ -85,8 +85,6 @@ pub struct Memory {
   pub labels: BTreeMap<String, String>,
   #[serde(default)]
   pub created_at: i64,
-  #[serde(default)]
-  pub recall_condition: Option<String>,
   /// In an org brain, whether no lower unit overrides its topic.
   #[serde(default)]
   pub locked: bool,
@@ -121,8 +119,8 @@ pub struct TopicItem {
 /// The subject type an org memory names its topic by (the brain's `docs/design.md`, 「Org brains」).
 pub const TOPIC_TYPE: &str = "topic";
 
-/// An org memory as the reference reads it: its words, its marks, its topics and its recall condition; a memory
-/// the brain does not say is internal-only or not is read as internal-only.
+/// An org memory as the reference reads it: its words, its marks, its topics and the situations that call it; a
+/// memory the brain does not say is internal-only or not is read as internal-only.
 pub fn org_memory(memory: &Memory) -> OrgMemory {
   OrgMemory {
     id: memory.id,
@@ -130,7 +128,7 @@ pub fn org_memory(memory: &Memory) -> OrgMemory {
     importance: memory.importance,
     locked: memory.locked,
     internal_only: memory.internal_only.unwrap_or(true),
-    recall_condition: memory.recall_condition.clone().filter(|when| !when.trim().is_empty()),
+    read_when: situations_of(memory),
     topics: memory
       .subjects
       .iter()
@@ -226,6 +224,12 @@ fn is_rule(kind: &str) -> bool {
 
 // The words of the situations that call a rule to mind; none where it is tied to none.
 fn called_when(memory: &Memory) -> Option<String> {
+  situations_of(memory).filter(|_| is_rule(&memory.kind))
+}
+
+// The words of the situations that call a memory to mind; none where it is tied to none, or to the node of every
+// turn alone.
+fn situations_of(memory: &Memory) -> Option<String> {
   let when = memory
     .nodes
     .iter()
@@ -234,7 +238,7 @@ fn called_when(memory: &Memory) -> Option<String> {
     .collect::<Vec<_>>()
     .join("; ");
 
-  Some(when).filter(|when| !when.is_empty() && is_rule(&memory.kind))
+  Some(when).filter(|when| !when.is_empty())
 }
 
 pub fn label(labels: &BTreeMap<String, String>, key: &str) -> Option<String> {
@@ -336,11 +340,7 @@ pub fn shared_row(memory: &Memory) -> SharedRow {
   SharedRow {
     id: memory.id,
     text: row.action,
-    condition: memory
-      .recall_condition
-      .clone()
-      .or(Some(row.condition))
-      .filter(|when| !when.trim().is_empty()),
+    condition: situations_of(memory).or(Some(row.condition)).filter(|when| !when.trim().is_empty()),
     changed_at: memory.valid_from.max(memory.created_at),
   }
 }
@@ -392,15 +392,12 @@ pub fn held_row(memory: &Memory) -> Option<HeldRow> {
   })
 }
 
-// The nodes that call a held row its holder declared on nodes, by the brain's reading of one: a declared tie among
-// them, and a situation where the row still says when it is needed; none for any other row, a tie a move gave being
-// no way to an instruction.
+// The nodes that call a held row its holder declared on nodes, by the brain's reading of one: a declared tie
+// among them; none for any other row, a tie a move gave being no way to an instruction.
 fn declared_on(memory: &Memory) -> Vec<i64> {
   let calls = || memory.nodes.iter().filter(|node| node.relation == "calls");
 
-  if !calls().any(|node| node.declared)
-    || memory.recall_condition.is_some() && !calls().any(|node| node.kind == "situation")
-  {
+  if !calls().any(|node| node.declared) {
     return Vec::new();
   }
 
@@ -418,8 +415,8 @@ pub fn instruction(memory: &Memory) -> Instruction {
 }
 
 /// The conditions these memories carry: every rule and situation row, read when the situations it is tied to
-/// come, else by its recall condition, else by the old condition a moved row kept, a situation's own text where it
-/// has none; and each old condition another moved row kept.
+/// come, else by the old condition a moved row kept, a situation's own text where it has none; and each old
+/// condition another moved row kept.
 pub fn conditions(memories: &[Memory]) -> Vec<Condition> {
   let mut found = Vec::new();
   for memory in memories {
@@ -427,9 +424,7 @@ pub fn conditions(memories: &[Memory]) -> Vec<Condition> {
     let kept = conditions_of(memory);
     let linked = called_when(memory);
     if is_rule(&memory.kind) && (kept.is_empty() || memory.kind == "rule") {
-      let own = memory.recall_condition.clone().filter(|when| !when.trim().is_empty());
       let condition = linked
-        .or(own)
         .unwrap_or_else(|| if memory.kind == "situation" { memory.text.clone() } else { String::new() });
 
       found.push(Condition {

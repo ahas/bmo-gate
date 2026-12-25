@@ -164,7 +164,8 @@ pub struct OrgMemory {
   pub importance: i64,
   pub locked: bool,
   pub internal_only: bool,
-  pub recall_condition: Option<String>,
+  /// The situations that call it to mind, in words.
+  pub read_when: Option<String>,
   pub topics: Vec<String>,
   pub changed_at: i64,
   /// The brain a memory of the base was raised from, as its `sourceBrainId` label names it; none for any other.

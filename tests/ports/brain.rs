@@ -742,7 +742,7 @@ async fn an_org_brain_is_found_by_its_company_and_unit_and_read_by_topic_and_who
     200,
     page(vec![json!({
       "id": 6, "type": "fact", "text": "Reports go out on Friday.", "subjects": [], "importance": 4,
-      "recallCondition": "a weekly report comes up", "validFrom": 200, "createdAt": 200, "status": "active",
+      "nodes": [{ "id": 1, "type": "situation", "text": "a weekly report comes up", "relation": "calls" }], "validFrom": 200, "createdAt": 200, "status": "active",
       "internalOnly": false
     })]),
   );
@@ -783,7 +783,7 @@ async fn an_org_brain_is_found_by_its_company_and_unit_and_read_by_topic_and_who
     "{asked}"
   );
   assert!(!asked.contains("type="), "no type is named, so the read records no use: {asked}");
-  assert_eq!(memories[0].recall_condition.as_deref(), Some("a weekly report comes up"));
+  assert_eq!(memories[0].read_when.as_deref(), Some("a weekly report comes up"));
   assert!(memories[0].topics.is_empty());
   assert!(!memories[0].internal_only);
 }
@@ -877,7 +877,8 @@ async fn a_room_s_rules_are_read_when_their_nodes_say_and_never_stand_as_open() 
       "labels": { "event": "job-ended:12" }
     }),
   );
-  let unmoved = rule(12, "rule", "Answer in one line.", json!({ "recallCondition": "asked the time" }));
+  let unmoved =
+    rule(12, "rule", "Answer in one line.", json!({ "nodes": [tie("calls", "asked the time")] }));
   let bare = rule(13, "rule", "Keep it short.", json!({ "labels": { "event": "job-ended:12" } }));
 
   stub.answer(Method::GET, "/brains", 200, brains());
@@ -968,23 +969,17 @@ async fn a_held_row_names_the_nodes_its_holder_declared_and_the_node_of_every_tu
   let stub = Stub::start().await;
   let brain = HttpBrain::new(peer(&stub, "t"));
   let tie = |id: i64, kind: &str, relation: &str| json!({ "id": id, "type": kind, "text": "n", "relation": relation, "declared": true });
-  let held = |id: i64, nodes: Value, when: Option<&str>| {
-    rule(
-      id,
-      "fact",
-      "A rule.",
-      json!({ "heldBy": "holder-a", "nodes": nodes, "recallCondition": when }),
-    )
-  };
+  let held =
+    |id: i64, nodes: Value| rule(id, "fact", "A rule.", json!({ "heldBy": "holder-a", "nodes": nodes }));
 
   stub.answer(Method::GET, "/brains", 200, brains());
   served(
     &stub,
     vec![
-      held(31, json!([tie(2, "situation", "calls"), tie(3, "matter", "ends")]), None),
-      held(32, json!([tie(4, "matter", "calls")]), Some("on a deploy")),
-      held(33, json!([tie(3, "situation", "ends")]), None),
-      held(34, json!([{ "id": 2, "type": "situation", "text": "n", "relation": "calls" }]), None),
+      held(31, json!([tie(2, "situation", "calls"), tie(3, "matter", "ends")])),
+      held(32, json!([tie(4, "matter", "calls")])),
+      held(33, json!([tie(3, "situation", "ends")])),
+      held(34, json!([{ "id": 2, "type": "situation", "text": "n", "relation": "calls" }])),
     ],
   );
 
@@ -992,7 +987,7 @@ async fn a_held_row_names_the_nodes_its_holder_declared_and_the_node_of_every_tu
 
   assert_eq!(
     rows.iter().map(|row| row.nodes.clone()).collect::<Vec<_>>(),
-    [vec![2], vec![], vec![], vec![]]
+    [vec![2], vec![4], vec![], vec![]]
   );
 
   let stub = Stub::start().await;

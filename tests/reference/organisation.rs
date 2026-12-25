@@ -36,7 +36,7 @@ fn org_memory(id: i64, text: &str, importance: i64, topics: &[&str]) -> OrgMemor
     importance,
     locked: false,
     internal_only: false,
-    recall_condition: None,
+    read_when: None,
     topics: topics.iter().map(|topic| (*topic).to_owned()).collect(),
     changed_at: 0,
     source_brain: None,
@@ -106,7 +106,7 @@ fn furnish(ground: &Ground) {
 
   let mut weekly = org_memory(32, "The weekly report is due on Friday.\nAt three.", 4, &[]);
 
-  weekly.recall_condition = Some("a weekly report comes up".into());
+  weekly.read_when = Some("a weekly report comes up".into());
   memories.insert(
     30,
     vec![org_memory(31, "The team works 07:00 to 16:00.", 6, &["working-hours"]), weekly],
