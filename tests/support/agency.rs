@@ -15,6 +15,7 @@ use axum::http::{HeaderMap, StatusCode};
 use axum::response::sse::{Event, Sse};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
+use bmo_app_testing::HeldPort;
 use futures_util::{Stream, StreamExt, stream};
 use hyper::server::conn::http1;
 use hyper_util::rt::TokioIo;
@@ -124,9 +125,10 @@ async fn translation_run(State(kept): State<Arc<Kept>>, body: axum::Json<Value>)
 impl StandInAgency {
   /// The stand-in on a port the system chooses.
   pub async fn start() -> StandInAgency {
-    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let at = HeldPort::take().address();
+    let listener = TcpListener::bind(at).await.unwrap();
     let agency = StandInAgency {
-      at: listener.local_addr().unwrap(),
+      at,
       kept: Arc::new(Kept::default()),
       serving: Mutex::new(None),
     };
@@ -166,7 +168,7 @@ impl StandInAgency {
     *self.serving.lock().unwrap() = Some(serving);
   }
 
-  /// The stand-in stopped: every connection cut, the port let go, what it keeps kept.
+  /// The stand-in stopped: every connection cut, the port refusing, what it keeps kept.
   pub async fn stop(&self) {
     let serving = self.serving.lock().unwrap().take();
 

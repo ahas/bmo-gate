@@ -7,6 +7,7 @@ use std::path::{Path, PathBuf};
 use std::process::{ExitStatus, Stdio};
 use std::time::Duration;
 
+use bmo_app_testing::HeldPort;
 use gate_ports::Peer;
 use gate_ports::agency::{Agency, HttpAgency, TranslationAsk};
 use gate_ports::http::Patience;
@@ -97,10 +98,7 @@ impl Deployment {
     let folder = tempfile::tempdir().unwrap();
     let env = folder.path().join("env");
     let units = [Stub::start().await, Stub::start().await];
-    let listen = {
-      let free = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-      free.local_addr().unwrap().to_string()
-    };
+    let listen = HeldPort::take().address().to_string();
 
     std::fs::create_dir_all(&env).unwrap();
 

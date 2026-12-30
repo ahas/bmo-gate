@@ -6,6 +6,7 @@ use std::time::Duration;
 
 use axum::Router;
 use axum::routing::get;
+use bmo_app_testing::HeldPort;
 use gate_server::stop::{Stop, drain};
 use reqwest::StatusCode;
 use tokio::net::{TcpListener, TcpStream};
@@ -35,8 +36,8 @@ async fn a_stop_tells_the_event_stream_ends_it_takes_no_new_connection_and_lets_
   let entered = Arc::new(Notify::new());
   let released = Arc::new(Notify::new());
   let router = gate_server::router(ground.app.clone()).merge(held(entered.clone(), released.clone()));
-  let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
-  let at = listener.local_addr().unwrap();
+  let at = HeldPort::take().address();
+  let listener = TcpListener::bind(at).await.unwrap();
   let stop = ground.app.stop.clone();
   let serving = tokio::spawn(drain(listener, router, stop.clone(), BOUND * 6));
   let client = reqwest::Client::new();
