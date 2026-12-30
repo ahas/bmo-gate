@@ -22,7 +22,7 @@
 | 폴더 | 내용 |
 |---|---|
 | `crates/` | 루트 패키지를 구성하는 Rust 크레이트: 계약과 클라이언트, 저장소, 코드, 다른 유닛으로의 포트, 정책, 단어, 마크업, 번역 단계, 참조 경로, 서비스 라우트, 유닛 명령, 도구들이 함께 쓰는 부분 |
-| `deploy/` | 테스트베드의 배포가 운영 머신에 유지하는 서비스 유닛 `bmo-gate-server.service` |
+| `deploy/` | 테스트베드의 배포가 운영 머신에 유지하는 서비스 유닛 `bmo-gate-server.service`, `guidance/`의 에이전트 프롬프트 중 이 서비스의 몫 |
 | `docs/` | 코드보다 먼저 오는 문서. `docs/layout.md`부터 읽고, 공개 API는 `docs/api.md`, 그 기계용 형식은 `docs/openapi.json`을 보십시오 |
 | `runtime/` | GGUF 엔진의 유닛 템플릿과 노드 설정(`docs/gguf-llm.md`) |
 | `src/` | 루트 패키지: `gate-server` 바이너리, `bmo-gate` 유닛 명령 |
