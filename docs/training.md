@@ -1,6 +1,6 @@
 # The tooling
 
-The Bun project in `training/tooling/`, which the deployment installs into the release and whose commands run on
+The Bun project in `training/tooling/`, which a release carries and whose commands run on
 the operations machine. What it does now is place a GGUF model on a node, filling the units under
 `runtime/gguf-llm/` and carrying the files and keys there (`docs/gguf-llm.md`). Its tests stand under
 `tests/tooling/`.

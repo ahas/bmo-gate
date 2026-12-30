@@ -12,7 +12,7 @@ what = "PostgreSQL, the server the gate's store stands on, reached on its local 
 [[needs]]
 build = true
 check = 'test -x "$HOME/.bun/bin/bun" || command -v bun'
-what = "Bun, which a deployment installs the tooling's packages with: `curl -fsSL https://bun.sh/install | bash`."
+what = "Bun, which runs the tooling's commands: `curl -fsSL https://bun.sh/install | bash`."
 
 [[port]]
 name = "gate.server"
