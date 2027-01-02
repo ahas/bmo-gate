@@ -4,8 +4,11 @@
 use bmo_gate_client::{IndexGroup, ReferenceIndex};
 use serde_json::{Value, json};
 
-// The most characters the answer's JSON holds: what a shell still shows whole once `bmo use` has indented it.
-const MOST: usize = 18_000;
+// The most characters the answer holds as `bmo use` prints it, indented: under the 30,000 a shell shows whole.
+const MOST: usize = 28_000;
+
+// The spaces an entry's every line is indented by where it stands in the printed index.
+const NESTED: usize = 8;
 
 // The most characters of what an entry holds or when it is read.
 const LINE: usize = 200;
@@ -17,8 +20,15 @@ fn clip(text: &mut String) {
   }
 }
 
-fn length(value: &Value) -> usize {
-  value.to_string().chars().count()
+fn printed(value: &Value) -> String {
+  serde_json::to_string_pretty(value).unwrap_or_default()
+}
+
+// What an entry takes of the printed index, its comma and line break among it.
+fn cost(entry: &Value) -> usize {
+  let printed = printed(entry);
+
+  printed.chars().count() + printed.lines().count() * NESTED + 2
 }
 
 struct Listed {
@@ -79,12 +89,12 @@ impl Listed {
     self.carrying(0, total, total, room)
   }
 
-  // How many of its entries stand within `share` characters, and what they take, a comma each.
+  // How many of its entries stand within `share` characters, and what they take.
   fn within(&self, share: usize, at_least_one: bool) -> (usize, usize) {
     let mut used = 0;
 
     for (taken, entry) in self.entries.iter().enumerate() {
-      let cost = length(entry) + 1;
+      let cost = cost(entry);
 
       if used + cost > share && !(at_least_one && taken == 0) {
         return (taken, used);
@@ -103,7 +113,7 @@ impl Listed {
 pub(crate) fn fitted(index: ReferenceIndex, from: usize, chosen: bool, room: Option<i64>) -> Value {
   let listed: Vec<Listed> = index.groups.into_iter().map(|group| Listed::new(group, from)).collect();
   let frames: Vec<Value> = listed.iter().map(|group| group.frame(room)).collect();
-  let mut free = MOST.saturating_sub(length(&json!({ "groups": frames })));
+  let mut free = MOST.saturating_sub(printed(&json!({ "groups": frames })).chars().count());
   let mut taken = vec![0; listed.len()];
   let mut shortest: Vec<usize> = (0..listed.len()).collect();
 

@@ -271,7 +271,7 @@ folder with its own `tool.toml`, placed with the tool host and registered as the
   is a call with no room named and none read.
 - **Their answers** are the gate's, the index cut to size, as the result's structured content and its one text piece, and their refusals
   are told as the translator's are.
-- **The index's answer is cut to size by its tool:** at most 18,000 characters of JSON, each `holds` and `readWhen`
+- **The index's answer is cut to size by its tool:** at most 28,000 characters of JSON indented as `bmo use` prints it, each `holds` and `readWhen`
   at most 200 and `…`, and each group with `total` and `more`, null or how many entries are `left` and the
   arguments, `readOn`, that list them. With no `group` every group stands, the shortest given room first. `from`
   with no `group` is refused before the gate is asked.

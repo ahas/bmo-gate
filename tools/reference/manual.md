@@ -17,7 +17,7 @@ Answer: `groups`, in order `system-documents`, `situation-rules`, `knowledge`, `
 session has not read), `hint` (what changed in the last three days, or null), `total` (entries it holds), `more` and
 `entries`, each `slug`, `holds`, `readWhen` (or null) and `path`.
 
-One answer holds at most 18,000 characters. `more` is null where nothing is left, else `left` (how many entries
+One answer holds at most 28,000 characters as `bmo use` prints it. `more` is null where nothing is left, else `left` (how many entries
 follow) and `readOn`, the arguments of the call that lists them. Without `group` every group stands and long ones are
 cut short. A `holds` or `readWhen` ending in `…` is cut: read the piece for the whole.
 

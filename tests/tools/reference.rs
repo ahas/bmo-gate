@@ -214,8 +214,8 @@ async fn a_persons_run_and_a_run_in_no_room_are_refused() {
   assert!(gate.seen().is_empty(), "nothing went to the gate");
 }
 
-// The most characters the index tool answers.
-const MOST: usize = 18_000;
+// The most characters of an index as printed: under the 30,000 a shell shows whole.
+const MOST: usize = 28_000;
 
 // A group of the gate's index holding `count` entries, each far longer than a listed line.
 fn long_group(name: &str, count: usize) -> Value {
@@ -236,7 +236,10 @@ async fn listed(gate: &Stub, arguments: Value) -> Value {
   let result = answer(&call(INDEX, arguments, variables), nothing).await.unwrap();
 
   assert_eq!(result["isError"], false, "{result}");
-  assert!(result["content"][0]["text"].as_str().unwrap().chars().count() <= MOST);
+  // Measured indented, as `bmo use` prints it.
+  let printed = serde_json::to_string_pretty(&result["structuredContent"]).unwrap();
+
+  assert!(printed.chars().count() <= MOST, "{}", printed.chars().count());
 
   result["structuredContent"].clone()
 }
@@ -328,4 +331,23 @@ async fn a_group_is_read_on_to_its_end_by_what_each_answer_says() {
 
   assert_eq!(result["isError"], true, "{result}");
   assert_eq!(gate.seen().len(), asked, "nothing went to the gate");
+}
+
+#[tokio::test]
+async fn hundreds_of_short_entries_are_bounded_as_they_are_printed() {
+  let gate = Stub::start().await;
+  let entries: Vec<Value> = (0..600)
+    .map(|at| json!({ "slug": format!("{at}"), "holds": "a", "readWhen": null, "path": format!("p/{at}") }))
+    .collect();
+
+  gate.answer(
+    Method::GET,
+    "/reference/index",
+    200,
+    json!({ "groups": [{ "group": "people", "unread": 600, "hint": null, "entries": entries }] }),
+  );
+
+  for arguments in [json!({}), json!({ "group": "people" })] {
+    listed(&gate, arguments).await;
+  }
 }
