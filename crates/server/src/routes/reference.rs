@@ -150,10 +150,17 @@ pub async fn index(
 
   let session = asked.session.as_deref().filter(|session| !session.trim().is_empty());
   let audience = asked.audience.map(audience_of);
-  let groups =
-    gate_index::index(&app.reference, &reading, asked.room, session, audience, gate_store::records::now())
-      .await
-      .map_err(unanswered)?;
+  let groups = gate_index::index(
+    &app.reference,
+    &reading,
+    asked.room,
+    session,
+    audience,
+    asked.group.as_deref(),
+    gate_store::records::now(),
+  )
+  .await
+  .map_err(unanswered)?;
 
   Ok(Json(ReferenceIndex {
     groups: groups

@@ -126,7 +126,7 @@ It answers `entries`, each `path`, `text` and `source` (`document`, `person`, `s
 
 | Route | Query | Answer |
 |---|---|---|
-| `GET /reference/index` | `session?`, `room`, `agent`, `audience?`, `elsewhere?` | `groups`, each `group`, `unread`, `hint` (or null) and `entries`, each `slug`, `holds`, `readWhen` (or null) and `path`, the path a piece read of it is recorded under among the session's loads |
+| `GET /reference/index` | `session?`, `room`, `agent`, `audience?`, `elsewhere?`, `group?` | `groups` (all, or the one `group` names, every entry whole), each `group`, `unread`, `hint` (or null) and `entries`, each `slug`, `holds`, `readWhen` (or null) and `path`, the path a piece read of it is recorded under among the session's loads |
 | `GET /reference/pieces/{slug}` | `room`, `group`, `session?`, `agent`, `audience?`, `elsewhere?` | `slug`, `group`, `path`, `text` |
 | `GET /reference/search` | `q`, `room`, `limit?` (8 where absent, at most 24), `agent`, `audience?`, `elsewhere?` | `entries`, each `slug`, `group`, `holds`, `readWhen` (or null) |
 
@@ -258,7 +258,7 @@ folder with its own `tool.toml`, placed with the tool host and registered as the
 | Entry | Capability | Reached by | What it does |
 |---|---|---|---|
 | `gate/translate` | `gate.translate` | `call`: it is read-only | Translates `texts` into `language` through `POST /translations` (「Translations」) and answers the readings |
-| `gate/reference_index` | `gate.reference` | `call`: it is read-only | The brain's index for `room` and the call's session, through `GET /reference/index` (「Reference」) |
+| `gate/reference_index` | `gate.reference` | `call`: it is read-only | The brain's index for `room` and the call's session, or one `group` of it from its entry `from`, through `GET /reference/index` (「Reference」), cut to size |
 | `gate/reference_piece` | `gate.reference` | `call` | One piece by `slug` and `group` in `room`, through `GET /reference/pieces/{slug}`, recorded among the session's loads |
 | `gate/reference_search` | `gate.reference` | `call`: it is read-only | The entries whose words match `query` in `room`, at most `limit`, through `GET /reference/search` |
 
@@ -269,8 +269,12 @@ folder with its own `tool.toml`, placed with the tool host and registered as the
   the value is blank, it is read as every other variable of the call is (「What a placed tool reads of its record」).
   Room `0` is no room. A call with no agent is refused, so an answer is only ever the calling agent's own, and so
   is a call with no room named and none read.
-- **Their answers** are the gate's, as the result's structured content and its one text piece, and their refusals
+- **Their answers** are the gate's, the index cut to size, as the result's structured content and its one text piece, and their refusals
   are told as the translator's are.
+- **The index's answer is cut to size by its tool:** at most 18,000 characters of JSON, each `holds` and `readWhen`
+  at most 200 and `…`, and each group with `total` and `more`, null or how many entries are `left` and the
+  arguments, `readOn`, that list them. With no `group` every group stands, the shortest given room first. `from`
+  with no `group` is refused before the gate is asked.
 - **A call waits for the gate's answer** however long it takes: the manifests name no timeout, and the tool host
   keeps no clock on a call (its `docs/api.md`, 「The manifest」).
 

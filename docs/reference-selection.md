@@ -225,7 +225,7 @@ is written or counted in the partner's brain.
 
 | Route | Query | Answer |
 |---|---|---|
-| `GET /reference/index` | `session?`, `room`, `agent`, `audience?`, `elsewhere?` | `groups`, each `group`, `unread`, `hint` and `entries` (each `slug`, `holds`, `readWhen`, `path`) |
+| `GET /reference/index` | `session?`, `room`, `agent`, `audience?`, `elsewhere?`, `group?` | `groups`, each `group`, `unread`, `hint` and `entries` (each `slug`, `holds`, `readWhen`, `path`) |
 | `GET /reference/pieces/{slug}` | `room`, `group`, `session?`, `agent`, `audience?`, `elsewhere?` | `slug`, `group`, `path`, `text` |
 | `GET /reference/search` | `q`, `room`, `limit?`, `agent`, `audience?`, `elsewhere?` | `entries`, each `slug`, `group`, `holds`, `readWhen` |
 
@@ -239,6 +239,9 @@ is written or counted in the partner's brain.
   whole). Every other group is the named
   agent's own brain's (「Whose reference it is」), and the audience changes nothing of it; an agent keeping no brain is
   answered no group at all.
+- **One group** is answered alone where `group` names it, and only that one is read. The route answers every entry
+  whole; `gate/reference_index` cuts its answer to a size read in one call (`docs/api.md`, 「The tools a tool host
+  places」).
 - **An entry** is the row's `slug`, what it `holds`, when to read it, `readWhen`, and its `path`, the path a piece
   read of it is recorded under among the session's loads, which is how a caller names what a session read. A knowledge piece's or a
   document's title is split where it says when it is needed — at "; needed", "; consulted" and their kin up to the

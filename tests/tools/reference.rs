@@ -40,7 +40,11 @@ async fn the_index_a_piece_and_a_search_go_to_the_gate_for_the_turns_room_and_se
   let result = answer(&call(INDEX, json!({}), variables.clone()), nothing).await.unwrap();
 
   assert_eq!(result["isError"], false);
-  assert_eq!(result["structuredContent"], index);
+  let mut listed = index.clone();
+  listed["groups"][0]["total"] = json!(1);
+  listed["groups"][0]["more"] = Value::Null;
+
+  assert_eq!(result["structuredContent"], listed);
 
   let result = answer(
     &call(PIECE, json!({ "slug": "release", "group": "knowledge" }), variables.clone()),
@@ -208,4 +212,120 @@ async fn a_persons_run_and_a_run_in_no_room_are_refused() {
   }
 
   assert!(gate.seen().is_empty(), "nothing went to the gate");
+}
+
+// The most characters the index tool answers.
+const MOST: usize = 18_000;
+
+// A group of the gate's index holding `count` entries, each far longer than a listed line.
+fn long_group(name: &str, count: usize) -> Value {
+  let entries: Vec<Value> = (0..count)
+    .map(|at| {
+      let text = "a \"quoted\" line\n".repeat(if at % 50 == 0 { 400 } else { 20 });
+
+      json!({ "slug": format!("{name}-{at}"), "holds": text, "readWhen": text, "path": format!("{name}/{at}.md") })
+    })
+    .collect();
+
+  json!({ "group": name, "unread": count, "hint": null, "entries": entries })
+}
+
+async fn listed(gate: &Stub, arguments: Value) -> Value {
+  let variables =
+    json!({ ADDRESS: gate.address, TOKEN: "a-token", "BMO_RUN_AGENT": "agent-a", "BMO_RUN_CHAT": "-500" });
+  let result = answer(&call(INDEX, arguments, variables), nothing).await.unwrap();
+
+  assert_eq!(result["isError"], false, "{result}");
+  assert!(result["content"][0]["text"].as_str().unwrap().chars().count() <= MOST);
+
+  result["structuredContent"].clone()
+}
+
+#[tokio::test]
+async fn an_index_of_any_size_is_answered_within_the_bound_with_every_group_and_what_is_left() {
+  let gate = Stub::start().await;
+  let sizes = [
+    ("system-documents", 2),
+    ("situation-rules", 2_000),
+    ("knowledge", 30),
+    ("people", 0),
+    ("room-memories", 5_000),
+    ("organisation", 1),
+    ("shared", 300),
+    ("service-instructions", 60),
+  ];
+  let groups: Vec<Value> = sizes.iter().map(|(name, count)| long_group(name, *count)).collect();
+
+  gate.answer(Method::GET, "/reference/index", 200, json!({ "groups": groups }));
+
+  let index = listed(&gate, json!({})).await;
+  let answered = index["groups"].as_array().unwrap();
+
+  assert_eq!(answered.len(), sizes.len());
+
+  for (group, (name, count)) in answered.iter().zip(sizes) {
+    let given = group["entries"].as_array().unwrap().len();
+    let left = group["more"]["left"].as_u64().unwrap_or(0) as usize;
+
+    assert_eq!((group["group"].as_str(), given + left), (Some(name), count), "{group}");
+
+    if left > 0 {
+      assert_eq!(group["more"]["readOn"], json!({ "group": name, "from": given }));
+    }
+  }
+
+  assert_eq!(answered[0]["more"], Value::Null, "a short group stands whole");
+}
+
+#[tokio::test]
+async fn a_group_is_read_on_to_its_end_by_what_each_answer_says() {
+  let gate = Stub::start().await;
+
+  gate.answer(
+    Method::GET,
+    "/reference/index",
+    200,
+    json!({ "groups": [long_group("room-memories", 200)] }),
+  );
+
+  let mut arguments = json!({ "group": "room-memories", "room": -600 });
+  let mut slugs = vec![];
+
+  loop {
+    let index = listed(&gate, arguments).await;
+    let group = &index["groups"][0];
+
+    slugs.extend(
+      group["entries"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|entry| entry["slug"].as_str().unwrap().to_owned()),
+    );
+
+    if group["more"].is_null() {
+      break;
+    }
+
+    arguments = group["more"]["readOn"].clone();
+    assert_eq!(arguments["room"], -600);
+    assert_eq!(arguments["from"], slugs.len(), "the read moves on");
+  }
+
+  assert_eq!(slugs, (0..200).map(|at| format!("room-memories-{at}")).collect::<Vec<_>>());
+  assert!(
+    gate.seen().iter().all(|seen| seen
+      .query
+      .as_deref()
+      .unwrap_or_default()
+      .contains("group=room-memories"))
+  );
+
+  let asked = gate.seen().len();
+  let variables =
+    json!({ ADDRESS: gate.address, TOKEN: "a-token", "BMO_RUN_AGENT": "agent-a", "BMO_RUN_CHAT": "-500" });
+  let result = answer(&call(INDEX, json!({ "from": 0 }), variables), nothing).await.unwrap();
+
+  assert_eq!(result["isError"], true, "{result}");
+  assert_eq!(gate.seen().len(), asked, "nothing went to the gate");
 }

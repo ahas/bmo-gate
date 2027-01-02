@@ -379,6 +379,9 @@ pub struct ReferenceIndexQuery {
   /// out, and only what they share of no room is read.
   #[serde(default, skip_serializing_if = "std::ops::Not::not")]
   pub elsewhere: bool,
+  /// The one group to answer; every group where absent.
+  #[serde(default, skip_serializing_if = "Option::is_none")]
+  pub group: Option<String>,
 }
 
 /// One entry of the index: its slug, what it holds and when it is read, null where its title says not.

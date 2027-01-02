@@ -233,7 +233,7 @@ pub fn document() -> Value {
     "/reference/index",
     "reference_index",
     "Reference",
-    "The brain's index for an agent in a room, read from that agent's own brain for the organisation group the org brains of its owner's units, and for the shared group what its memory partners' brains share and for the service-instructions group what services left in its own: eight groups, each its unread count against the session's loads, its hint and its entries; no group where the agent keeps no brain.",
+    "The brain's index for an agent in a room, read from that agent's own brain for the organisation group the org brains of its owner's units, and for the shared group what its memory partners' brains share and for the service-instructions group what services left in its own: eight groups, or the one group names, each its unread count against the session's loads, its hint and its entries, every entry whole; no group where the agent keeps no brain.",
     vec![],
     Some(query_of::<ReferenceIndexQuery>),
     None,

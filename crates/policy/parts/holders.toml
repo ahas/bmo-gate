@@ -2,7 +2,7 @@
 # holders' sheet a turn carries. How much the sheet holds stands in reference.toml; the rows are the brain's.
 
 # The line on what is not even named (`{count}` how many groups of rows).
-closing = "- … {count} more service instructions are not named here. gate/reference_index lists every one under service-instructions; read one there when its situation comes."
+closing = "- … {count} more service instructions are not named here. gate/reference_index with group service-instructions lists them; when the situation of one comes, read it with gate/reference_piece."
 
 # The holders' sheet: its head line, and one line a row a holder left (`{holder}` the holder's key, `{id}` the
 # row's number, `{text}` its words).

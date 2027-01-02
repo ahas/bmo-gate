@@ -275,18 +275,28 @@ async fn held(reference: &Reference, session: Option<&str>) -> Result<HashSet<St
   Ok(loads.into_iter().map(|load| load.path).collect())
 }
 
-/// The index in the room for the supervisor `reading` names: every group in order, each with its unread count
-/// against the session's loads and its hint, the org brains read for `audience`, none to read the room's; no group
-/// at all where the agent keeps no brain.
+/// The index in the room for the supervisor `reading` names: every group in order, or the one `only` names, each
+/// with its unread count against the session's loads and its hint, the org brains read for `audience`, none to read
+/// the room's; no group at all where the agent keeps no brain.
 pub async fn index(
   reference: &Reference,
   reading: &Reading,
   chat_id: i64,
   session: Option<&str>,
   audience: Option<Audience>,
+  only: Option<&str>,
   now: i64,
 ) -> Result<Vec<Group>, Unanswered> {
   let key = &reading.key;
+  let asked = match only {
+    Some(name) => vec![
+      GROUPS
+        .into_iter()
+        .find(|group| *group == name)
+        .ok_or_else(|| Unanswered::NoGroup(name.to_owned()))?,
+    ],
+    None => GROUPS.to_vec(),
+  };
 
   if !reference.brain.kept(key).await.map_err(Unanswered::Unit)? {
     return Ok(vec![]);
@@ -295,7 +305,7 @@ pub async fn index(
   let held = held(reference, session).await?;
   let mut groups = vec![];
 
-  for group in GROUPS {
+  for group in asked {
     let entries = entries(reference, reading, chat_id, group, audience).await?;
     let unread = entries.iter().filter(|entry| !held.contains(&entry.path)).count();
     let changed = entries

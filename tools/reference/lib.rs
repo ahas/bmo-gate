@@ -3,7 +3,9 @@
 //! put to the gate's reference routes at the address the record carries, under agency's key and once more under the
 //! token the record carries where the key is refused, for the agent, room and session of the send the call is made in,
 //! and answered as a tool result. A call that names no agent is refused, so an answer is only ever the calling agent's
-//! own brain's.
+//! own brain's. The gate's index is answered whole; the tool cuts it to a size one call can be read in.
+
+mod fit;
 
 use bmo_gate_client::{ClientFailure, ReferenceIndexQuery, ReferencePieceQuery, ReferenceSearchQuery};
 use gate_tool_call::{failed, read, refusal, result};
@@ -28,6 +30,10 @@ pub const SESSION: &str = "BMO_RUN_SESSION";
 struct IndexArguments {
   #[serde(default)]
   room: Option<i64>,
+  #[serde(default)]
+  group: Option<String>,
+  #[serde(default)]
+  from: Option<usize>,
 }
 
 #[derive(Deserialize)]
@@ -88,6 +94,9 @@ pub async fn answer(asked: &str, environment: impl Fn(&str) -> Option<String>) -
         Ok(given) => given,
         Err(refused) => return Ok(refused),
       };
+      if given.from.is_some() && given.group.is_none() {
+        return Ok(refusal("`from` counts the entries of one group: name that `group` too.".to_owned()));
+      }
       let Some(room) = room_of(given.room) else { return Ok(no_room()) };
 
       let query = ReferenceIndexQuery {
@@ -96,13 +105,14 @@ pub async fn answer(asked: &str, environment: impl Fn(&str) -> Option<String>) -
         agent,
         audience: None,
         elsewhere: elsewhere(given.room),
+        group: given.group,
       };
       let query = &query;
 
       gate
         .call("reference index", &address, |client| async move { client.reference_index(query).await })
         .await
-        .map(|index| serde_json::to_value(index).unwrap_or_default())
+        .map(|index| fit::fitted(index, given.from.unwrap_or(0), query.group.is_some(), given.room))
     }
     PIECE => {
       let given: PieceArguments = match arguments(given) {

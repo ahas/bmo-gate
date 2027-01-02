@@ -84,6 +84,15 @@ async fn the_index_counts_what_the_session_read_a_piece_records_its_read_and_a_s
   assert_eq!(knowledge["entries"][0]["slug"], "deploy-notes");
   assert_eq!(knowledge["entries"][0]["holds"], "how a deploy goes");
 
+  let (status, chosen) = ground
+    .get(&format!(
+      "/reference/index?room={ROOM}&agent=the-chat-agent&session=session-a&group=knowledge"
+    ))
+    .await;
+
+  assert_eq!(status, StatusCode::OK, "{chosen}");
+  assert_eq!(chosen["groups"], json!([knowledge]));
+
   let (status, piece) = ground
     .get(&format!(
       "/reference/pieces/deploy-notes?room={ROOM}&agent=the-chat-agent&group=knowledge&session=session-a"
@@ -108,6 +117,10 @@ async fn the_index_counts_what_the_session_read_a_piece_records_its_read_and_a_s
   assert_eq!(found["entries"][0]["group"], "knowledge");
 
   for (asked, code) in [
+    (
+      format!("/reference/index?room={ROOM}&agent=the-chat-agent&group=no-group"),
+      StatusCode::BAD_REQUEST,
+    ),
     (
       format!("/reference/pieces/no-such?room={ROOM}&agent=the-chat-agent&group=knowledge"),
       StatusCode::NOT_FOUND,

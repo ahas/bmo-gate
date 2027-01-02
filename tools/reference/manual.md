@@ -10,14 +10,21 @@ the turn's room. In another room, `shared` holds only what your partners hold ab
 
 ## gate/reference_index
 
-Arguments: `room`.
+Arguments: `group` (the one group to list), `from` (how many of its entries to skip; only beside `group`), `room`.
 
 Answer: `groups`, in order `system-documents`, `situation-rules`, `knowledge`, `people`, `room-memories`,
-`organisation`, `shared`, `service-instructions`; each has `group`, `unread` (entries this session has not read), `hint` (what changed in the last
-three days, or null) and `entries`, each `slug`, `holds`, `readWhen` (or null) and `path`.
+`organisation`, `shared`, `service-instructions`, or the one `group` named; each has `group`, `unread` (entries this
+session has not read), `hint` (what changed in the last three days, or null), `total` (entries it holds), `more` and
+`entries`, each `slug`, `holds`, `readWhen` (or null) and `path`.
+
+One answer holds at most 18,000 characters. `more` is null where nothing is left, else `left` (how many entries
+follow) and `readOn`, the arguments of the call that lists them. Without `group` every group stands and long ones are
+cut short. A `holds` or `readWhen` ending in `…` is cut: read the piece for the whole.
 
 ```
 bmo use gate/reference_index --json '{}'
+bmo use gate/reference_index --json '{"group": "service-instructions"}'
+bmo use gate/reference_index --json '{"group": "room-memories", "from": 40}'
 ```
 
 ## gate/reference_piece
@@ -50,6 +57,7 @@ An answer with `isError: true` is a refusal; its text says why.
 |---|---|
 | `The arguments do not read` | Fix the arguments to the schema. |
 | `The call names no room ...` | Pass `room`. |
+| `` `from` counts the entries of one group ... `` | Pass the `group` too, or drop `from`. |
 | `The record names no agent in BMO_RUN_AGENT, ...` | The call was made outside an agent's send; the index cannot be read here. Answer without it and say so; do not retry. |
 | `The gate refused the call with 400 bad-request` | Use a `group` from the list, a non-empty `query`, `limit` 1 to 24. |
 | `The gate refused the call with 404 not-found` | The slug is not in that group; read the index again. |

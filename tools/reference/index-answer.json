@@ -20,6 +20,44 @@
             ],
             "description": "What changed in the last three days, or null."
           },
+          "total": {
+            "type": "integer",
+            "description": "How many entries the group holds."
+          },
+          "more": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "The entries after the ones given, or null where none are left: call the index again with `readOn` as its arguments.",
+            "properties": {
+              "left": {
+                "type": "integer"
+              },
+              "readOn": {
+                "type": "object",
+                "properties": {
+                  "group": {
+                    "type": "string"
+                  },
+                  "from": {
+                    "type": "integer"
+                  },
+                  "room": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "group",
+                  "from"
+                ]
+              }
+            },
+            "required": [
+              "left",
+              "readOn"
+            ]
+          },
           "entries": {
             "type": "array",
             "items": {
@@ -55,6 +93,8 @@
           "group",
           "unread",
           "hint",
+          "total",
+          "more",
           "entries"
         ]
       }
