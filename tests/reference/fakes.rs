@@ -55,6 +55,7 @@ pub fn held_row(id: i64, holder: &str, key: &str, text: &str) -> HeldRow {
     key: Some(key.into()),
     text: text.into(),
     nodes: vec![],
+    situations: vec![],
   }
 }
 

@@ -4,8 +4,8 @@
 
 use gate_policy::reference::REFERENCE;
 use gate_ports::audience::Audience;
-use gate_ports::brain::{Event, HeldRow, Instruction, InstructionAsk, Sheet};
-use gate_reference::holders::SHEET_PATH;
+use gate_ports::brain::{Event, HeldRow, Instruction, InstructionAsk, Sheet, Situation};
+use gate_reference::holders::{REST_PATH, SHEET_PATH};
 use gate_reference::road::{Turn, handed, held_sheet};
 use gate_reference::{Entry, SituationTurn, Source};
 
@@ -63,13 +63,14 @@ fn holders_sheet(entries: &[Entry]) -> &Entry {
     .expect("a turn is handed the holders' sheet")
 }
 
-// The holder and row number each line of a sheet names, in the order they stand.
+// The holder and row number each whole row of a sheet names, in the order they stand.
 fn held_marks(text: &str) -> Vec<String> {
   text
     .lines()
     .skip(1)
     .filter_map(|line| line.strip_prefix("- ["))
     .filter_map(|line| line.split_once("] ").map(|(mark, _)| mark.to_owned()))
+    .filter(|mark| mark.contains(" #"))
     .collect()
 }
 
@@ -226,47 +227,109 @@ async fn held_rows_stand_on_a_turn_that_holds_nothing_else() {
   assert_eq!(entries.iter().map(|entry| entry.path.as_str()).collect::<Vec<_>>(), [SHEET_PATH]);
 }
 
-#[tokio::test]
-async fn the_holders_sheet_leaves_out_a_row_that_does_not_fit_whole() {
-  let ground = ground("holders-ceiling").await;
-  let over = format!("{}ends.", "longw".repeat(REFERENCE.holder_chars / 2));
+// A row declared on a situation of these words.
+fn called(mut row: HeldRow, when: &str) -> HeldRow {
+  row.situations.push(Situation {
+    node: 2,
+    text: when.into(),
+  });
 
-  ground.brain.held_rows.lock().unwrap().extend([
-    held_row(910, "holder-a", "rule-1", "One short standing rule."),
-    held_row(911, "holder-b", "rule-1", &over),
-  ]);
+  row
+}
 
-  let handed = handed(&ground.reference, &turn()).await;
-  let held = holders_sheet(&handed);
-  let lines: Vec<&str> = held.text.lines().collect();
+// A row so many characters long.
+fn sized(id: i64, holder: &str, key: &str, size: usize) -> HeldRow {
+  held_row(id, holder, key, &"w".repeat(size))
+}
 
-  assert_eq!(lines.len(), 2, "only the row that fits stands, and stands whole");
-  assert_eq!(lines[1], "- [holder-a #910] One short standing rule.");
-  assert!(!held.text.contains("longw"), "a row over the ceiling is not cut in half");
-  assert!(held.text.chars().count() <= REFERENCE.holder_chars);
+// The sheet a turn is handed with these rows standing, held to the ceiling.
+async fn sheet_of(ground: &Ground, rows: Vec<HeldRow>) -> String {
+  *ground.brain.held_rows.lock().unwrap() = rows;
+
+  let text = holders_sheet(&handed(&ground.reference, &turn()).await).text.clone();
+
+  assert!(text.chars().count() <= REFERENCE.holder_chars);
+
+  text
+}
+
+// The names a sheet's lines give the groups that do not stand whole.
+fn named(text: &str) -> Vec<&str> {
+  text
+    .lines()
+    .filter(|line| !line.starts_with("- [") && !line.starts_with("- …"))
+    .filter_map(|line| line.strip_prefix("- "))
+    .filter_map(|line| line.split_once(" (").map(|(slug, _)| slug))
+    .collect()
 }
 
 #[tokio::test]
-async fn the_holders_sheet_takes_a_row_of_every_holder_before_one_holders_further_rows() {
-  let ground = ground("holders-rounds").await;
-  let long = "w".repeat(REFERENCE.holder_chars / 10);
+async fn a_row_over_the_ceiling_is_named_with_its_situation() {
+  let ground = ground("holders-ceiling").await;
+  let over = "longw".repeat(REFERENCE.holder_chars / 2);
+  let text = sheet_of(
+    &ground,
+    vec![
+      held_row(910, "holder-a", "rule-1", "One short standing rule."),
+      called(held_row(911, "holder-b", "rule-1", &over), "When a deploy is asked."),
+    ],
+  )
+  .await;
 
-  ground
-    .brain
-    .held_rows
-    .lock()
-    .unwrap()
-    .extend((940..960).map(|id| held_row(id, "holder-a", "rule", &long)));
-  ground.brain.held_rows.lock().unwrap().push(held_row(990, "holder-z", "rule", &long));
+  assert_eq!(held_marks(&text), ["holder-a #910"]);
+  assert!(text.lines().any(|line| line == "- holder-b:rule-1 (holder-b): When a deploy is asked."));
+  assert!(!text.contains("longw"), "a row over the ceiling is not cut in half");
+}
 
-  let handed = handed(&ground.reference, &turn()).await;
-  let held = holders_sheet(&handed);
-  let mut expected: Vec<String> = (940..948).map(|id| format!("holder-a #{id}")).collect();
+#[tokio::test]
+async fn a_holder_s_long_group_pushes_no_shorter_group_of_another_out() {
+  let ground = ground("holders-long").await;
+  let rows = |size| {
+    vec![
+      sized(940, "holder-a", "one", 3000),
+      sized(941, "holder-b", "two", size),
+      sized(942, "holder-c", "three", 4000),
+    ]
+  };
 
-  expected.push("holder-z #990".into());
+  assert_eq!(held_marks(&sheet_of(&ground, rows(4500)).await).len(), 3);
 
-  assert_eq!(held_marks(&held.text), expected);
-  assert!(held.text.chars().count() <= REFERENCE.holder_chars);
+  let text = sheet_of(&ground, rows(20000)).await;
+
+  assert_eq!(held_marks(&text), ["holder-a #940", "holder-c #942"]);
+  assert_eq!(named(&text), ["two"]);
+}
+
+#[tokio::test]
+async fn the_rows_under_one_key_stand_whole_together_or_are_named_alone() {
+  let ground = ground("holders-group").await;
+  let rows = |size| {
+    let mut rows = vec![
+      held_row(950, "holder-a", "projects", "The projects written in these rows."),
+      held_row(990, "holder-b", "mail", "Send mail from the shared box."),
+    ];
+
+    rows.extend((951..=960).map(|id| sized(id, "holder-a", &format!("projects.{id}"), size)));
+    rows
+  };
+
+  assert_eq!(held_marks(&sheet_of(&ground, rows(100)).await).len(), 12);
+
+  let text = sheet_of(&ground, rows(2000)).await;
+
+  assert_eq!(held_marks(&text), ["holder-b #990"]);
+  assert_eq!(named(&text), ["projects"]);
+}
+
+#[tokio::test]
+async fn the_groups_not_even_named_are_counted() {
+  let ground = ground("holders-count").await;
+  let rows = (1000..1200).map(|id| sized(id, "holder-a", &format!("rule-{id}"), 300)).collect();
+  let text = sheet_of(&ground, rows).await;
+  let unnamed = 200 - held_marks(&text).len() - named(&text).len();
+
+  assert!(unnamed > 0);
+  assert!(text.lines().last().unwrap().starts_with(&format!("- … {unnamed} more ")));
 }
 
 #[tokio::test]
@@ -377,15 +440,15 @@ async fn the_rules_of_a_room_push_no_held_instruction_over_the_ceiling() {
 }
 
 // A held row its holder declared on these nodes.
-fn declared(id: i64, nodes: &[i64]) -> HeldRow {
+fn declared(id: i64, key: &str, nodes: &[i64]) -> HeldRow {
   HeldRow {
     nodes: nodes.to_vec(),
-    ..held_row(id, "holder-a", "rule", "A rule.")
+    ..held_row(id, "holder-a", key, "A rule.")
   }
 }
 
 #[tokio::test]
-async fn a_session_s_launch_leaves_out_the_declared_rows_that_need_not_always_stand() {
+async fn a_session_s_launch_leaves_out_and_counts_the_declared_groups_that_need_not_always_stand() {
   let ground = ground("launch").await;
   let launch = Turn {
     chat_id: 0,
@@ -395,14 +458,17 @@ async fn a_session_s_launch_leaves_out_the_declared_rows_that_need_not_always_st
 
   *ground.brain.always.lock().unwrap() = Some(1);
   ground.brain.held_rows.lock().unwrap().extend([
-    declared(990, &[]),
-    declared(991, &[2]),
-    declared(992, &[2, 1]),
+    declared(990, "a", &[]),
+    declared(991, "b", &[2]),
+    declared(992, "c", &[2, 1]),
+    declared(993, "d", &[2]),
+    declared(994, "d.line", &[]),
   ]);
 
-  let marks = held_marks(&holders_sheet(&handed(&ground.reference, &launch).await).text);
+  let text = holders_sheet(&handed(&ground.reference, &launch).await).text.clone();
 
-  assert_eq!(marks, ["holder-a #990", "holder-a #992"]);
+  assert_eq!(held_marks(&text), ["holder-a #990", "holder-a #992", "holder-a #993", "holder-a #994"]);
+  assert!(text.lines().last().unwrap().starts_with("- … 1 more "));
 
   // A job's launch says its instruction's lines, and a room turn's sheet is left whole.
   let job = Turn {
@@ -410,8 +476,8 @@ async fn a_session_s_launch_leaves_out_the_declared_rows_that_need_not_always_st
     ..launch
   };
 
-  assert_eq!(held_marks(&holders_sheet(&handed(&ground.reference, &job).await).text).len(), 3);
-  assert_eq!(held_marks(&holders_sheet(&handed(&ground.reference, &turn()).await).text).len(), 3);
+  assert_eq!(held_marks(&holders_sheet(&handed(&ground.reference, &job).await).text).len(), 5);
+  assert_eq!(held_marks(&holders_sheet(&handed(&ground.reference, &turn()).await).text).len(), 5);
 
   *ground.brain.always_down.lock().unwrap() = true;
 
@@ -420,7 +486,44 @@ async fn a_session_s_launch_leaves_out_the_declared_rows_that_need_not_always_st
     ..job
   };
 
-  assert_eq!(held_marks(&holders_sheet(&handed(&ground.reference, &launch).await).text).len(), 3);
+  assert_eq!(held_marks(&holders_sheet(&handed(&ground.reference, &launch).await).text).len(), 5);
+
+  // A launch that leaves every group out still says so.
+  *ground.brain.always_down.lock().unwrap() = false;
+  *ground.brain.held_rows.lock().unwrap() = vec![declared(995, "a", &[2])];
+
+  let text = holders_sheet(&handed(&ground.reference, &launch).await).text.clone();
+
+  assert!(held_marks(&text).is_empty());
+  assert!(text.lines().last().unwrap().starts_with("- … 1 more "));
+}
+
+#[tokio::test]
+async fn a_recalled_row_brings_its_whole_group_or_the_group_s_name() {
+  let ground = ground("instructions-group").await;
+  let turn = spoken(&ground);
+  let rows = |size| {
+    vec![
+      held_row(950, "holder-a", "projects", "The projects written in these rows."),
+      sized(951, "holder-a", "projects.one", size),
+    ]
+  };
+
+  *ground.brain.instructions.lock().unwrap() =
+    vec![instruction(951, "fact", Some("holder-a"), "the line recalled")];
+  *ground.brain.held_rows.lock().unwrap() = rows(100);
+
+  let paths: Vec<String> =
+    handed(&ground.reference, &turn).await.into_iter().map(|entry| entry.path).collect();
+
+  assert_eq!(paths, ["holders/950.md", "holders/951.md"]);
+
+  *ground.brain.held_rows.lock().unwrap() = rows(REFERENCE.holder_chars);
+
+  let entries = handed(&ground.reference, &turn).await;
+
+  assert_eq!(entries.iter().map(|entry| entry.path.as_str()).collect::<Vec<_>>(), [REST_PATH]);
+  assert_eq!(named(&entries[0].text), ["projects"]);
 }
 
 // A speaker's sheet of so many facts, one line each.

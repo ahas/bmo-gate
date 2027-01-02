@@ -15,6 +15,8 @@ pub struct SheetLines {
 #[serde(deny_unknown_fields)]
 pub struct Holders {
   pub sheet: SheetLines,
+  pub names: SheetLines,
+  pub closing: String,
 }
 
 crate::part!(pub HOLDERS: Holders = "holders.toml");

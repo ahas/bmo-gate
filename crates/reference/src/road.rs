@@ -223,8 +223,8 @@ pub async fn handed(reference: &Reference, turn: &Turn) -> Vec<Entry> {
     .into_iter()
     .chain(partner_sheets)
     .chain(org_sheet)
-    .chain(holders_sheet)
     .chain(instructions.into_iter().map(|(_, entry)| entry))
+    .chain(holders_sheet)
     .chain(kept.into_iter().filter(|entry| memory.as_ref() != Some(entry)))
   {
     if seen.insert(entry.path.clone()) {

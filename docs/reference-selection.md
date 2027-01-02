@@ -169,21 +169,28 @@ is written or counted in the partner's brain.
 - **The instructions its words match,** on a turn that names a room and carries `lines`: the gate asks the
   brain's recall for instructions alone (the brain's `docs/design.md`, 「Recall」) by the lines, the room and the
   speakers, recording nothing, and hands each row it picks as an entry of its own under `holders/<id>.md`: a row a
-  holder left, a rule or a situation row. The rows a holder left are taken first, in rounds by holder, then the
-  rest, all under a ceiling of 12,000 characters; a row left out is logged, and the rows carried are recorded as
-  handed out. A rule an event of the turn already woke is not handed again.
+  holder left, a rule or a situation row. A recalled row a holder left brings its whole group (below). Those groups
+  are taken first, then the rest, all under a ceiling of 12,000 characters; the names of what does not stand whole
+  go under `holders/rest.md`, a rule left out is logged, and the rows carried are recorded as handed out. A rule an
+  event of the turn already woke is not handed again.
 - **What the services of the deployment left,** on a turn with no room or no lines, and on one whose recall fails or
   gives no answer in two seconds: every row a holder left standing in the turn's agent's own brain (the brain's
   `docs/design.md`, 「What a holder leaves」), as one sheet under `holders/sheet.md`: a head line naming it, then one
   line a row — its holder's key, the row's number and its words — the rows ordered by holder, then by the key the
-  holder gave the row, then by its number. The same ceiling of 12,000 characters takes the lines in rounds, each
-  holder's next row in each, and each line stands whole or not at all. A service's usage skill is one of these rows:
+  holder gave the row, then by its number. The same ceiling of 12,000 characters holds it. A service's usage skill is one of these rows:
   the line carried into the turn says when to reach for the whole of it, and the whole stands in the same brain under
   the same key, which the agent reads with its own memory tools. A session's launch, a turn with no room and no
   lines, leaves out of the sheet each row its holder declared on nodes and not tied to the node of every turn, since the recall
   of the session's prompts brings it (the brain's `docs/design.md`, 「Recall」); a tie a move gave leaves a row in the
-  sheet. Where that node cannot be read the
-  sheet stands whole.
+  sheet. A group is left out only where each of its rows would be, and the closing line counts it. Where that node
+  cannot be read no row is left out.
+- **Rows that are read together.** One holder's rows where one row's key continues another's after a dot are one
+  group, named by the topmost key, a row with no key alone under its number; a name two holders bear is written
+  `holder:name`. A group stands whole or not at all. Where not every group fits, each holder's groups are counted
+  from the shortest up, and all are given room in the order of what their holder's come to with them: first the
+  shorter of the whole group and a line naming it, its holder and the situations its rows declare (else its first
+  words), then the whole group where that still fits. A last line counts the groups not even named and those left to
+  the recall, and points to the index's `service-instructions` group, which holds every one.
 - **What its partners know of each speaker** (「What a partner shares」).
 - **Nothing else.** No knowledge, no lore, no other person's sheet and no undue memory attaches
   to a turn outside the instructions above: each stands in the index, for the agent to read where the turn needs it. What a room holds for its
@@ -221,13 +228,14 @@ is written or counted in the partner's brain.
 | `GET /reference/pieces/{slug}` | `room`, `group`, `session?`, `agent`, `audience?`, `elsewhere?` | `slug`, `group`, `path`, `text` |
 | `GET /reference/search` | `q`, `room`, `limit?`, `agent`, `audience?`, `elsewhere?` | `entries`, each `slug`, `group`, `holds`, `readWhen` |
 
-- **Seven groups, in this order:** `system-documents` (the lore of the agent's brain, in a room that reads it; the
+- **Eight groups, in this order:** `system-documents` (the lore of the agent's brain, in a room that reads it; the
   brain holds no row of a shipped reference document, so no index lists one), `situation-rules` (every rule the
   room's turns are read under that waits on a condition: the room's own rows and the global ones that reach it,
   each standing for its condition and what to do when it holds), `knowledge`, `people` (everyone
   the brain knows facts of in the room), `room-memories` (the room's standing memories), `organisation` (the org memories of the agent's subject beyond its org
-  sheet, read for the room's audience, 「What an organisation hands its members」) and `shared` (「What a partner
-  shares」). Every other group is the named
+  sheet, read for the room's audience, 「What an organisation hands its members」), `shared` (「What a partner
+  shares」) and `service-instructions` (every group of rows a holder left, 「What a turn is given」, each read
+  whole). Every other group is the named
   agent's own brain's (「Whose reference it is」), and the audience changes nothing of it; an agent keeping no brain is
   answered no group at all.
 - **An entry** is the row's `slug`, what it `holds`, when to read it, `readWhen`, and its `path`, the path a piece

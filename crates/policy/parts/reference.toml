@@ -17,9 +17,8 @@ sheet_lines = 8
 # 「What an organisation hands its members」).
 organisation_chars = 2000
 
-# What the holders' sheet may hold, in characters: its head line, then one line a row a holder left in the agent's
-# brain. Holders take turns at the room, one row each a round; a row whose line does not fit is left out whole, and
-# the lines stand by holder, key and number (docs/reference-selection.md, 「What a turn is given」).
+# What the instructions a turn carries may hold, in characters, the holders' sheet's head and closing lines among
+# them. A group of rows stands whole or is named alone (docs/reference-selection.md, 「What a turn is given」).
 holder_chars = 12000
 
 # How many of a room's due memories, the errands whose event has come, attach on a turn, the latest first.

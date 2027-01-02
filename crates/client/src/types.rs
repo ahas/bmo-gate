@@ -393,8 +393,8 @@ pub struct IndexEntry {
 }
 
 /// One group of the index: `system-documents`, `situation-rules`, `knowledge`, `people`, `room-memories`,
-/// `organisation` or `shared`, how many of its entries the session has not read, one sentence of what changed in the last three days or null, and its
-/// entries.
+/// `organisation`, `shared` or `service-instructions`, how many of its entries the session has not read, one sentence
+/// of what changed in the last three days or null, and its entries.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct IndexGroup {

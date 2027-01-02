@@ -76,6 +76,15 @@ pub struct HeldRow {
   pub text: String,
   /// The nodes that bring the row to mind where its holder declared it on nodes; none for any other row.
   pub nodes: Vec<i64>,
+  /// The situations its holder declared the row on.
+  pub situations: Vec<Situation>,
+}
+
+/// A situation a holder declared a row on: its node and the node's words.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Situation {
+  pub node: i64,
+  pub text: String,
 }
 
 /// What a room turn asks the brain's recall for the instructions of: the room, everyone who spoke, the turn's

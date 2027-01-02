@@ -1,5 +1,5 @@
 //! The brain's index as an agent reads it itself (`docs/reference-selection.md`, 「The index an agent reads」):
-//! seven groups of entries from the agent's own brain, its subject's org brains and what its partners' brains share
+//! eight groups of entries from the agent's own brain, its subject's org brains and what its partners' brains share
 //! (「Whose reference it is」), each
 //! entry what it holds and when it is read, the session's loads counted out of the unread, a piece read whole by its
 //! slug and recorded among the session's loads, and a search over every entry's words. An agent keeping no brain has
@@ -11,17 +11,17 @@ use std::sync::LazyLock;
 use bmo_text::js::bun_hash;
 use gate_ports::PortError;
 use gate_ports::audience::Audience;
-use gate_ports::brain::{Condition, Fragment, Load, MemoryRow, Reply};
+use gate_ports::brain::{BrainKey, Condition, Fragment, Load, MemoryRow, Reply};
 use regex::Regex;
 
 use crate::fragments;
 use crate::organisation::{self, UnitMemory};
 use crate::road::{KNOWLEDGE, LORE, PERSON_BOOK, SYSTEM_DOCUMENT, held_sheet};
 use crate::shared::{self, PartnerMemory};
-use crate::{Reading, Reference, memories};
+use crate::{Reading, Reference, holders, memories};
 
 /// The groups, in the order an index stands them in.
-pub const GROUPS: [&str; 7] = [
+pub const GROUPS: [&str; 8] = [
   "system-documents",
   "situation-rules",
   "knowledge",
@@ -29,6 +29,7 @@ pub const GROUPS: [&str; 7] = [
   "room-memories",
   "organisation",
   "shared",
+  "service-instructions",
 ];
 
 /// How long ago a change still makes a group's hint, in milliseconds: three days.
@@ -183,8 +184,33 @@ fn shared_entry(row: &PartnerMemory) -> IndexEntry {
   }
 }
 
+// One entry a group of the rows the services left, whole.
+async fn instruction_entries(reference: &Reference, key: &BrainKey) -> Result<Vec<IndexEntry>, Unanswered> {
+  let rows = reference.brain.held_rows(key).await.map_err(Unanswered::Unit)?;
+  let always = if rows.iter().all(|row| row.situations.is_empty()) {
+    None
+  } else {
+    holders::every_turn(reference, key).await.ok().flatten()
+  };
+
+  Ok(
+    holders::groups(&rows)
+      .iter()
+      .map(|group| IndexEntry {
+        slug: group.slug.clone(),
+        holds: format!("{}: {}", group.holder, group.title()),
+        read_when: Some(group.situations(always)).filter(|when| !when.is_empty()),
+        path: format!("holders/{}.md", group.slug),
+        changed_at: None,
+        body: Body::Text(group.lines().join("\n")),
+      })
+      .collect(),
+  )
+}
+
 /// One group's entries in the room for the supervisor `reading` names: its own brain's rows, for `organisation`
-/// those of its subject's org brains and for `shared` those its partners share, in the order the brain gives them. `audience` is whom the org brains are read
+/// those of its subject's org brains and for `shared` those its partners share and for `service-instructions` what
+/// holders left, in the order the brain gives them. `audience` is whom the org brains are read
 /// for, none to read the room's.
 pub async fn entries(
   reference: &Reference,
@@ -234,6 +260,7 @@ pub async fn entries(
       .iter()
       .map(shared_entry)
       .collect(),
+    "service-instructions" => instruction_entries(reference, key).await?,
     other => return Err(Unanswered::NoGroup(other.to_owned())),
   })
 }

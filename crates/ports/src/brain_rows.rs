@@ -9,7 +9,9 @@ use std::collections::BTreeMap;
 use serde::Deserialize;
 use serde_json::Value;
 
-use crate::brain::{Condition, Event, Fragment, HeldRow, Instruction, MemoryRow, OrgMemory, SharedRow};
+use crate::brain::{
+  Condition, Event, Fragment, HeldRow, Instruction, MemoryRow, OrgMemory, SharedRow, Situation,
+};
 
 /// A brain, as the brain lists it.
 #[derive(Clone, Debug, Default, Deserialize)]
@@ -389,7 +391,20 @@ pub fn held_row(memory: &Memory) -> Option<HeldRow> {
     key: memory.key.clone(),
     text: memory.text.clone(),
     nodes: declared_on(memory),
+    situations: declared_situations(memory),
   })
+}
+
+fn declared_situations(memory: &Memory) -> Vec<Situation> {
+  memory
+    .nodes
+    .iter()
+    .filter(|node| node.relation == "calls" && node.declared)
+    .map(|node| Situation {
+      node: node.id,
+      text: node.text.clone(),
+    })
+    .collect()
 }
 
 // The nodes that call a held row its holder declared on nodes, by the brain's reading of one: a declared tie

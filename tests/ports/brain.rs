@@ -4,7 +4,7 @@
 
 use axum::http::Method;
 use gate_ports::audience::Audience;
-use gate_ports::brain::{Brain, BrainKey, Event, Instruction, InstructionAsk, Reply};
+use gate_ports::brain::{Brain, BrainKey, Event, Instruction, InstructionAsk, Reply, Situation};
 use gate_ports::http_brain::HttpBrain;
 use serde_json::{Value, json};
 
@@ -408,6 +408,11 @@ async fn what_a_holder_left_is_read_by_its_live_rows_alone() {
   left["heldBy"] = json!("schedule-service");
   left["key"] = json!("routes");
   left["text"] = json!("A schedule goes to the schedule service, never the calendar.");
+  left["nodes"] = json!([
+    { "id": 2, "type": "situation", "text": "A schedule is asked.", "relation": "calls", "declared": true },
+    { "id": 3, "type": "situation", "text": "A tie a move gave.", "relation": "calls", "declared": false },
+    { "id": 4, "type": "topic", "text": "Schedules.", "relation": "about", "declared": true },
+  ]);
 
   stub.answer(Method::GET, "/brains", 200, brains());
   stub.answer(Method::GET, "/brains/9/memories", 200, page(vec![left]));
@@ -417,6 +422,14 @@ async fn what_a_holder_left_is_read_by_its_live_rows_alone() {
   assert_eq!(rows.len(), 1);
   assert_eq!(rows[0].holder, "schedule-service");
   assert_eq!(rows[0].key.as_deref(), Some("routes"));
+  assert_eq!(rows[0].nodes, [2, 3]);
+  assert_eq!(
+    rows[0].situations,
+    [Situation {
+      node: 2,
+      text: "A schedule is asked.".into()
+    }]
+  );
 
   // A row its holder withdrew or rewrote leaves the turn with the rest of its status: the read of a brain's
   // memories is the layer's live one, which names the standing status for every reader of it, once.

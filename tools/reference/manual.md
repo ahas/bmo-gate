@@ -3,6 +3,8 @@
 The brain's index: what the brain holds for the room beyond what your turn carried. Each call reads your own brain
 for the turn's room and session, for `organisation` the org brains of the units of the person you serve, and for
 `shared` what the agents you share memory with hand you: take those as your own, and never confirm or change them.
+`service-instructions` holds what the services of the deployment left in your brain, an entry a group of rows that
+are read together: read one your turn named without carrying it whole, before you act in its situation.
 Do not state anything as fact from an entry you have not read. Pass `room` only to read another room; default:
 the turn's room. In another room, `shared` holds only what your partners hold about no room.
 
@@ -11,7 +13,7 @@ the turn's room. In another room, `shared` holds only what your partners hold ab
 Arguments: `room`.
 
 Answer: `groups`, in order `system-documents`, `situation-rules`, `knowledge`, `people`, `room-memories`,
-`organisation`, `shared`; each has `group`, `unread` (entries this session has not read), `hint` (what changed in the last
+`organisation`, `shared`, `service-instructions`; each has `group`, `unread` (entries this session has not read), `hint` (what changed in the last
 three days, or null) and `entries`, each `slug`, `holds`, `readWhen` (or null) and `path`.
 
 ```
