@@ -954,13 +954,17 @@ async fn the_instructions_are_recalled_recording_nothing_and_read_in_the_order_c
         id: 22,
         kind: "fact".into(),
         holder: Some("holder-a".into()),
+        key: None,
         text: "First.".into(),
+        situations: vec![],
       },
       Instruction {
         id: 21,
         kind: "rule".into(),
         holder: None,
+        key: None,
         text: "Second.".into(),
+        situations: vec![],
       },
     ]
   );

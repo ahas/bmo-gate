@@ -319,10 +319,10 @@ fn with_recalled(mut held: Vec<HeldRow>, recalled: &[Instruction]) -> Vec<HeldRo
     Some(HeldRow {
       id: row.id,
       holder: row.holder.clone()?,
-      key: None,
+      key: row.key.clone(),
       text: row.text.clone(),
       nodes: vec![],
-      situations: vec![],
+      situations: row.situations.clone(),
     })
   }));
 
@@ -410,20 +410,35 @@ async fn recalled(
     // A token is some characters, so the brain's budget leaves the ceiling here to cut and to say what it cut.
     budget_tokens: REFERENCE.holder_chars,
   };
-  let reads =
-    async { tokio::try_join!(reference.brain.instructions(key, &ask), reference.brain.held_rows(key)) };
-
-  match tokio::time::timeout(WAIT, reads).await {
-    Ok(Ok((rows, held))) => Some(picked(reference, turn.chat_id, key, rows, held).await),
+  let (rows, held) = tokio::join!(
+    tokio::time::timeout(WAIT, reference.brain.instructions(key, &ask)),
+    tokio::time::timeout(WAIT, reference.brain.held_rows(key))
+  );
+  let rows = match rows {
+    Ok(Ok(rows)) => rows,
     Ok(Err(why)) => {
       eprintln!("reference: chat {} instructions could not be recalled: {why}", turn.chat_id);
-      None
+      return None;
     }
     Err(_) => {
       eprintln!("reference: chat {} recall gave no answer in {WAIT:?}", turn.chat_id);
-      None
+      return None;
     }
-  }
+  };
+  // Without the held rows the recalled ones are all that is known of their groups.
+  let held = match held {
+    Ok(Ok(held)) => held,
+    Ok(Err(why)) => {
+      eprintln!("reference: chat {} what a holder left could not be read: {why}", turn.chat_id);
+      vec![]
+    }
+    Err(_) => {
+      eprintln!("reference: chat {} what a holder left was not answered in {WAIT:?}", turn.chat_id);
+      vec![]
+    }
+  };
+
+  Some(picked(reference, turn.chat_id, key, rows, held).await)
 }
 
 // The sheet of these rows. A session's launch leaves to the recall of its prompts each group none of whose rows

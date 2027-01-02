@@ -72,6 +72,8 @@ pub struct FakeBrain {
   pub conditions: Mutex<Vec<Condition>>,
   pub woken: Mutex<Vec<MemoryRow>>,
   pub held_rows: Mutex<Vec<HeldRow>>,
+  /// Whether reading them fails.
+  pub held_down: Mutex<bool>,
   /// The instructions its recall picks.
   pub instructions: Mutex<Vec<Instruction>>,
   /// The node of what stands before every turn, and whether reading it fails.
@@ -196,6 +198,10 @@ impl Brain for FakeBrain {
     Box::pin(async move {
       if !self.reads(key) {
         return Ok(vec![]);
+      }
+
+      if *self.held_down.lock().unwrap() {
+        return shared_refused();
       }
 
       Ok(self.held_rows.lock().unwrap().clone())

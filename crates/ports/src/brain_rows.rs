@@ -425,7 +425,9 @@ pub fn instruction(memory: &Memory) -> Instruction {
     id: memory.id,
     kind: memory.kind.clone(),
     holder: memory.held_by.clone(),
+    key: memory.key.clone(),
     text: memory.text.clone(),
+    situations: declared_situations(memory),
   }
 }
 

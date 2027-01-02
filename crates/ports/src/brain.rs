@@ -104,7 +104,10 @@ pub struct Instruction {
   pub id: i64,
   pub kind: String,
   pub holder: Option<String>,
+  /// The key its holder gave the row and the situations it declared it on, as a held row's.
+  pub key: Option<String>,
   pub text: String,
+  pub situations: Vec<Situation>,
 }
 
 /// A row with a condition, as the brain's index lists it among the room's rules.

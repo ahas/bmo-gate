@@ -367,7 +367,9 @@ fn instruction(id: i64, kind: &str, holder: Option<&str>, text: &str) -> Instruc
     id,
     kind: kind.into(),
     holder: holder.map(str::to_owned),
+    key: None,
     text: text.into(),
+    situations: vec![],
   }
 }
 
@@ -407,6 +409,23 @@ async fn a_room_turn_is_handed_the_instructions_recall_picks_for_its_words_and_n
     }]
   );
   assert_eq!(recorded_hand_out(&ground).await, [960, 970]);
+}
+
+#[tokio::test]
+async fn a_recall_stands_where_what_the_holders_left_cannot_be_read() {
+  let ground = ground("instructions-held-down").await;
+  let turn = spoken(&ground);
+
+  *ground.brain.held_down.lock().unwrap() = true;
+  ground.brain.instructions.lock().unwrap().extend([
+    instruction(960, "fact", Some("holder-a"), "Say nothing of a deploy before its notice."),
+    instruction(970, "rule", None, "Deploys wait for the evening."),
+  ]);
+
+  let paths: Vec<String> =
+    handed(&ground.reference, &turn).await.into_iter().map(|entry| entry.path).collect();
+
+  assert_eq!(paths, ["holders/960.md", "holders/970.md"]);
 }
 
 #[tokio::test]

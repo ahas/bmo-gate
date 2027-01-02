@@ -169,7 +169,8 @@ is written or counted in the partner's brain.
 - **The instructions its words match,** on a turn that names a room and carries `lines`: the gate asks the
   brain's recall for instructions alone (the brain's `docs/design.md`, 「Recall」) by the lines, the room and the
   speakers, recording nothing, and hands each row it picks as an entry of its own under `holders/<id>.md`: a row a
-  holder left, a rule or a situation row. A recalled row a holder left brings its whole group (below). Those groups
+  holder left, a rule or a situation row. A recalled row a holder left brings its whole group (below); where the
+  rows holders left cannot be read, the recalled ones are all that is known of a group. Those groups
   are taken first, then the rest, all under a ceiling of 12,000 characters; the names of what does not stand whole
   go under `holders/rest.md`, a rule left out is logged, and the rows carried are recorded as handed out. A rule an
   event of the turn already woke is not handed again.
