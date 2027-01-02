@@ -9,7 +9,7 @@ use std::sync::{Arc, Mutex};
 use axum::Router;
 use axum::body::{Body, to_bytes};
 use axum::extract::{Request, State};
-use axum::http::{HeaderMap, Method, StatusCode, header};
+use axum::http::{HeaderMap, HeaderValue, Method, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use serde_json::Value;
 
@@ -49,6 +49,7 @@ struct Canned {
   status: StatusCode,
   kind: &'static str,
   body: String,
+  key_taken: bool,
 }
 
 #[derive(Clone, Default)]
@@ -111,7 +112,14 @@ async fn answer(State(shared): State<Shared>, request: Request) -> Response {
 
   match canned {
     Some(canned) => {
-      (canned.status, [(header::CONTENT_TYPE, canned.kind)], Body::from(canned.body)).into_response()
+      let mut answer =
+        (canned.status, [(header::CONTENT_TYPE, canned.kind)], Body::from(canned.body)).into_response();
+
+      if canned.key_taken {
+        answer.headers_mut().insert("key-taken", HeaderValue::from_static("1"));
+      }
+
+      answer
     }
     None => (
       StatusCode::NOT_FOUND,
@@ -165,6 +173,20 @@ impl Stub {
         status: StatusCode::from_u16(status).unwrap(),
         kind,
         body,
+        key_taken: false,
+      },
+    );
+  }
+
+  /// A refusal of 403 to a method and path that says the key was taken, as a unit refuses a person.
+  pub fn refuse_person(&self, method: Method, path: &str) {
+    self.shared.answers.lock().unwrap().insert(
+      (method, path.to_owned()),
+      Canned {
+        status: StatusCode::FORBIDDEN,
+        kind: "application/json",
+        body: r#"{"error":"the person may not","code":"forbidden"}"#.to_owned(),
+        key_taken: true,
       },
     );
   }

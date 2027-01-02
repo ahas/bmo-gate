@@ -39,7 +39,7 @@ pub async fn translate(path: &Path, args: TranslateArgs) -> Answered {
   };
   let ask = &ask;
   let read = credentials(&settings)?
-    .call(&settings.address, |client| async move { client.translate(ask).await })
+    .call("translate", &settings.address, |client| async move { client.translate(ask).await })
     .await
     .map_err(|why| Fault::failed(format!("{}: {why}", settings.address)))?;
 

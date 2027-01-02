@@ -310,6 +310,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "bmo-chain"
+version = "0.0.0"
+dependencies = [
+ "reqwest",
+ "serde",
+ "serde_json",
+ "tokio",
+ "toml",
+]
+
+[[package]]
 name = "bmo-gate"
 version = "0.0.0"
 dependencies = [
@@ -975,6 +986,7 @@ name = "gate-ports"
 version = "0.0.0"
 dependencies = [
  "bmo-app-transport",
+ "bmo-chain",
  "chrono",
  "futures-util",
  "gate-codes",
@@ -1017,6 +1029,7 @@ version = "0.0.0"
 dependencies = [
  "axum",
  "bmo-app-transport",
+ "bmo-chain",
  "bmo-gate-client",
  "futures-util",
  "gate-codes",

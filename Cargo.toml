@@ -12,6 +12,8 @@ license = "MIT"
 
 [workspace.dependencies]
 async-trait = "0.1.92"
+# The rule of a call made again under an old token, and the header a key taken is said in.
+bmo-chain = { path = "../../base/chat/chain" }
 # The road between units of one machine: the socket beside a port.
 bmo-app-transport = { path = "../../base/app-sdk/crates/transport" }
 # The adoption of an earlier record of migrations, and the query parameters of the API document.

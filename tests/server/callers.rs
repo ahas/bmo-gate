@@ -211,13 +211,78 @@ async fn a_key_holding_nothing_is_refused_on_every_class_of_route() {
     (Method::POST, "/stages/any/runs"),
     (Method::GET, "/trials"),
     (Method::POST, "/documents/translations"),
-    (Method::GET, "/nowhere"),
   ] {
     let (status, body) = ground.call_with(Some(NOBODY_KEY), method.clone(), path, Some(json!({}))).await;
 
     assert_eq!(status, StatusCode::FORBIDDEN, "{method} {path}: {body}");
     refused(&body, "forbidden");
   }
+}
+
+#[tokio::test]
+async fn a_path_no_route_serves_is_not_found_to_a_known_key_and_refused_to_an_unknown_one() {
+  let (ground, _accounts, _) = judged_over(Scratch::unread(), "callers-nowhere").await;
+
+  let (status, body) = ground.call_with(Some(NOBODY_KEY), Method::GET, "/nowhere", None).await;
+
+  assert_eq!(status, StatusCode::NOT_FOUND, "{body}");
+  refused(&body, "no-route");
+
+  let (status, body) = ground.call_with(Some("no-key-of_a_unit"), Method::GET, "/nowhere", None).await;
+
+  assert_eq!(status, StatusCode::FORBIDDEN, "{body}");
+  refused(&body, "forbidden");
+}
+
+// The calls the console makes of the gate, as the console's own test lists them (bmo-web,
+// client/tests/server/utils/gate-calls.test.ts): change that list, this one and `relations.toml` together.
+fn console_calls() -> [(Method, &'static str); 7] {
+  [
+    (Method::GET, "/gates"),
+    (Method::GET, "/judgements?roomId=1"),
+    (Method::GET, "/events"),
+    (Method::GET, "/documents/translations/parts?document=a&version=b&target=ko"),
+    (Method::GET, "/documents/translations/state?document=a&target=ko"),
+    (Method::POST, "/translations"),
+    (Method::POST, "/documents/translations"),
+  ]
+}
+
+#[tokio::test]
+async fn every_call_the_console_makes_passes_on_the_declared_relations_alone() {
+  let (ground, _accounts, _) = judged("callers-console").await;
+  let send = |key: &'static str, method: Method, path: &'static str| {
+    let request = ground
+      .client
+      .request(method, format!("{}{path}", ground.address))
+      .bearer_auth(key)
+      .header("Owner-Key", "7")
+      .json(&json!({}));
+
+    async move { request.send().await.unwrap() }
+  };
+
+  for (method, path) in console_calls() {
+    let answer = send(WEB_KEY, method.clone(), path).await;
+    let status = answer.status();
+
+    assert!(
+      ![StatusCode::FORBIDDEN, StatusCode::UNAUTHORIZED, StatusCode::NOT_FOUND].contains(&status),
+      "{method} {path}: {status}"
+    );
+    assert!(answer.headers().contains_key("key-taken"), "{method} {path}");
+  }
+
+  // The console asks every unit for a screen bundle, and the gate has none.
+  let answer = send(WEB_KEY, Method::GET, "/console-manifest").await;
+
+  assert_eq!(answer.status(), StatusCode::NOT_FOUND);
+  assert!(answer.headers().contains_key("key-taken"));
+
+  let answer = send(RECEIVER_KEY, Method::GET, "/gates").await;
+
+  assert_eq!(answer.status(), StatusCode::FORBIDDEN);
+  assert!(!answer.headers().contains_key("key-taken"), "a key holding too little is not taken");
 }
 
 #[tokio::test]

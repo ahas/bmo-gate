@@ -47,7 +47,9 @@ pub async fn answer(asked: &str, environment: impl Fn(&str) -> Option<String>) -
     note: None,
   };
   let asked = &asked;
-  let translated = gate.call(&address, |client| async move { client.translate(asked).await }).await;
+  let translated = gate
+    .call("translate", &address, |client| async move { client.translate(asked).await })
+    .await;
 
   Ok(match translated {
     Ok(readings) => result(serde_json::to_value(&readings).map_err(|error| error.to_string())?),

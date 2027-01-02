@@ -1,17 +1,16 @@
 //! How every port reaches its unit (`docs/boundary-api.md`, 「Calls the gate makes」): the unit's base address and
 //! token, a path built out of segments, a call waited for until it is answered or its connection is refused or
 //! broken, a call asked again for as long as the unit gives it no answer, and an answer read as the call's shape or
-//! as the unit's refusal. A call refused 401 or 403 under the gate's key is asked once more under the unit's old
-//! token where one is named; a unit that takes the key in `Caller-Key` beside its token is asked once more under the
-//! token alone.
+//! as the unit's refusal. A call whose key the unit refuses, 401 or a 403 carrying no `Key-Taken`, is asked once
+//! more under the unit's old token where one is named; a unit that takes the key in `Caller-Key` beside its token is
+//! asked once more under the token alone.
 
-use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
+use bmo_chain::{KEY_TAKEN, OldTokenLines, call_shape, refuses_key};
 use futures_util::{Stream, StreamExt};
 use gate_codes::Code;
-use reqwest::{Client, Method, RequestBuilder, Response, StatusCode, Url};
+use reqwest::{Client, Method, RequestBuilder, Response, Url};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
@@ -19,10 +18,8 @@ use serde_json::Value;
 /// The header a call names the key of the unit making it in.
 pub const CALLER_KEY: &str = "Caller-Key";
 
-/// Whether an answer of `status` refuses the credential the call was made under.
-fn refuses_credential(status: StatusCode) -> bool {
-  matches!(status, StatusCode::UNAUTHORIZED | StatusCode::FORBIDDEN)
-}
+/// The lines telling which calls were made again under an older credential, each told once a process.
+static OLD_TOKEN_LINES: OldTokenLines = OldTokenLines::new();
 
 /// One unit as a port reaches it.
 #[derive(Clone)]
@@ -31,7 +28,6 @@ pub struct Peer {
   token: Option<String>,
   key: Option<String>,
   old_token: Option<String>,
-  retried: Arc<AtomicBool>,
 }
 
 impl std::fmt::Debug for Peer {
@@ -59,12 +55,11 @@ impl Peer {
       token: token.filter(|token| !token.is_empty()),
       key: None,
       old_token: None,
-      retried: Arc::default(),
     })
   }
 
-  /// The same peer, a call the unit refuses 401 or 403 under the token the peer presents asked once more under
-  /// `old_token`, whose answer then stands: the unit may still be on a release that knows only its old token. An
+  /// The same peer, a call the unit refuses the key of (401, or a 403 carrying no `Key-Taken`) asked once more
+  /// under `old_token`, whose answer then stands: the unit may still be on a release that knows only its old token. An
   /// empty token is none.
   #[must_use]
   pub fn or_under(self, old_token: Option<String>) -> Self {
@@ -75,7 +70,7 @@ impl Peer {
   }
 
   /// The same peer, every call also naming the gate's own key in `Caller-Key`, so the unit knows which unit calls
-  /// it where the bearer is another's, as the account service's is. A call the unit refuses 401 or 403 with the key
+  /// it where the bearer is another's, as the account service's is. A call the unit refuses the key of
   /// is asked once more without it, under the token alone. An empty key is none.
   #[must_use]
   pub fn keyed(self, key: Option<&str>) -> Self {
@@ -254,9 +249,9 @@ impl Caller {
   }
 
   /// A request sent under the peer's credentials and waited for until the unit answers or the connection is refused
-  /// or broken. Where the unit refuses them and an old token is named, the same request once more under the old
-  /// token; where it refuses a key named in `Caller-Key`, once more under the token alone. The second answer stands;
-  /// said once for the unit, with no credential in it.
+  /// or broken. Where the unit refuses the key (`refuses_key`) and an old token is named, the same request once more
+  /// under the old token; where it refuses a key named in `Caller-Key`, once more under the token alone. The second
+  /// answer stands; said once for each call's shape, with no credential in it.
   async fn send(&self, call: &'static str, request: RequestBuilder) -> Answer<Response> {
     // The copy sent again carries no key in `Caller-Key`, so a unit that refuses the key judges the token alone.
     let again = request.try_clone();
@@ -271,13 +266,20 @@ impl Caller {
     };
     let response = request.send().await.map_err(|why| self.unreachable(call, why))?;
 
+    let status = response.status().as_u16();
+    let refused = refuses_key(status, response.headers().contains_key(KEY_TAKEN));
+
     match (again, self.peer.old_token.as_ref().or(beside_key)) {
-      (Some(again), Some(old)) if refuses_credential(response.status()) => {
-        if !self.peer.retried.swap(true, Ordering::Relaxed) {
-          eprintln!("{} refused the gate's key and was asked again under the old token", self.unit);
+      (Some(again), Some(old)) if refused => {
+        let (client, again) = again.bearer_auth(old).build_split();
+        let again = again.map_err(|why| self.unreachable(call, why))?;
+        let shape = call_shape(again.method().as_str(), again.url().path());
+
+        if let Some(line) = OLD_TOKEN_LINES.line(self.unit, &shape, status) {
+          eprintln!("{line}");
         }
 
-        again.bearer_auth(old).send().await.map_err(|why| self.unreachable(call, why))
+        client.execute(again).await.map_err(|why| self.unreachable(call, why))
       }
       _ => Ok(response),
     }

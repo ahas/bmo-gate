@@ -100,7 +100,7 @@ pub async fn answer(asked: &str, environment: impl Fn(&str) -> Option<String>) -
       let query = &query;
 
       gate
-        .call(&address, |client| async move { client.reference_index(query).await })
+        .call("reference index", &address, |client| async move { client.reference_index(query).await })
         .await
         .map(|index| serde_json::to_value(index).unwrap_or_default())
     }
@@ -122,7 +122,9 @@ pub async fn answer(asked: &str, environment: impl Fn(&str) -> Option<String>) -
       let (slug, query) = (given.slug.as_str(), &query);
 
       gate
-        .call(&address, |client| async move { client.reference_piece(slug, query).await })
+        .call("reference piece", &address, |client| async move {
+          client.reference_piece(slug, query).await
+        })
         .await
         .map(|piece| serde_json::to_value(piece).unwrap_or_default())
     }
@@ -144,7 +146,11 @@ pub async fn answer(asked: &str, environment: impl Fn(&str) -> Option<String>) -
       let query = &query;
 
       gate
-        .call(&address, |client| async move { client.reference_search(query).await })
+        .call(
+          "reference search",
+          &address,
+          |client| async move { client.reference_search(query).await },
+        )
         .await
         .map(|found| serde_json::to_value(found).unwrap_or_default())
     }

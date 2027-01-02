@@ -5,7 +5,7 @@
 
 use axum::http::{HeaderMap, Method};
 use gate_codes::Code;
-use gate_ports::accounts::HttpAccounts;
+use gate_ports::accounts::{HttpAccounts, Verdict};
 
 use crate::answer::Refused;
 use crate::designed::NAMESPACE;
@@ -13,6 +13,13 @@ use crate::designed::NAMESPACE;
 const VIEWER: &str = "viewer";
 const EDITOR: &str = "editor";
 const ACT_FOR: &str = "act_for";
+
+fn unknown() -> Refused {
+  Refused::new(
+    Code::Forbidden,
+    "the bearer is neither the gate's token nor the key of a unit the account service knows",
+  )
+}
 
 /// The headers a call names the person it acts for in.
 const NAMING: [&str; 2] = ["acting-account", "owner-key"];
@@ -98,18 +105,19 @@ impl Callers {
     Ok(())
   }
 
+  /// Lets `key` through where the account service knows its unit, whatever the unit holds: for a call on a path no
+  /// route serves, whose `method` and `path` only say what the service is asked.
+  pub async fn known(&self, key: &str, method: &Method, path: &str) -> Result<(), Refused> {
+    let (relation, object) = needs(method, path);
+
+    match self.asked(key, relation, object).await?.caller {
+      Some(_) => Ok(()),
+      None => Err(unknown()),
+    }
+  }
+
   async fn holds(&self, key: &str, relation: &str, object: &str) -> Result<(), Refused> {
-    let Some(accounts) = &self.accounts else {
-      return Err(Refused::new(Code::Unauthorized, "the token is missing or wrong"));
-    };
-    let verdict = accounts.check_caller(key, relation, object).await.map_err(|why| {
-      Refused::new(
-        Code::NotReady,
-        format!(
-          "the account service could not be asked whether the key holds {relation} on {object}: {why}"
-        ),
-      )
-    })?;
+    let verdict = self.asked(key, relation, object).await?;
 
     match (verdict.caller, verdict.holds) {
       (Some(_), true) => Ok(()),
@@ -117,10 +125,22 @@ impl Callers {
         Code::Forbidden,
         format!("the unit {caller} does not hold {relation} on {object}"),
       )),
-      (None, _) => Err(Refused::new(
-        Code::Forbidden,
-        "the bearer is neither the gate's token nor the key of a unit the account service knows",
-      )),
+      (None, _) => Err(unknown()),
     }
+  }
+
+  async fn asked(&self, key: &str, relation: &str, object: &str) -> Result<Verdict, Refused> {
+    let Some(accounts) = &self.accounts else {
+      return Err(Refused::new(Code::Unauthorized, "the token is missing or wrong"));
+    };
+
+    accounts.check_caller(key, relation, object).await.map_err(|why| {
+      Refused::new(
+        Code::NotReady,
+        format!(
+          "the account service could not be asked whether the key holds {relation} on {object}: {why}"
+        ),
+      )
+    })
   }
 }

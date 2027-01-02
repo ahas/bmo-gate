@@ -7,6 +7,7 @@ license.workspace = true
 publish = false
 
 [dependencies]
+bmo-chain.workspace = true
 bmo-gate-client.workspace = true
 bmo-app-transport = { workspace = true, features = ["serve"] }
 axum.workspace = true

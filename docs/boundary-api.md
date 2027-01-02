@@ -65,7 +65,8 @@ No address, port, host, path or name of a deployment is written in the code; eve
   in `Acting-Account` or `Owner-Key`, also asks `act_for` on `gate/user:<id>`. A key the account service does not
   know, or of a unit that holds less, is refused 403 `forbidden`; a bearer with nothing to judge it, none or an empty one,
   or in standalone mode or with no account service named, 401 `unauthorized`; a service that does not answer, 503
-  `not-ready`. The token stays taken as before.
+  `not-ready`. The token stays taken as before. A path no route serves asks only that the service know the key, and is
+  then 404 `no-route`. The answer to a key let through carries `Key-Taken: 1`.
 - **The gate's own design is declared as relations.** `relations.toml` at the root, compiled into the binary, lists
   each unit that calls the gate, what it holds on which object, and why. The gate declares it whole to the account
   service under its own key, the file `env/identity/gate.token` of the data root which the deployment makes, as it starts
@@ -74,10 +75,11 @@ No address, port, host, path or name of a deployment is written in the code; eve
 - **The gate calls under its key.** The brain, the agency and the receiver are called with it as the bearer, the
   account service with it beside its token as `Caller-Key`; where the gate holds none, or judges no permissions,
   every unit is called on its token as before. A call one of the three
-  refuses 401 or 403 under the key is made once more under the token the settings name for the unit, and one the
+  refuses the key of (401, or a 403 carrying no `Key-Taken`) is made once more under the token the settings name for the unit, and one the
   account service refuses so is made once more under its token without `Caller-Key`; the second answer stands, and
   with no token named the first. A stream of events is opened again the same way. The declaration is not asked again,
-  since it means nothing without the key. The retry is said once per unit, with no credential in the line.
+  since it means nothing without the key. The retry is said once for each unit, method, path shape and status, with no
+  credential or query in the line.
 
 ## Routes served
 
@@ -340,7 +342,7 @@ own `health` and `records` are no noun.
 | `translate` | `[--language <code>] [--text <words>]` | `POST /translations`; the words come from standard input where `--text` names none, and the language is `ko` where none is named; the first reading is printed |
 
 `translate` and `health` call the running gate under the gate's key, and under the token `token_file` names where
-the key is refused 401 or 403; `health` does so too where the key cannot be judged, 503.
+the key is refused (401, or a 403 carrying no `Key-Taken`); `health` does so too where the key cannot be judged, 503.
 
 
 - **Every command prints English** and ends with 0, with 1 where its work failed, and with 2 where the words it was

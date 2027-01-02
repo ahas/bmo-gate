@@ -10,6 +10,9 @@ use crate::types::*;
 /// The header a call names the account of the person it acts for in.
 pub const ACTING_HEADER: &str = "Acting-Account";
 
+/// The header an answer says in that the gate took the key the call came under.
+const KEY_TAKEN: &str = "key-taken";
+
 /// What a call came to short of the route's answer.
 #[derive(Debug, Clone, PartialEq, thiserror::Error)]
 pub enum ClientFailure {
@@ -22,6 +25,8 @@ pub enum ClientFailure {
     status: u16,
     answer: Option<ErrorBody>,
     body: String,
+    /// Whether the answer says the gate took the key, so a refusal is not the key's.
+    key_taken: bool,
   },
   /// The answer was not of the route's shape.
   #[error("the gate's answer could not be read: {0}")]
@@ -29,6 +34,20 @@ pub enum ClientFailure {
 }
 
 impl ClientFailure {
+  /// The status the gate refused the key with: 401, or a 403 that does not say the key was taken. A call so
+  /// refused is made again under the old token.
+  pub fn refused_key(&self) -> Option<u16> {
+    match self {
+      Self::Answered { status: 401, .. } => Some(401),
+      Self::Answered {
+        status: 403,
+        key_taken: false,
+        ..
+      } => Some(403),
+      _ => None,
+    }
+  }
+
   /// The status the gate answered with, where it answered.
   pub fn status(&self) -> Option<u16> {
     match self {
@@ -163,12 +182,14 @@ async fn checked(response: Response) -> Result<Response, ClientFailure> {
     return Ok(response);
   }
 
+  let key_taken = response.headers().contains_key(KEY_TAKEN);
   let body = response.text().await.unwrap_or_default();
   let answer = serde_json::from_str::<ErrorBody>(&body).ok();
   Err(ClientFailure::Answered {
     status: status.as_u16(),
     answer,
     body,
+    key_taken,
   })
 }
 

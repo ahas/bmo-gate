@@ -13,7 +13,8 @@ written for one caller.
 - **Auth.** Every route takes `Authorization: Bearer <token>`: the gate's token, or the key of a unit the account service
   says holds what the route needs (`docs/boundary-api.md`, 「The relations the gate declares」). A missing bearer, or one the
   gate cannot judge, is 401 `unauthorized`; a key the account service does not know or one holding less, or naming a person
-  it does not act for, 403 `forbidden`.
+  it does not act for, 403 `forbidden`. A known key on a path no route serves is answered 404 `no-route`, and every answer
+  to a key let through carries `Key-Taken`, which tells a caller that a refusal in it is not of its key.
 - **Keys** are camelCase. **Times** are one integer of epoch milliseconds. **Ids** are signed 64-bit integers:
   a room is `roomId`, a message `messageId`, a person `personId`.
 - **Pages** are `{"items": [...], "more": boolean}`. A list takes one cursor, `before` or `after`, and
@@ -290,7 +291,7 @@ folder with its own `tool.toml`, placed with the tool host and registered as the
 Of the session record a call is handed (the tool host's `docs/api.md`, 「The session record」) the tool reads
 `ownerAccount`, sent as `Acting-Account`, its `variables`, and for the reference tools its `labels.place`. A call
 goes under agency's key, the file `env/identity/agency.token` of the data root `BMO_DATA_DIR` names, and once more
-under the gate's token where the gate refuses the key 401 or 403. Each variable below is read from them, or from the call's environment where they
+under the gate's token where the gate refuses the key: 401, or a 403 carrying no `Key-Taken`. Each variable below is read from them, or from the call's environment where they
 name none, which the host lays from its `--pass-env` and the record's `variablesFile`:
 
 | Variable | Meaning |

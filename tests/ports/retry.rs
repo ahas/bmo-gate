@@ -1,5 +1,5 @@
-//! A call refused 401 or 403 under the gate's key is asked once more under the unit's old token, and the second
-//! answer stands: against a unit on its old release, a unit that takes the key, a unit refusing both and a peer with
+//! A call whose key the unit refuses, 401 or a 403 carrying no `Key-Taken`, is asked once more under the unit's old
+//! token, and the second answer stands: against a unit on its old release, a unit that takes the key, a unit refusing both and a peer with
 //! no old token, on a request with a body, on a read and on a stream of events.
 
 use axum::http::Method;
@@ -82,6 +82,18 @@ async fn a_peer_with_no_old_token_is_asked_once_and_its_refusal_is_handed_on() {
     assert!(matches!(refused, PortError::Refused { status: 401, .. }), "{refused:?}");
   }
   assert_eq!(stub.bearers(), [Some(KEY.to_owned()), Some(KEY.to_owned())]);
+}
+
+#[tokio::test]
+async fn a_refusal_that_says_the_key_was_taken_is_handed_on_and_not_asked_again() {
+  let stub = Stub::start().await;
+
+  stub.refuse_person(Method::GET, "/reads");
+
+  let refused = caller(&stub, Some(OLD)).get::<Value>("a read", &["reads"], &[]).await.unwrap_err();
+
+  assert!(matches!(refused, PortError::Refused { status: 403, .. }), "{refused:?}");
+  assert_eq!(stub.bearers(), [Some(KEY.to_owned())]);
 }
 
 #[tokio::test]

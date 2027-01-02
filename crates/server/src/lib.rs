@@ -15,10 +15,12 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use axum::Router;
-use axum::extract::{Request, State};
+use axum::extract::{MatchedPath, Request, State};
+use axum::http::HeaderValue;
 use axum::http::header::AUTHORIZATION;
 use axum::middleware::{self, Next};
 use axum::response::{IntoResponse, Response};
+use bmo_chain::KEY_TAKEN;
 use gate_codes::Code;
 use gate_ports::Peer;
 use gate_ports::accounts::{HttpAccounts, Judged, PlatformMode};
@@ -59,8 +61,9 @@ pub fn admitted(token: &str, authorization: Option<&str>) -> bool {
 }
 
 /// Lets a request through with the gate's token, or with the key of a unit the account service says holds what the
-/// route needs and acts for whoever the call names. A bearer that is neither is refused 403 where the account service judges keys, and a request with
-/// no bearer at all, or none the gate can judge, 401.
+/// route needs and acts for whoever the call names. A path no route serves asks only that the service know the key.
+/// The answer to a key let through says it was taken. A bearer that is neither is refused 403 where the account
+/// service judges keys, and a request with no bearer at all, or none the gate can judge, 401.
 async fn bearer(State(app): State<Arc<App>>, request: Request, next: Next) -> Response {
   let authorization = request.headers().get(AUTHORIZATION).and_then(|value| value.to_str().ok());
 
@@ -74,10 +77,22 @@ async fn bearer(State(app): State<Arc<App>>, request: Request, next: Next) -> Re
     return Refused::new(Code::Unauthorized, "the token is missing or wrong").into_response();
   }
 
-  let people = callers::people(request.headers());
+  let admitted = match request.extensions().get::<MatchedPath>() {
+    Some(_) => {
+      let people = callers::people(request.headers());
 
-  match app.callers.admit(given, request.method(), request.uri().path(), &people).await {
-    Ok(()) => next.run(request).await,
+      app.callers.admit(given, request.method(), request.uri().path(), &people).await
+    }
+    None => app.callers.known(given, request.method(), request.uri().path()).await,
+  };
+
+  match admitted {
+    Ok(()) => {
+      let mut answer = next.run(request).await;
+
+      answer.headers_mut().insert(KEY_TAKEN, HeaderValue::from_static("1"));
+      answer
+    }
     Err(refused) => refused.into_response(),
   }
 }

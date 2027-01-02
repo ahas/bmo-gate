@@ -12,7 +12,7 @@ pub async fn health(path: &Path) -> Answered {
   let settings = settings(path)?;
   let gate = credentials(&settings)?;
   let ask = |client: GateClient| async move { client.health().await };
-  let answered = match gate.call(&settings.address, ask).await {
+  let answered = match gate.call("health", &settings.address, ask).await {
     // A key is judged by the account service, and the deployment's check does not wait on that one answering.
     Err(failure) if failure.status() == Some(503) && gate.key.is_some() && gate.token.is_some() => {
       let token_alone = Credentials {
@@ -20,7 +20,7 @@ pub async fn health(path: &Path) -> Answered {
         ..Credentials::default()
       };
 
-      token_alone.call(&settings.address, ask).await
+      token_alone.call("health", &settings.address, ask).await
     }
     answered => answered,
   };

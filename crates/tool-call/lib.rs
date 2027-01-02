@@ -189,6 +189,7 @@ pub fn failed(failure: ClientFailure, what: &str) -> Value {
       status,
       answer,
       body,
+      ..
     } => refusal(match answer {
       Some(answer) => format!("The gate refused {what} with {status} {}: {}", answer.code, answer.error),
       None => format!("The gate refused {what} with {status}: {}", body.trim()),

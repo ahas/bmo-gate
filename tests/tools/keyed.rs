@@ -121,3 +121,27 @@ async fn a_token_the_gate_refuses_too_is_not_tried_again_and_no_token_leaves_the
     assert_eq!(heard, bearers(&[KEY]));
   }
 }
+
+#[tokio::test]
+async fn a_refusal_that_says_the_key_was_taken_is_not_called_again_under_the_token() {
+  let root = root();
+  let gate = Stub::start().await;
+
+  gate.refuse_person(Method::POST, "/translations");
+
+  let variables = json!({
+    "BMO_GATE_URL": gate.address,
+    "BMO_DATA_DIR": root.path().display().to_string(),
+    "BMO_GATE_TOKEN": OLD,
+  });
+  let asked = call(
+    gate_translate_tool::ENTRY,
+    &json!({ "language": "en", "texts": [] }),
+    &variables,
+    Some("7"),
+  );
+  let answered = gate_translate_tool::answer(&asked, nothing).await.unwrap();
+
+  assert_eq!(answered["isError"], true, "{answered}");
+  assert_eq!(gate.bearers(), bearers(&[KEY]));
+}
